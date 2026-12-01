@@ -11,21 +11,10 @@
     }
   },
   "admin/status/oecdetails": {
-    "action": { "type": "alias", "path": "admin/status/apioai-details" }
+    "action": { "type": "alias", "path": "admin/status/overview" }
   },
   "admin/status/apioai-details": {
-    "title": "系统详情",
-    "order": 2,
-    "action": {
-      "type": "template",
-      "path": "admin_status/index"
-    },
-    "depends": {
-      "uci": { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-wrt-ui" } } },
-      "acl": [
-        "luci-mod-status-index"
-      ]
-    }
+    "action": { "type": "alias", "path": "admin/status/overview" }
   },
   "admin/system/apioai": {
     "title": "液态玻璃外观",

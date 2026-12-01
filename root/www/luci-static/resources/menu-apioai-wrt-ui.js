@@ -21,18 +21,11 @@ function children(node) {
 function label(node, path) {
     return labels[path.join('/')] || _(node.title);
 }
-function link(node, path) {
-    const active = path.join('/') === current;
-    return E('a', { href: L.url(...path), 'aria-current': active ? 'page' : null }, [label(node, path)]);
-}
-function branch(node, path) {
-    const items = children(node);
-    if (!items.length) return E('li', {}, [link(node, path)]);
-    const heading = node.action && node.action.type !== 'firstchild'
-        ? link(node, path) : E('span', {}, [label(node, path)]);
-    return E('li', { class: 'ag-nav-branch' }, [
-        heading, E('ul', {}, items.map(item => branch(item, [...path, item.name])))
-    ]);
+function link(node, path, includeDescendants = false) {
+    const target = path.join('/');
+    const inside = current.startsWith(target + '/');
+    const position = target === current ? 'page' : includeDescendants && inside ? 'location' : null;
+    return E('a', { href: L.url(...path), 'aria-current': position }, [label(node, path)]);
 }
 function renderMenu(tree, nav) {
     const index = E('div', { class: 'ag-nav-index', role: 'group', 'aria-label': '跳到菜单分组' });
@@ -57,7 +50,8 @@ function renderMenu(tree, nav) {
         });
         index.append(jump);
         scroll.append(E('section', { class: 'ag-nav-group', 'aria-labelledby': id }, [
-            head, E('ul', {}, items.map(item => branch(item, [...path, item.name])))
+            head, E('ul', {}, items.map(item =>
+                E('li', {}, [link(item, [...path, item.name], true)])))
         ]));
     }
     for (const top of children(tree)) {
@@ -71,7 +65,7 @@ function renderMenu(tree, nav) {
         const saved = JSON.parse(sessionStorage.getItem(positionKey));
         if (saved && saved.path === location.pathname) scroll.scrollTop = saved.top;
     } catch (_) {}
-    const active = scroll.querySelector('[aria-current="page"]');
+    const active = scroll.querySelector('[aria-current]');
     if (active) {
         const rect = active.getBoundingClientRect(), bounds = scroll.getBoundingClientRect();
         if (rect.top < bounds.top || rect.bottom > bounds.bottom)
@@ -84,8 +78,36 @@ function renderMenu(tree, nav) {
         }
     });
 }
+function syncPageHeading() {
+    const view = document.querySelector('.ag-view');
+    const normalize = text => text.trim().replace(/\s+/g, ' ');
+    const title = normalize(document.querySelector('.ag-heading h1').textContent);
+    function check(heading) {
+        if (!heading.matches(':is(.ag-view, #view, .cbi-map, #view > div, .ag-view > div) > :is(h1, h2)')) return;
+        if (heading.closest('article, section, .cbi-section, [data-tab-title]')) return;
+        const duplicate = normalize(heading.textContent) === title &&
+            !heading.querySelector('a[href], button, input, select');
+        heading.classList.toggle('ag-repeat-title', duplicate);
+    }
+    function added(node) {
+        if (node.nodeType !== 1) return;
+        if (node.matches('h1,h2')) check(node);
+        else node.querySelectorAll('h1,h2').forEach(check);
+    }
+    added(view);
+    // LuCI JS views mount after the shell, while legacy CBI headings are server-rendered.
+    new MutationObserver(records => {
+        for (const record of records) {
+            const changed = record.target.parentElement?.closest('h1,h2');
+            if (changed) check(changed);
+            if (record.target.nodeType === 1 && record.target.matches('h1,h2')) check(record.target);
+            record.addedNodes.forEach(added);
+        }
+    }).observe(view, { childList: true, subtree: true, characterData: true });
+}
 return baseclass.extend({
     __init__() {
+        syncPageHeading();
         document.getElementById('ag-toggle-look').addEventListener('click', () => {
             const theme = document.documentElement.dataset.theme;
             window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);

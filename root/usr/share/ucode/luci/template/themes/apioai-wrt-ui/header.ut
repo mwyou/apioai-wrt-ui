@@ -6,14 +6,14 @@
     http.prepare_content('text/html; charset=UTF-8');
 %}
 <!doctype html>
-<html lang="{{ dispatcher.lang }}"><head>
+<html class="ag-admin" lang="{{ dispatcher.lang }}"><head>
 {% include('themes/apioai-wrt-ui/head', { hostname, title }) %}
 {% if (page?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ page.css }}">{% endif %}
 {% if (css): %}<style>{{ css }}</style>{% endif %}
 <script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}?v={{ version.luciversion }}"></script>
 <script src="{{ resource }}/cbi.js?v={{ version.luciversion }}"></script>
 </head><body class="ag-native" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
-<a class="ag-skip" href="#maincontent">跳到页面内容</a>
+<a class="ag-skip" href="#ag-page-content">跳到页面内容</a>
 <div class="ag-shell">
   <aside class="ag-sidebar ag-glass">
     <a class="ag-brand" href="{{ dispatcher.build_url('admin') }}"><img class="ag-mark" src="{{ media }}/APIOAI-square.png" width="43" height="43" alt=""><span><b>{{ entityencode(hostname, true) }}</b><small>LuCI 控制台</small></span></a>
@@ -23,6 +23,7 @@
     <header class="ag-heading"><h1>{{ entityencode(title, true) }}</h1>
       <div class="ag-tools"><span id="indicators"></span><button type="button" class="ag-round" id="ag-toggle-look" aria-label="切换深浅外观"><i class="ag-icon i-circle-half" aria-hidden="true"></i></button></div>
     </header>
+    <div id="ag-page-content" class="ag-content-scroll" tabindex="-1" role="region" aria-label="页面内容">
     {% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
     <div class="alert-message warning ag-password-note"><strong>{{ _('No password set!') }}</strong>
       {% if (dispatcher.lookup('admin/system/admin')): %}<a href="{{ dispatcher.build_url('admin/system/admin') }}">{{ _('Go to password configuration...') }}</a>{% endif %}

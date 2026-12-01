@@ -126,12 +126,14 @@ label:has(input:focus-visible) {
 }
 .ag-shell {
     display: grid;
-    grid-template-columns: clamp(212px, 15.5vw, 248px) minmax(0, 1fr);
-    align-items: start;
-    gap: 22px;
-    max-width: 1660px;
-    margin: auto;
-    padding: 20px clamp(16px, 2.3vw, 38px) 26px;
+    grid-template-columns: clamp(192px, 14vw, 235px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(12px, 1.1vw, 20px);
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    padding: clamp(12px, 1vw, 18px);
 }
 .ag-glass {
     border: 1px solid var(--rim);
@@ -143,13 +145,10 @@ label:has(input:focus-visible) {
     -webkit-backdrop-filter: blur(var(--blur)) saturate(1.22);
 }
 .ag-sidebar {
-    position: sticky;
-    top: 20px;
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 40px);
-    height: calc(100dvh - 40px);
     min-height: 0;
+    overflow: hidden;
     padding: 17px 13px 12px;
     border-radius: 28px;
     background: linear-gradient(140deg, rgba(255, 255, 255, 0.34), transparent 58%), var(--glass);
@@ -233,12 +232,7 @@ label:has(input:focus-visible) {
 .ag-nav-group h2 .ag-icon { font-size: 15px; }
 .ag-nav-group ul { display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
 .ag-nav-group li { min-width: 0; }
-.ag-nav-group li > ul {
-    border-inline-start: 1px solid var(--border);
-    margin: 3px 0 6px 15px;
-    padding-inline-start: 7px;
-}
-.ag-nav-scroll :is(li > a, li > span, .ag-nav-single a) {
+.ag-nav-scroll :is(li > a, .ag-nav-single a) {
     display: block;
     border-radius: 9px;
     padding: 5px 10px;
@@ -247,9 +241,8 @@ label:has(input:focus-visible) {
     line-height: 1.48;
     overflow-wrap: anywhere;
 }
-.ag-nav-branch > :is(a, span) { font-weight: 620; }
 #ag-nav a:hover { color: var(--accent); }
-#ag-nav a[aria-current='page'] {
+#ag-nav a[aria-current] {
     background: var(--selected-tint);
     color: var(--accent);
     font-weight: 680;
@@ -257,9 +250,11 @@ label:has(input:focus-visible) {
 }
 .ag-heading {
     display: flex;
+    flex: none;
+    gap: 10px;
     align-items: center;
     justify-content: space-between;
-    margin: 0 1px 14px;
+    margin: 0 2px 9px;
 }
 .ag-round,
 .ag-circle-link {
@@ -587,15 +582,32 @@ body.ag-auth {
     color: var(--ink);
     background-color: var(--page);
 }
+html.ag-admin { height: 100%; overflow: hidden; }
+body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 #maincontent.ag-main {
+    display: flex;
+    flex-direction: column;
     width: auto;
     min-width: 0;
+    min-height: 0;
     margin: 0;
     padding: 0;
-    overflow: visible;
+    overflow: hidden;
 }
 #maincontent.ag-main:focus,
+.ag-content-scroll:focus,
 .ag-nav-group h2:focus { outline: none; }
+.ag-content-scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    scrollbar-gutter: stable;
+    padding: 1px 3px 10px 1px;
+}
 .ag-heading > div > small {
     font-size: 12px;
     color: var(--muted);
@@ -615,7 +627,7 @@ body.ag-auth {
     line-height: 1.22;
     letter-spacing: -0.05em;
     font-family: inherit;
-    font-size: clamp(28px, 2.25vw, 36px);
+    font-size: clamp(21px, 1.45vw, 26px);
     font-weight: 670;
 }
 .ag-tools {
@@ -658,7 +670,6 @@ body.ag-auth {
     flex: none;
     cursor: pointer;
 }
-.ag-resources-link,
 .ag-note {
     color: var(--muted);
     font-size: 12px;
@@ -766,23 +777,22 @@ html body.ag-auth.ag-wallpaper::before {
     width: 100%;
 }
 @media (max-width: 1120px) {
-    .ag-shell { grid-template-columns: 204px minmax(0, 1fr); gap: 20px; padding-inline: 20px; }
+    .ag-shell { grid-template-columns: 188px minmax(0, 1fr); gap: 13px; }
 }
 @media (min-width: 721px) and (max-width: 970px) {
-    .ag-shell { grid-template-columns: 177px minmax(0, 1fr); padding-inline: 14px; gap: 16px; }
+    .ag-shell { grid-template-columns: 166px minmax(0, 1fr); padding-inline: 10px; gap: 11px; }
     .ag-overview-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
     .ag-shell {
-        display: block;
-        padding: 12px 12px calc(22px + env(safe-area-inset-bottom));
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 8px;
+        padding: 8px 7px max(6px, env(safe-area-inset-bottom));
     }
     .ag-sidebar {
-        position: static;
-        height: auto;
-        padding: 11px 13px 9px;
+        padding: 8px 11px;
         border-radius: 18px;
-        margin-bottom: 17px;
     }
     .ag-brand { margin: 0 0 8px; gap: 8px; }
     .ag-brand .ag-mark { width: 24px; height: 24px; border-radius: 8px; }
@@ -791,19 +801,17 @@ html body.ag-auth.ag-wallpaper::before {
     #ag-nav { gap: 6px; }
     .ag-nav-index { padding: 0 0 7px; gap: 4px; }
     .ag-nav-index a { padding: 3px 8px; }
-    .ag-nav-scroll { max-height: clamp(90px, 15vh, 140px); }
+    .ag-nav-scroll { max-height: clamp(58px, 11.5dvh, 110px); }
     .ag-nav-group > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ag-nav-group > ul > .ag-nav-branch { grid-column: 1 / -1; }
-    .ag-nav-branch > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ag-nav-group li > a, .ag-nav-group li > span { padding-block: 6px; }
-    .ag-heading { margin-bottom: 12px; }
-    .ag-heading h1 { font-size: 27px; }
+    .ag-nav-group li > a { padding-block: 6px; }
+    .ag-heading { margin-bottom: 6px; }
+    .ag-heading h1 { font-size: 21px; }
     .ag-overview-grid { grid-template-columns: minmax(0, 1fr); }
     .ag-panel { padding: 16px; border-radius: 18px; }
     .ag-primary { min-height: 36px; }
 }
 
-#maincontent.ag-main > .ag-password-note {
+.ag-content-scroll > .ag-password-note {
     position: static;
     inset: auto;
     transform: none;
@@ -831,7 +839,7 @@ html body.ag-auth.ag-wallpaper::before {
 .ag-hero-content h2 {
     margin: 0 0 3px;
     font-family: inherit;
-    font-size: clamp(30px, 2.7vw, 42px);
+    font-size: clamp(25px, 1.85vw, 33px);
     font-weight: 680;
     line-height: 1.1;
     letter-spacing: -.055em;
@@ -919,21 +927,6 @@ html body.ag-auth.ag-wallpaper::before {
 }
 .ag-upstream dt { margin: 0; color: var(--muted); font-weight: 500; }
 .ag-upstream dd { margin: 0; color: var(--ink); text-align: right; overflow-wrap: anywhere; }
-.ag-lease-table {
-    width: 100%;
-    margin: 7px 0 0;
-    table-layout: fixed;
-    border-collapse: collapse;
-    background: none;
-    color: var(--ink);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-}
-body .ag-lease-table > :is(thead, tbody) > tr > :is(th, td) { padding: 7px 3px; border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; overflow-wrap: anywhere; }
-.ag-lease-table th { color: var(--muted); font-size: 11px; font-weight: 550; }
-.ag-lease-table tr:last-child td { border-bottom: 0; }
-body .ag-lease-table > :is(thead, tbody) > tr > :is(th, td):last-child { text-align: right; }
-.ag-more { border: 0; background: none; color: var(--accent); padding: 6px 0; cursor: pointer; }
 @media (max-width: 970px) {
     .ag-hero { gap: 14px; padding: 16px 19px; }
     .ag-resources { padding-left: 14px; }
@@ -942,7 +935,7 @@ body .ag-lease-table > :is(thead, tbody) > tr > :is(th, td):last-child { text-al
 }
 @media (max-width: 720px) {
     .ag-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 15px 16px; border-radius: 19px; }
-    .ag-hero-content h2 { font-size: 30px; }
+    .ag-hero-content h2 { font-size: 25px; }
     .ag-hero-facts { margin-top: 9px; }
     .ag-resources { border-left: 0; border-top: 1px solid var(--border); padding: 9px 0 0; }
     .ag-resources .ag-card-head { min-height: 20px; margin-bottom: 6px; }
@@ -951,7 +944,6 @@ body .ag-lease-table > :is(thead, tbody) > tr > :is(th, td):last-child { text-al
     .ag-resource-list > div { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 3px; }
     .ag-resource-list span { gap: 4px; font-size: 11px; }
     .ag-resource-list strong { flex: 1; align-content: end; font-size: 11px; overflow-wrap: anywhere; }
-    .ag-lease-table { font-size: 12px; }
 }
 
 .ag-resources .ag-card-head > :last-child { white-space: nowrap; flex: none; }

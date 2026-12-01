@@ -100,6 +100,24 @@ div.td, div.th { display: table-cell; }
 .table .center { text-align: center; }
 .table .right { text-align: end; }
 .table [data-sortable-row=true] { cursor: pointer; }
+.ag-detail-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start; gap: var(--gutter);
+}
+.ag-status-panel { min-width: 0; }
+.ag-status-panel .ag-card-head { margin-bottom: 8px; }
+.ag-status-body { overflow: auto; }
+.ag-status-body h3 { margin: 10px 0 6px; font-size: 14px; }
+.ag-status-body .cbi-section { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.ag-status-body .table :is(th, td) { padding: 7px 6px; }
+.ag-status-body .network-status-table { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.ag-status-body .ifacebox { padding: 8px 11px; background: var(--well); border-radius: 12px; }
+.ag-status-body .ifacebox-head { margin-bottom: 5px; }
+.ag-status-panel:is([data-module='30_network'],[data-module='40_dhcp'],[data-module='80_upnp']) { grid-column: 1 / -1; }
+.ag-legacy-status:empty { display: none; }
+@media (max-width: 820px) {
+    .ag-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .cbi-section-actions > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px; }
 .cbi-section-actions .btn { white-space: nowrap; }
 .left { text-align: start; }
@@ -157,11 +175,11 @@ div.td, div.th { display: table-cell; }
 .drag-over { outline: 1px dashed var(--focus); }
 #modal_overlay {
     position: fixed; z-index: 1200; inset: 0; display: none; overflow: auto;
+    scrollbar-gutter: stable both-edges; overscroll-behavior: contain;
     padding: clamp(14px, 4vh, 38px); background: rgba(47, 35, 48, .26);
     backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
 }
 #modal_overlay:focus { outline: none; }
-body.modal-overlay-active { overflow: hidden; }
 body.modal-overlay-active #modal_overlay { display: flex; flex-direction: column; }
 .modal {
     flex: none; margin: auto; width: fit-content; min-width: min(350px, 100%); max-width: min(920px, 100%);
@@ -210,7 +228,7 @@ body.modal-overlay-active #modal_overlay { display: flex; flex-direction: column
 
 /* The interface view polls these same cells when a device or address changes. */
 #cbi-network-interface { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-#cbi-network-interface > h3, [data-page='admin-network-oecmode'] #view > .cbi-map > h2 { display: none; }
+#cbi-network-interface > h3, .ag-view .ag-repeat-title { display: none; }
 #cbi-network-interface > table, #cbi-network-interface > table > tbody { display: grid; gap: 10px; width: 100%; }
 #cbi-network-interface .cbi-section-table-row {
     display: grid; grid-template-columns: minmax(112px, .55fr) minmax(0, 2.5fr) minmax(132px, auto);
