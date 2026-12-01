@@ -113,9 +113,85 @@ function syncPageContent() {
         }
     }).observe(view, { childList: true, subtree: true, characterData: true });
 }
+
+function showPageTabs(bar) {
+    function revealSelected() {
+        const selected = bar.querySelector('[aria-current="page"], [aria-pressed="true"]');
+        if (!selected || bar.scrollWidth <= bar.clientWidth) return;
+        const button = selected.getBoundingClientRect(), rail = bar.getBoundingClientRect();
+        if (button.left < rail.left) bar.scrollLeft += button.left - rail.left;
+        else if (button.right > rail.right) bar.scrollLeft += button.right - rail.right;
+    }
+    new ResizeObserver(revealSelected).observe(bar);
+    if (bar.childElementCount) {
+        bar.hidden = false;
+        return;
+    }
+    const view = document.querySelector('.ag-view');
+    const caption = document.getElementById('ag-heading-caption');
+    const selector = [
+        ':scope > .cbi-tabmenu', ':scope > .cbi-map > .cbi-tabmenu',
+        '#view > .cbi-tabmenu', '#view > div:not(.cbi-section, [data-tab]) > .cbi-tabmenu'
+    ].map(path => path + ':has(> li[data-tab] > a)').join(',');
+    let menu, description;
+    const buttons = new Map();
+    // LuCI's switchTab() finds the tab panes beside the original menu.
+    // Keep that relationship intact and delegate header buttons to the bound links.
+    function update() {
+        const links = Array.from(menu.querySelectorAll(':scope > li[data-tab] > a'));
+        for (const [link, button] of buttons) {
+            if (!links.includes(link)) { button.remove(); buttons.delete(link); }
+        }
+        for (const [index, link] of links.entries()) {
+            const item = link.parentElement;
+            let button = buttons.get(link);
+            if (!button) {
+                button = E('button', { type: 'button', class: 'ag-page-tab', click: () => link.click() });
+                buttons.set(link, button);
+            }
+            if (bar.children[index] !== button) bar.insertBefore(button, bar.children[index] || null);
+            button.textContent = link.textContent.trim();
+            button.hidden = item.hidden || item.dataset.tabDisabled === 'true';
+            button.setAttribute('aria-pressed', String(item.classList.contains('cbi-tab')));
+            if (item.dataset.errors) button.dataset.errors = item.dataset.errors;
+            else delete button.dataset.errors;
+        }
+        bar.hidden = !links.length;
+        menu.classList.toggle('ag-heading-source', !bar.hidden);
+    }
+    const state = new MutationObserver(update);
+    function locate() {
+        if (menu?.isConnected) return;
+        const next = view.querySelector(selector);
+        if (next === menu) return;
+        state.disconnect();
+        buttons.clear();
+        bar.replaceChildren();
+        bar.hidden = true;
+        caption.hidden = true;
+        description?.classList.remove('ag-heading-source');
+        menu = next;
+        if (!menu) return;
+        description = menu.previousElementSibling;
+        const text = description?.textContent.trim();
+        if (description?.matches('p,.cbi-map-descr') && !description.childElementCount && text && text.length <= 100) {
+            caption.textContent = text;
+            caption.hidden = false;
+            description.classList.add('ag-heading-source');
+        }
+        update();
+        state.observe(menu, { subtree: true, childList: true, characterData: true, attributes: true,
+            attributeFilter: ['class', 'hidden', 'data-errors', 'data-tab-disabled'] });
+    }
+    new MutationObserver(locate).observe(view, { subtree: true, childList: true });
+    locate();
+}
+
 return baseclass.extend({
     __init__() {
         syncPageContent();
+        const heading = document.querySelector('.ag-heading');
+        new ResizeObserver(() => heading.parentElement.style.setProperty('--heading-height', heading.offsetHeight + 'px')).observe(heading);
         document.getElementById('ag-toggle-look').addEventListener('click', () => {
             const theme = document.documentElement.dataset.theme;
             window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);
@@ -131,7 +207,7 @@ return baseclass.extend({
                 const path = L.env.dispatchpath.slice(0, index + 1);
                 for (const item of children(node)) tabs.append(link(item, [...path, item.name]));
             }
-            tabs.hidden = !tabs.childElementCount;
+            showPageTabs(tabs);
         });
     }
 });

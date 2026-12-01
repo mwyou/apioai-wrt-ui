@@ -248,7 +248,9 @@ input:focus-visible,
     box-shadow: inset 3px 0 var(--key);
 }
 .ag-heading {
-    display: flex;
+    --heading-font-size: clamp(21px, 1.45vw, 26px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(58%) minmax(0, 1fr);
     flex: none;
     position: sticky;
     top: 0;
@@ -256,7 +258,6 @@ input:focus-visible,
     isolation: isolate;
     gap: 10px;
     align-items: center;
-    justify-content: space-between;
     margin: 0 2px calc(var(--heading-fade) + var(--heading-gap));
     padding: var(--heading-padding) 0;
 }
@@ -643,7 +644,7 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
     scrollbar-color: var(--border) transparent;
     scrollbar-gutter: stable;
     padding: 0 3px 10px 1px;
-    scroll-padding-block-start: calc(39px + var(--heading-padding) * 2 + var(--heading-fade) + var(--heading-gap));
+    scroll-padding-block-start: calc(var(--heading-height, 60px) + var(--heading-fade) + var(--heading-gap));
 }
 .ag-heading > div > small {
     font-size: 12px;
@@ -864,7 +865,7 @@ html body.ag-auth.ag-wallpaper::before {
     padding: 8px 13px;
     font-size: 13px;
 }
-.ag-heading h1 { border: 0; }
+.ag-heading h1 { border: 0; margin: 0; font-size: var(--heading-font-size); }
 
 .ag-hero {
     display: grid;
