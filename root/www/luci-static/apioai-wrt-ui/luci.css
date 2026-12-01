@@ -275,6 +275,12 @@ div.td, div.th { display: table-cell; }
 .cbi-dropdown[disabled] { pointer-events: none; }
 .cbi-dynlist { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .cbi-dynlist .add-item, .control-group { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+[data-page='admin-system-admin-sshkeys'] .cbi-dynlist > .add-item {
+    display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: stretch;
+    gap: 8px; width: min(100%, 46rem); min-width: 0;
+}
+[data-page='admin-system-admin-sshkeys'] .add-item > input { min-width: 0; width: 100%; }
+[data-page='admin-system-admin-sshkeys'] .add-item > button { white-space: nowrap; }
 .cbi-dynlist .item { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 5px 8px; border-radius: 8px; background: var(--well); cursor: pointer; }
 .cbi-dynlist .item::after { content: '×'; color: var(--alert); font-weight: 700; }
 .drag-over { outline: 1px dashed var(--focus); }

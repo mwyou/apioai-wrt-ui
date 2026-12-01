@@ -10,6 +10,10 @@
 {% include('themes/apioai-wrt-ui/head', { hostname, title }) %}
 {% if (page?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ page.css }}">{% endif %}
 {% if (css): %}<style>{{ css }}</style>{% endif %}
+{% if (ctx.path[0] == 'admin' && ctx.path[1] == 'status' && ctx.path[2] == 'realtime'): %}
+<link rel="stylesheet" href="{{ media }}/realtime.css?v=1.4.3">
+<script defer src="{{ media }}/realtime.js?v=1.4.3"></script>
+{% endif %}
 <script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}?v={{ version.luciversion }}"></script>
 <script src="{{ resource }}/cbi.js?v={{ version.luciversion }}"></script>
 <script>
