@@ -289,23 +289,28 @@ return view.extend({
             state[key] = { sub, badge };
             row.addEventListener('click', () => {
                 const ifc = state[key].iface;
+                const protoNames = { static: '静态地址', dhcp: 'DHCP 客户端', pppoe: 'PPPoE', dhcpv6: 'DHCPv6 客户端' };
                 const entries = [
                     ['接口', ifc?.interface],
                     ['网络设备', ifc?.l3_device || ifc?.device],
-                    ['协议', ifc?.proto],
+                    ['协议', protoNames[ifc?.proto] || ifc?.proto],
                     ['IPv4', address(ifc)],
-                    ['网关', gateway(ifc)]
+                    ...(gateway(ifc) ? [['网关', gateway(ifc)]] : [])
                 ];
-                ui.showModal(title, [
-                    E(
-                        'dl',
-                        {},
-                        entries.flatMap(([k, v]) => [E('dt', {}, [k]), E('dd', {}, [v || blank])])
-                    ),
-                    E('div', { class: 'right' }, [
-                        E('button', { type: 'button', class: 'btn', click: ui.hideModal }, ['关闭'])
-                    ])
+                const heading = E('span', { class: 'ag-port-heading' }, [
+                    E('span', { class: 'ag-tile ag-' + tint }, [icon(glyph)]),
+                    E('span', {}, [title]), badge.cloneNode(true)
                 ]);
+                ui.showModal(heading, [
+                    E('dl', { class: 'ag-port-facts' }, entries.map(([name, value]) =>
+                        E('div', {}, [E('dt', {}, [name]), E('dd', {}, [value || blank])]))),
+                    E('div', { class: 'right ag-dialog-actions' }, [
+                        E('button', { type: 'button', class: 'ag-primary', click: () => {
+                            ui.hideModal();
+                            row.focus({ preventScroll: true });
+                        } }, ['关闭'])
+                    ])
+                ], 'ag-port-dialog');
             });
             return row;
         }

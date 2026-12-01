@@ -155,18 +155,45 @@ div.td, div.th { display: table-cell; }
 .cbi-dynlist .item { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 5px 8px; border-radius: 8px; background: var(--well); cursor: pointer; }
 .cbi-dynlist .item::after { content: '×'; color: var(--alert); font-weight: 700; }
 .drag-over { outline: 1px dashed var(--focus); }
-#modal_overlay { position: fixed; z-index: 1200; inset: 0; display: none; overflow: auto; padding: min(7vh, 50px) 14px; background: #251c2b65; }
-body.modal-overlay-active { overflow: hidden; }
-body.modal-overlay-active #modal_overlay { display: block; }
-.modal {
-    margin: 0 auto; width: fit-content; min-width: min(350px, 100%); max-width: min(920px, 100%);
-    padding: clamp(16px, 2.2vw, 28px); border-radius: 20px; background: var(--glass-solid);
-    border: 1px solid var(--rim); color: var(--ink); box-shadow: 0 16px 70px #20172144;
+#modal_overlay {
+    position: fixed; z-index: 1200; inset: 0; display: none; overflow: auto;
+    padding: clamp(14px, 4vh, 38px); background: rgba(47, 35, 48, .26);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
 }
+#modal_overlay:focus { outline: none; }
+body.modal-overlay-active { overflow: hidden; }
+body.modal-overlay-active #modal_overlay { display: flex; flex-direction: column; }
+.modal {
+    flex: none; margin: auto; width: fit-content; min-width: min(350px, 100%); max-width: min(920px, 100%);
+    padding: clamp(16px, 2vw, 24px); border-radius: 22px; background: var(--glass-solid);
+    border: 1px solid var(--rim); color: var(--ink); box-shadow: 0 20px 70px #30203442;
+}
+.modal > h4 { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .modal.cbi-modal { width: min(840px, 100%); }
 .modal dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 20px; }
 .modal dt { color: var(--muted); }
 .modal dd { margin: 0; overflow-wrap: anywhere; }
+.modal.ag-port-dialog { width: min(405px, 100%); min-width: 0; padding: 0; }
+.ag-port-dialog > h4 {
+    padding: 18px 20px; margin: 0; border: 0; border-radius: 22px 22px 0 0;
+    background: linear-gradient(115deg, var(--selected-tint), transparent);
+}
+.ag-port-heading { display: flex; gap: 11px; align-items: center; }
+.ag-port-heading .ag-tile { width: 37px; height: 37px; border-radius: 12px; }
+.ag-port-heading .ag-state { font-size: 12px; font-weight: 550; }
+.ag-port-dialog .ag-port-facts { display: block; margin: 0 20px; }
+.ag-port-facts > div {
+    display: grid; grid-template-columns: minmax(75px, .8fr) minmax(0, 1.6fr);
+    gap: 14px; align-items: baseline; padding: 10px 1px; border-bottom: 1px solid var(--border);
+}
+.ag-port-facts dt { font-size: 13px; }
+.ag-port-facts dd { text-align: end; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ag-port-dialog .ag-dialog-actions { margin: 0; padding: 14px 20px 17px; }
+.ag-dialog-actions .ag-primary { min-width: 72px; }
+[data-solid=true] #modal_overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) {
+    #modal_overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 .alert-message {
     margin: 0 0 14px; padding: 11px 14px; border: 1px solid var(--border); border-inline-start: 3px solid var(--accent);
     border-radius: 12px; color: var(--ink); background: var(--glass-solid);
