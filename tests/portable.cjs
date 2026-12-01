@@ -25,6 +25,10 @@ async function loadDashboard(hasMode, hasCPU) {
 }
 
 (async () => {
+    const status = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/status.js'), 'utf8');
+    const wear = new Function('rpc', status.slice(0, status.indexOf('function emmcRow')) + '\nreturn wear;')({ declare() {} });
+    assert.deepEqual(['0x00','0x01','0x03','0x0A','0x0b','0xff',''].map(wear),
+        ['未报告','0–10%','20–30%','90–100%','已超过额定寿命','未报告','未报告']);
     for (const hasMode of [false, true]) {
         for (const hasCPU of [false, true]) await loadDashboard(hasMode, hasCPU);
     }

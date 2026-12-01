@@ -1,0 +1,25 @@
+#!/bin/sh
+case "$1:$2" in
+	list:) echo '{"health":{}}'; exit 0 ;;
+	call:health) ;;
+	*) exit 1 ;;
+esac
+. /usr/share/libubox/jshn.sh
+json_init
+json_add_array devices
+for dev in /sys/class/block/mmcblk*; do
+	id=${dev##*/}
+	case "${id#mmcblk}" in ''|*[!0-9]*) continue ;; esac
+	[ "$(cat "$dev/device/type" 2>/dev/null)" = MMC ] || continue
+	a= b=
+	if [ -r "$dev/device/life_time" ]; then read -r a b < "$dev/device/life_time"; fi
+	json_add_object ""
+	json_add_string device "$id"
+	json_add_string name "$(cat "$dev/device/name" 2>/dev/null)"
+	json_add_string a "$a"
+	json_add_string b "$b"
+	json_add_string pre_eol "$(cat "$dev/device/pre_eol_info" 2>/dev/null)"
+	json_close_object
+done
+json_close_array
+json_dump

@@ -3,6 +3,7 @@
     "description": "Read router dashboard statistics",
     "read": {
       "ubus": {
+        "apioai.emmc": ["health"],
         "system": [
           "board",
           "info"

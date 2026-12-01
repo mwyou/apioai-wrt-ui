@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-apioai-wrt-ui
-PKG_VERSION:=1.2.9
+PKG_VERSION:=1.3.0
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only
 PKG_MAINTAINER:=mwyou
@@ -26,7 +26,7 @@ define Package/$(PKG_NAME)/install
 	$(CP) ./root/. $(1)/
 	$(INSTALL_DIR) $(1)/etc/rc.d
 	$(LN) ../init.d/apioai-traffic $(1)/etc/rc.d/S98apioai-traffic
-	chmod 0755 $(1)/etc/init.d/apioai-traffic $(1)/usr/libexec/apioai-traffic $(1)/etc/uci-defaults/90-apioai-wrt-ui
+	chmod 0755 $(1)/etc/init.d/apioai-traffic $(1)/usr/libexec/apioai-traffic $(1)/etc/uci-defaults/90-apioai-wrt-ui $(1)/usr/libexec/rpcd/apioai.emmc
 endef
 
 define Package/$(PKG_NAME)/postinst
