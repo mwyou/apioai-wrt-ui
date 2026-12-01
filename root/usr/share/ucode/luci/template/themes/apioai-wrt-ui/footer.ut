@@ -9,12 +9,6 @@ for (const button of document.querySelectorAll('.ag-view button[data-tab]:not([d
     const group = button.parentElement;
     if (!group.querySelector(':scope > [data-tab-title]')) group.setAttribute('data-initialized', 'true');
 }
-// The menu can be upgraded independently of LuCI's other modules.
-{
-    const coreRevision = L.env.resource_version;
-    L.env.resource_version = (coreRevision || '') + '-apioai-1.4.1';
-    try { L.require('menu-apioai-wrt-ui'); }
-    finally { L.env.resource_version = coreRevision; }
-}
+apioaiLoad('1.4.1', () => L.require('menu-apioai-wrt-ui'));
 </script>
 </body></html>

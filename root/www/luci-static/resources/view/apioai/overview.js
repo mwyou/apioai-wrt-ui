@@ -322,12 +322,11 @@ return view.extend({
                 resource('root', '系统存储', 'device-ssd')
             ])
         ]);
-        const left = E('div', { class: 'ag-hero-left' }, [identity]);
-        const hero = E('article', { class: 'ag-hero ag-glass' }, [left, resources]);
-        accelerators.mount(hero);
+        const hero = E('article', { class: 'ag-hero ag-glass' }, [identity, resources]);
+        accelerators.mount(resources);
         emmc.load().then(devices => {
             const health = emmc.render(devices);
-            if (health) left.append(health);
+            if (health) resources.before(health);
         });
         function meter(key, text, percent) {
             const m = meters[key];

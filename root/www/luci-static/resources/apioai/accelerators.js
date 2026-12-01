@@ -23,9 +23,9 @@ function reading(sample, previous) {
 }
 
 return baseclass.extend({
-    mount(hero) {
+    mount(resources) {
         const strip = E('section', { class: 'ag-accelerators', 'aria-label': '硬件加速', hidden: true });
-        hero.append(strip);
+        resources.append(strip);
         let previous = null;
         async function refresh() {
             const report = await L.resolveDefault(usage(), null);

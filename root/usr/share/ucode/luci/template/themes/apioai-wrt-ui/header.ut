@@ -12,6 +12,15 @@
 {% if (css): %}<style>{{ css }}</style>{% endif %}
 <script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}?v={{ version.luciversion }}"></script>
 <script src="{{ resource }}/cbi.js?v={{ version.luciversion }}"></script>
+<script>
+// Theme modules can be upgraded separately from LuCI. Its loader builds the URL synchronously.
+function apioaiLoad(revision, load) {
+    const coreRevision = L.env.resource_version;
+    L.env.resource_version = (coreRevision || '') + '-apioai-' + revision;
+    try { return load(); }
+    finally { L.env.resource_version = coreRevision; }
+}
+</script>
 </head><body class="ag-native" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 <a class="ag-skip" href="#ag-page-content">跳到页面内容</a>
 <div class="ag-shell">
