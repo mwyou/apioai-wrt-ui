@@ -257,13 +257,15 @@ input:focus-visible,
     gap: 10px;
     align-items: center;
     justify-content: space-between;
-    margin: 0 2px 9px;
+    margin: 0 2px 12px;
+    padding: clamp(7px, 1.1vh, 12px) 0;
+    --heading-fade: clamp(26px, 3.2vh, 36px);
 }
 .ag-heading::before {
     content: '';
     position: absolute;
     z-index: -1;
-    inset: -1px -3px -8px;
+    inset: -1px -3px calc(0px - var(--heading-fade));
     pointer-events: none;
     background-image: var(--page-background);
     background-attachment: fixed;
@@ -273,7 +275,9 @@ input:focus-visible,
     background-repeat: no-repeat;
     -webkit-backdrop-filter: blur(17px) saturate(1.18);
     backdrop-filter: blur(17px) saturate(1.18);
-    --heading-mask: linear-gradient(to bottom, #000 0 75%, rgba(0,0,0,.94) 82%, rgba(0,0,0,.52) 94%, transparent 100%);
+    --heading-mask: linear-gradient(to bottom, #000 0 calc(100% - var(--heading-fade)),
+        rgba(0,0,0,.90) calc(100% - var(--heading-fade) * .75),
+        rgba(0,0,0,.42) calc(100% - var(--heading-fade) * .30), transparent 100%);
     -webkit-mask-image: var(--heading-mask);
     mask-image: var(--heading-mask);
 }
@@ -637,7 +641,7 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
     scrollbar-color: var(--border) transparent;
     scrollbar-gutter: stable;
     padding: 0 3px 10px 1px;
-    scroll-padding-block-start: 3.5rem;
+    scroll-padding-block-start: 5.5rem;
 }
 .ag-heading > div > small {
     font-size: 12px;

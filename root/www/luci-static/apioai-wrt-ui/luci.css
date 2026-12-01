@@ -145,7 +145,11 @@ div.td, div.th { display: table-cell; }
     }
 }
 #upnp_status_table { table-layout: fixed; overflow-wrap: anywhere; }
-#upnp_status_table .table-titles th { position: sticky; top: 0; z-index: 1; background: var(--glass-solid); }
+#upnp_status_table .table-titles th { position: sticky; top: 0; z-index: 1; background: transparent; }
+#upnp_status_table:has(tr:not(.table-titles, .placeholder)) .table-titles th {
+    background: color-mix(in srgb, var(--selected-tint) 45%, transparent);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
 #upnp_status_table .placeholder td { text-align: center; }
 @container (max-width: 33rem) {
     #upnp_status_table, #upnp_status_table tbody { display: block; }
