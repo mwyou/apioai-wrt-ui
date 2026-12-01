@@ -36,7 +36,7 @@ function branch(node, path) {
 }
 function renderMenu(tree, nav) {
     const index = E('div', { class: 'ag-nav-index', role: 'group', 'aria-label': '跳到菜单分组' });
-    const scroll = E('div', { class: 'ag-nav-scroll', tabindex: '0', 'aria-label': '完整菜单' });
+    const scroll = E('div', { class: 'ag-nav-scroll' });
     function group(node, path) {
         const items = children(node);
         if (!items.length) {

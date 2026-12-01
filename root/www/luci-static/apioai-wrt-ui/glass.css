@@ -248,7 +248,7 @@ label:has(input:focus-visible) {
     overflow-wrap: anywhere;
 }
 .ag-nav-branch > :is(a, span) { font-weight: 620; }
-#ag-nav a:hover { background: var(--well); color: var(--accent); }
+#ag-nav a:hover { color: var(--accent); }
 #ag-nav a[aria-current='page'] {
     background: var(--selected-tint);
     color: var(--accent);
@@ -284,7 +284,6 @@ label:has(input:focus-visible) {
 .ag-round:hover,
 .ag-circle-link:hover {
     color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--border);
 }
 
 .ag-state::before {
@@ -527,7 +526,7 @@ label:has(input:focus-visible) {
     color: var(--ink);
 }
 .ag-secondary:hover {
-    border-color: var(--key);
+    color: var(--accent);
 }
 .ag-setting-row {
     display: flex;
@@ -595,6 +594,8 @@ body.ag-auth {
     padding: 0;
     overflow: visible;
 }
+#maincontent.ag-main:focus,
+.ag-nav-group h2:focus { outline: none; }
 .ag-heading > div > small {
     font-size: 12px;
     color: var(--muted);
