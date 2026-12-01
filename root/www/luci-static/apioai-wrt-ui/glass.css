@@ -257,9 +257,8 @@ input:focus-visible,
     gap: 10px;
     align-items: center;
     justify-content: space-between;
-    margin: 0 2px 12px;
-    padding: clamp(7px, 1.1vh, 12px) 0;
-    --heading-fade: clamp(26px, 3.2vh, 36px);
+    margin: 0 2px calc(var(--heading-fade) + var(--heading-gap));
+    padding: var(--heading-padding) 0;
 }
 .ag-heading::before {
     content: '';
@@ -632,6 +631,9 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
 .ag-content-scroll:focus,
 .ag-nav-group h2:focus { outline: none; }
 .ag-content-scroll {
+    --heading-padding: clamp(7px, 1.1vh, 12px);
+    --heading-fade: clamp(26px, 3.2vh, 36px);
+    --heading-gap: 10px;
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -641,7 +643,7 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
     scrollbar-color: var(--border) transparent;
     scrollbar-gutter: stable;
     padding: 0 3px 10px 1px;
-    scroll-padding-block-start: 5.5rem;
+    scroll-padding-block-start: calc(39px + var(--heading-padding) * 2 + var(--heading-fade) + var(--heading-gap));
 }
 .ag-heading > div > small {
     font-size: 12px;
@@ -846,7 +848,7 @@ html body.ag-auth.ag-wallpaper::before {
     .ag-nav-scroll { max-height: clamp(58px, 11.5dvh, 110px); }
     .ag-nav-group > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ag-nav-group li > a { padding-block: 6px; }
-    .ag-heading { margin-bottom: 6px; }
+    .ag-content-scroll { --heading-gap: 7px; }
     .ag-heading h1 { font-size: 21px; }
     .ag-panel { padding: 16px; border-radius: 18px; }
     .ag-primary { min-height: 36px; }
