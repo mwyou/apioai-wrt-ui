@@ -100,24 +100,59 @@ div.td, div.th { display: table-cell; }
 .table .center { text-align: center; }
 .table .right { text-align: end; }
 .table [data-sortable-row=true] { cursor: pointer; }
-.ag-detail-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start; gap: var(--gutter);
-}
 .ag-status-panel { min-width: 0; }
 .ag-status-panel .ag-card-head { margin-bottom: 8px; }
 .ag-status-body { overflow: auto; }
+.ag-status-panel:is([data-module='29_ports'], [data-module='30_network']) .ag-status-body { overflow: visible; }
+.ag-status-strip {
+    display: grid; grid-auto-flow: column; grid-auto-columns: max-content;
+    justify-content: safe center; gap: 12px; overflow-x: auto; overflow-y: hidden;
+    overscroll-behavior-inline: contain; scrollbar-width: thin; padding-block: 3px;
+}
+.ag-status-panel[data-module='29_ports'] { position: relative; }
+.ag-status-panel[data-module='29_ports']:is(:hover, :focus-within) { z-index: 1; }
+.ag-status-strip .cbi-tooltip-container { position: static; }
+.ag-status-panel[data-module='29_ports'] .cbi-tooltip-container:not(:hover, :focus-within) > .cbi-tooltip { display: none; }
+.ag-status-strip .cbi-tooltip-container:is(:hover, :focus-within) > .cbi-tooltip:not(:empty) {
+    inset: auto; left: 50%; transform: translateX(-50%); max-width: 100%; white-space: normal;
+}
 .ag-status-body h3 { margin: 10px 0 6px; font-size: 14px; }
 .ag-status-body .cbi-section { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .ag-status-body .table :is(th, td) { padding: 7px 6px; }
-.ag-status-body .network-status-table { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.ag-status-body .network-status-table { grid-auto-columns: min(100%, 17rem); margin-bottom: 8px; }
+.ag-status-panel[data-module='30_network'] .table { max-width: 35rem; margin-inline: auto; }
+.ag-status-body .network-status-table .nowrap { white-space: normal; overflow-wrap: anywhere; }
+.ag-status-body .network-status-table .nowrap > strong:first-child { display: inline-block; min-width: 5.5em; }
 .ag-status-body .ifacebox { padding: 8px 11px; background: var(--well); border-radius: 12px; }
 .ag-status-body .ifacebox-head { margin-bottom: 5px; }
-.ag-status-panel:is([data-module='30_network'],[data-module='40_dhcp'],[data-module='80_upnp']) { grid-column: 1 / -1; }
-.ag-legacy-status:empty { display: none; }
-@media (max-width: 820px) {
-    .ag-detail-grid { grid-template-columns: minmax(0, 1fr); }
+.ag-status-panel[data-module='30_network'] { grid-column-start: 1; }
+.ag-status-panel[data-module='40_dhcp'],
+.ag-status-panel[data-module='30_network']:not(:has(~ [data-module='80_upnp']:not([hidden]))),
+.ag-detail-grid:not(:has(> [data-module='30_network']:not([hidden]))) > [data-module='80_upnp'] { grid-column: 1 / -1; }
+.ag-status-panel[data-module='80_upnp'] { display: flex; flex-direction: column; min-height: 0; container-type: inline-size; }
+.ag-status-panel[data-module='80_upnp'] .ag-status-body {
+    overflow: hidden auto; min-height: 0; max-height: min(45vh, 24rem); scrollbar-width: thin;
 }
+@media (min-width: 971px) {
+    .ag-detail-grid:has(> [data-module='30_network']:not([hidden])) > [data-module='80_upnp'] .ag-status-body {
+        flex: 1; contain: size; max-height: none;
+    }
+}
+#upnp_status_table { table-layout: fixed; overflow-wrap: anywhere; }
+#upnp_status_table .table-titles th { position: sticky; top: 0; z-index: 1; background: var(--glass-solid); }
+#upnp_status_table .placeholder td { text-align: center; }
+@container (max-width: 33rem) {
+    #upnp_status_table, #upnp_status_table tbody { display: block; }
+    #upnp_status_table .table-titles { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    #upnp_status_table tr:not(.table-titles) {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 0; border-bottom: 1px solid var(--border);
+    }
+    #upnp_status_table tr:last-child { border-bottom: 0; }
+    #upnp_status_table tr:not(.table-titles) > td { display: block; min-width: 0; border: 0; text-align: start; }
+    #upnp_status_table td[data-title]::before { display: block; content: attr(data-title); color: var(--muted); font-size: 11px; }
+    #upnp_status_table .placeholder > td { grid-column: 1 / -1; text-align: center; }
+}
+.ag-legacy-status:empty { display: none; }
 .cbi-section-actions > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px; }
 .cbi-section-actions .btn { white-space: nowrap; }
 .left { text-align: start; }

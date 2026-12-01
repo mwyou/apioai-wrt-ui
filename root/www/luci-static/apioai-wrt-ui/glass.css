@@ -107,7 +107,7 @@ a {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-label:has(input:focus-visible) {
+.ag-radio-pills label:has(input:focus-visible) {
     outline: 3px solid var(--focus);
     outline-offset: 3px;
 }
@@ -314,9 +314,10 @@ label:has(input:focus-visible) {
     }
 }
 
-.ag-overview-grid {
+.ag-overview-grid,
+.ag-detail-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--gutter);
 }
 .ag-panel {
@@ -650,6 +651,7 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
 }
 .ag-dashboard {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--gutter);
 }
 .ag-dashboard h2,
@@ -773,6 +775,10 @@ html body.ag-auth.ag-wallpaper::before {
     padding: 8px 11px;
     height: auto;
 }
+.ag-login input:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+}
 .ag-login .ag-primary {
     width: 100%;
 }
@@ -781,7 +787,9 @@ html body.ag-auth.ag-wallpaper::before {
 }
 @media (min-width: 721px) and (max-width: 970px) {
     .ag-shell { grid-template-columns: 166px minmax(0, 1fr); padding-inline: 10px; gap: 11px; }
-    .ag-overview-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 970px) {
+    .ag-overview-grid, .ag-detail-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
     .ag-shell {
@@ -806,7 +814,6 @@ html body.ag-auth.ag-wallpaper::before {
     .ag-nav-group li > a { padding-block: 6px; }
     .ag-heading { margin-bottom: 6px; }
     .ag-heading h1 { font-size: 21px; }
-    .ag-overview-grid { grid-template-columns: minmax(0, 1fr); }
     .ag-panel { padding: 16px; border-radius: 18px; }
     .ag-primary { min-height: 36px; }
 }
