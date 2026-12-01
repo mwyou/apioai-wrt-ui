@@ -1041,6 +1041,10 @@ html body.ag-auth.ag-wallpaper::before {
     font-size: 12px;
 }
 .ag-accel-caption strong { color: var(--ink); font-size: inherit; font-weight: 620; font-variant-numeric: tabular-nums; }
+.ag-accel-caption > span { display: inline-flex; align-items: center; gap: 5px; }
+@media (max-width: 720px) {
+    .ag-accel-caption .ag-icon { font-size: 11px; }
+}
 .ag-accelerators meter {
     display: block;
     width: 100%;
@@ -1054,8 +1058,8 @@ html body.ag-auth.ag-wallpaper::before {
 .ag-accelerators meter::-webkit-meter-bar { height: 4px; border: 0; background: var(--well); border-radius: 4px; }
 .ag-accelerators meter::-webkit-meter-optimum-value { background: var(--key); border-radius: 4px; }
 .ag-accelerators meter::-moz-meter-bar { background: var(--key); border-radius: 4px; }
-@container resources (min-width: 27rem) {
-    .ag-accelerators { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
+@container resources (min-width: 30rem) {
+    .ag-accelerators { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
 }
 .ag-periods button { height: auto; min-height: 30px; }
 @media (max-width: 720px) {

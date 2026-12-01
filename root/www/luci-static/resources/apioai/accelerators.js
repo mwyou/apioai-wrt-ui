@@ -5,10 +5,10 @@
 
 const usage = rpc.declare({ object: 'apioai.accelerators', method: 'usage', expect: { '': {} } });
 const units = [
-    ['npu', 'NPU', '推理核心的平均使用率'],
-    ['gpu', 'GPU', '图形处理器使用率'],
-    ['decode', 'VPU 解码', '最忙解码引擎的硬件使用率'],
-    ['encode', 'VPU 编码', '最忙编码引擎的硬件使用率']
+    ['npu', 'NPU', 'diagram-3', '推理核心的平均使用率'],
+    ['gpu', 'GPU', 'gpu-card', '图形处理器使用率'],
+    ['decode', 'VPU 解码', 'box-arrow-in-down', '最忙解码引擎的硬件使用率'],
+    ['encode', 'VPU 编码', 'box-arrow-up', '最忙编码引擎的硬件使用率']
 ];
 
 function reading(sample, previous) {
@@ -32,13 +32,16 @@ return baseclass.extend({
             const gap = report?.uptime - previous?.uptime;
             const recent = gap > 0 && gap <= 10 ? (previous.units || {}) : {};
             const rows = [];
-            for (const [key, label, description] of units) {
+            for (const [key, label, glyph, description] of units) {
                 const value = reading(report?.units?.[key], recent[key]);
                 if (!value) continue;
                 const percentage = value.percent != null;
                 const title = percentage ? description : '根据两次采样间的硬件中断判断活动';
                 rows.push(E('div', { 'data-unit': key, title }, [
-                    E('div', { class: 'ag-accel-caption' }, [E('span', {}, [label]), E('strong', {}, [value.text])]),
+                    E('div', { class: 'ag-accel-caption' }, [
+                        E('span', {}, [E('i', { class: 'ag-icon i-' + glyph, 'aria-hidden': 'true' }), label]),
+                        E('strong', {}, [value.text])
+                    ]),
                     ...(percentage ? [E('meter', { min: 0, max: 100, value: value.percent, 'aria-label': label + '使用率' })] : [])
                 ]));
             }

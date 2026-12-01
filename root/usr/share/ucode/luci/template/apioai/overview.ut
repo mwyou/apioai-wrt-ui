@@ -4,7 +4,11 @@
     <script src="{{ media }}/status-helpers.js?v=1"></script>
     {% let has_lua = true; try { require('lua'); } catch (err) { has_lua = false; } %}
     {% if (has_lua): %}<div class="includes ag-legacy-status">{% include('admin_status/luaindex') %}</div>{% endif %}
-    <script>L.require('ui').then(ui => apioaiLoad('1.4.2', () => ui.instantiateView('apioai/overview')));</script>
+    <script>
+    L.require('ui').then(ui => apioaiLoad('1.4.4', () => Promise.all([
+        L.require('apioai.accelerators'), ui.instantiateView('apioai/overview')
+    ])));
+    </script>
     {% include('footer') %}
 {% else %}
     {% include('admin_status/index') %}

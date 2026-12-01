@@ -46,6 +46,15 @@
 .i-cpu::before {
     content: '\f2d6';
 }
+.i-gpu-card::before {
+    content: '\f6e2';
+}
+.i-box-arrow-in-down::before {
+    content: '\f1bc';
+}
+.i-box-arrow-up::before {
+    content: '\f1c6';
+}
 .i-memory::before {
     content: '\f6e3';
 }
