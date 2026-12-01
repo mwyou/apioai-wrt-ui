@@ -4,6 +4,7 @@
     "read": {
       "ubus": {
         "apioai.emmc": ["health", "detect"],
+        "apioai.accelerators": ["usage"],
         "system": [
           "board",
           "info"

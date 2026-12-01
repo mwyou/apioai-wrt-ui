@@ -25,6 +25,14 @@ async function loadDashboard(hasMode, hasCPU) {
 }
 
 (async () => {
+    const accel = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/accelerators.js'), 'utf8');
+    const reading = new Function('rpc', accel.slice(0, accel.indexOf('return baseclass.extend')) + '\nreturn reading;')({ declare() {} });
+    assert.equal(reading({ percent: 0 }).text, '0%');
+    assert.equal(reading({ percent: 0.03 }).text, '<0.1%');
+    assert.equal(reading({ events: 2 }, { events: 1 }).text, '有活动');
+    assert.equal(reading({ events: 2 }, { events: 2 }).text, '未见活动');
+    assert.equal(reading({ events: 0 }, { events: 2 }).text, '采样中');
+    assert.equal(reading({}, {}), null);
     const status = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/emmc.js'), 'utf8');
     const { wear, supported } = new Function('rpc', status.slice(0, status.indexOf('function row')) + '\nreturn {wear, supported};')({ declare() {} });
     assert.deepEqual(['0x00','0x01','0x03','0x0A','0x0b','0xff',''].map(wear),

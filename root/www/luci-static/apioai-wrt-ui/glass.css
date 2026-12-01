@@ -1003,6 +1003,42 @@ html body.ag-auth.ag-wallpaper::before {
 }
 
 .ag-resources .ag-card-head > :last-child { white-space: nowrap; flex: none; }
+.ag-hero:has(.ag-accelerators:not([hidden])) { row-gap: 14px; }
+.ag-accelerators {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px 22px;
+    padding-top: 11px;
+    border-top: 1px solid var(--border);
+}
+.ag-accelerators[hidden] { display: none; }
+.ag-accelerators > div { min-width: 0; }
+.ag-accel-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.ag-accel-caption strong { color: var(--ink); font-size: inherit; font-weight: 620; font-variant-numeric: tabular-nums; }
+.ag-accelerators meter {
+    display: block;
+    width: 100%;
+    height: 4px;
+    margin-top: 5px;
+    border: 0;
+    border-radius: 4px;
+    appearance: none;
+    background: var(--well);
+}
+.ag-accelerators meter::-webkit-meter-bar { height: 4px; border: 0; background: var(--well); border-radius: 4px; }
+.ag-accelerators meter::-webkit-meter-optimum-value { background: var(--key); border-radius: 4px; }
+.ag-accelerators meter::-moz-meter-bar { background: var(--key); border-radius: 4px; }
+@media (max-width: 720px) {
+    .ag-accelerators { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 16px; }
+}
 .ag-periods button { height: auto; min-height: 30px; }
 @media (max-width: 720px) {
     .ag-ports {

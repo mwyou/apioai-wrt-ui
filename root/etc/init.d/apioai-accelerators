@@ -1,0 +1,21 @@
+#!/bin/sh /etc/rc.common
+START=98
+interval=/proc/mpp_service/load_interval
+marker=/var/run/apioai-mpp-sampling
+
+start() {
+    [ -w "$interval" ] && [ "$(cat "$interval")" = 0 ] || return 0
+    # The Rockchip procfs writer expects digits without a trailing newline.
+    if printf %s 1000 > "$interval" && [ "$(cat "$interval")" = 1000 ]; then
+        (umask 077; : > "$marker")
+    fi
+    return 0
+}
+
+stop() {
+    [ -e "$marker" ] || return 0
+    if [ -w "$interval" ] && [ "$(cat "$interval")" = 1000 ]; then
+        printf %s 0 > "$interval"
+    fi
+    rm -f "$marker"
+}

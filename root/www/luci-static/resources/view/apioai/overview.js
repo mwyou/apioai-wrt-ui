@@ -7,6 +7,7 @@
 'require poll';
 'require apioai.status as details';
 'require apioai.emmc as emmc';
+'require apioai.accelerators as accelerators';
 
 const boardCall = rpc.declare({ object: 'system', method: 'board' });
 const infoCall = rpc.declare({ object: 'system', method: 'info' });
@@ -323,6 +324,7 @@ return view.extend({
         ]);
         const left = E('div', { class: 'ag-hero-left' }, [identity]);
         const hero = E('article', { class: 'ag-hero ag-glass' }, [left, resources]);
+        accelerators.mount(hero);
         emmc.load().then(devices => {
             const health = emmc.render(devices);
             if (health) left.append(health);

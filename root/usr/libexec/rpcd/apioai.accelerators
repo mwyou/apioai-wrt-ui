@@ -1,0 +1,76 @@
+#!/usr/bin/ucode
+import * as fs from 'fs';
+
+if (ARGV[0] == 'list') {
+    print('{"usage":{}}\n');
+    exit(0);
+}
+if (ARGV[0] != 'call' || ARGV[1] != 'usage')
+    exit(1);
+
+let units = {};
+function percent(key, value) {
+    let n = +value;
+    if (n >= 0 && n <= 100) {
+        units[key] ??= {};
+        if (units[key].percent == null || n > units[key].percent)
+            units[key].percent = n;
+    }
+}
+
+// RKNPU has its own busy-time accounting. Generic devfreq may report 100 at idle.
+let npu = fs.readfile('/proc/rknpu/load') || fs.readfile('/sys/kernel/debug/rknpu/load') || '';
+let cores = match(npu, /([0-9]+([.][0-9]+)?)%/g);
+if (length(cores)) {
+    let sum = 0, valid = true;
+    for (let c in cores) {
+        sum += +c[1];
+        if (+c[1] > 100) valid = false;
+    }
+    if (valid) percent('npu', sum / (1.0 * length(cores)));
+}
+
+for (let dev in (fs.glob('/sys/class/devfreq/*') || [])) {
+    let driver = fs.readlink(dev + '/device/driver') || '';
+    if (!match(driver, /\/(panfrost|panthor|mali|mali[-_]kbase)$/)) continue;
+    let value = match(trim(fs.readfile(dev + '/load') || ''), /^([0-9]+([.][0-9]+)?)(%|@[0-9]+Hz)?$/);
+    if (value) percent('gpu', value[1]);
+}
+for (let file in (fs.glob('/sys/class/drm/card[0-9]*/device/gpu_busy_percent') || [])) {
+    let value = trim(fs.readfile(file) || '');
+    if (match(value, /^[0-9]+$/)) percent('gpu', value);
+}
+
+function videoUnit(name) {
+    if (match(name, /[.-](rkvdec|vdec|vdpu|jpegd)[0-9_]*$/)) return 'decode';
+    if (match(name, /[.-](rkvenc|venc|vepu|jpege)[0-9_]*$/)) return 'encode';
+    return null;
+}
+
+let mpp = fs.readfile('/proc/mpp_service/load');
+for (let line in split(mpp || '', '\n')) {
+    let value = match(line, /^[[:space:]]*([^[:space:]]+)[[:space:]]+load:[[:space:]]*[0-9.]+%[[:space:]]+utilization:[[:space:]]*([0-9]+([.][0-9]+)?)%/);
+    if (!value) continue;
+    let key = videoUnit(value[1]);
+    if (key) percent(key, value[2]);
+}
+
+// Interrupt counts describe activity since the previous sample, not utilization.
+let irq = split(trim(fs.readfile('/proc/interrupts') || ''), '\n');
+let cpus = match(irq[0] || '', /CPU[0-9]+/g);
+if (length(cpus)) {
+    for (let line in irq) {
+        let fields = split(trim(line), /[[:space:]]+/);
+        if (!match(fields[0], /^[0-9]+:$/) || length(fields) < length(cpus) + 2) continue;
+        let name = fields[-1], key = null;
+        if (name == 'panfrost-job') key = 'gpu';
+        else if (match(name, /([.]npu|^rknpu)(_irq)?$/)) key = 'npu';
+        else if (mpp != null) key = videoUnit(name);
+        if (!key) continue;
+        let count = 0;
+        for (let i = 1; i <= length(cpus); i++) count += int(fields[i]);
+        units[key] ??= {};
+        units[key].events = (units[key].events || 0) + count;
+    }
+}
+printf('%J\n', { units, uptime: +split(fs.readfile('/proc/uptime') || '0', ' ')[0] });
