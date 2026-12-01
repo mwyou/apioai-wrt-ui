@@ -129,10 +129,23 @@ function showPageTabs(bar) {
     }
     const view = document.querySelector('.ag-view');
     const caption = document.getElementById('ag-heading-caption');
-    const selector = [
+    const hasLinks = ':has(> li[data-tab] > a)';
+    const pageMenus = [
         ':scope > .cbi-tabmenu', ':scope > .cbi-map > .cbi-tabmenu',
         '#view > .cbi-tabmenu', '#view > div:not(.cbi-section, [data-tab]) > .cbi-tabmenu'
-    ].map(path => path + ':has(> li[data-tab] > a)').join(',');
+    ].map(path => path + hasLinks).join(',');
+    const pageMaps = ':scope > .cbi-map, :scope > form > .cbi-map, #view > .cbi-map, #view > form > .cbi-map';
+    function findMenu() {
+        const direct = view.querySelector(pageMenus);
+        if (direct) return direct;
+        // In single-section forms such as System, the section tabs control the whole page.
+        const maps = view.querySelectorAll(pageMaps);
+        if (maps.length !== 1) return null;
+        const sections = maps[0].querySelectorAll(':scope > .cbi-section');
+        if (sections.length !== 1) return null;
+        const groups = sections[0].querySelectorAll(':scope > .cbi-tabmenu' + hasLinks);
+        return groups.length === 1 ? groups[0] : null;
+    }
     let menu, description;
     const buttons = new Map();
     // LuCI's switchTab() finds the tab panes beside the original menu.
@@ -158,13 +171,14 @@ function showPageTabs(bar) {
         }
         bar.hidden = !links.length;
         menu.classList.toggle('ag-heading-source', !bar.hidden);
+        revealSelected();
     }
     const state = new MutationObserver(update);
     function locate() {
-        if (menu?.isConnected) return;
-        const next = view.querySelector(selector);
+        const next = findMenu();
         if (next === menu) return;
         state.disconnect();
+        menu?.classList.remove('ag-heading-source');
         buttons.clear();
         bar.replaceChildren();
         bar.hidden = true;
@@ -172,7 +186,9 @@ function showPageTabs(bar) {
         description?.classList.remove('ag-heading-source');
         menu = next;
         if (!menu) return;
-        description = menu.previousElementSibling;
+        description = menu.parentElement.matches('.cbi-section')
+            ? menu.parentElement.parentElement.querySelector(':scope > .cbi-map-descr')
+            : menu.previousElementSibling;
         const text = description?.textContent.trim();
         if (description?.matches('p,.cbi-map-descr') && !description.childElementCount && text && text.length <= 100) {
             caption.textContent = text;
@@ -183,7 +199,12 @@ function showPageTabs(bar) {
         state.observe(menu, { subtree: true, childList: true, characterData: true, attributes: true,
             attributeFilter: ['class', 'hidden', 'data-errors', 'data-tab-disabled'] });
     }
-    new MutationObserver(locate).observe(view, { subtree: true, childList: true });
+    // Polling updates form values and status tables. Only structural changes can replace the page tabs.
+    const structure = '.cbi-map, .cbi-section, .cbi-tabmenu, li[data-tab] > a';
+    const containsStructure = node => node.nodeType === 1 && (node.matches(structure) || node.querySelector(structure));
+    new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(containsStructure))) locate();
+    }).observe(view, { subtree: true, childList: true });
     locate();
 }
 

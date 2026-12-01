@@ -90,6 +90,13 @@ body.ag-native a:hover { text-decoration: none; }
     border: 1px solid var(--border); border-radius: 10px; background: var(--control);
 }
 :where(.ag-view, .modal) :is(.cbi-input-text, .cbi-input-password, .cbi-input-select) { width: min(100%, 25rem); }
+.cbi-value-field:has(> #localtime) { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+.cbi-value-field > #localtime { width: min(100%, 25rem); font-variant-numeric: tabular-nums; }
+@supports (field-sizing: content) {
+    .cbi-value-field > #localtime { field-sizing: content; width: auto; min-width: min(100%, 23ch); }
+}
+.cbi-value-field:has(> #localtime) > br { display: none; }
+.cbi-value-field:has(> #localtime) > .control-group { display: flex; flex-wrap: wrap; gap: 5px; max-width: 100%; }
 :where(.ag-view, .modal) textarea { width: 100%; resize: vertical; }
 :where(input, select, textarea, button) { accent-color: var(--accent); }
 :where(.ag-view, .modal) :where(input, select, textarea, [tabindex]):focus-visible {
