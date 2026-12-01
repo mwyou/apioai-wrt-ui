@@ -979,6 +979,8 @@ html body.ag-auth.ag-wallpaper::before {
 .ag-emmc .ag-emmc-check:focus-visible { outline: 2px solid var(--focus); }
 .ag-emmc small { color: var(--muted); font-size: 11px; }
 .ag-emmc-reading p { margin: 3px 0 0; font-variant-numeric: tabular-nums; }
+.ag-health-devices { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.ag-emmc-reading { min-width: 0; overflow-wrap: anywhere; }
 .ag-emmc [role=status]:not(:empty) { display: block; margin-top: 3px; }
 .ag-upstream dd { margin: 0; color: var(--ink); text-align: right; overflow-wrap: anywhere; }
 @media (max-width: 970px) {

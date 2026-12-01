@@ -23,8 +23,36 @@ function trimSystemSummary(content) {
     }
 }
 
+function alignUpstreamFields(strip) {
+    for (const box of strip.querySelectorAll(':scope > .ifacebox')) {
+        const lists = box.querySelectorAll('.ifacebox-body > span, .ifacebox-body .ifacebadge > span');
+        for (const list of lists) {
+            for (const field of list.querySelectorAll(':scope > .nowrap')) {
+                if (field.classList.contains('ag-upstream-field')) continue;
+                const label = field.firstElementChild;
+                if (label?.tagName !== 'STRONG' || !label.nextSibling) continue;
+                const value = E('span', { class: 'ag-upstream-value' });
+                while (label.nextSibling) value.append(label.nextSibling);
+                label.textContent = label.textContent.replace(/[:：]\s*$/, '');
+                const stats = value.querySelector('.cbi-tooltip-container > .cbi-tooltip');
+                if (stats && label.textContent === _('DHCPv6 Statistics')) {
+                    label.textContent = '报文统计';
+                    const entries = E('div', { class: 'ag-upstream-packets' });
+                    entries.append(...Array.from(stats.childNodes));
+                    value.replaceChildren(E('details', { class: 'ag-upstream-disclosure' }, [
+                        E('summary', {}, ['查看']), entries
+                    ]));
+                }
+                field.append(value);
+                field.classList.add('ag-upstream-field');
+            }
+        }
+    }
+}
+
 function renderStatusBody(name, body, content) {
     const previous = body.querySelector('.ag-status-strip');
+    const openStats = Array.from(previous?.querySelectorAll('.ag-upstream-disclosure') || [], el => el.open);
     const scrollLeft = previous?.scrollLeft || 0;
     const hadFocus = previous && previous === document.activeElement;
     const scrollTop = body.scrollTop;
@@ -38,6 +66,10 @@ function renderStatusBody(name, body, content) {
     const strip = body.querySelector(name === '29_ports' ? ':scope > :has(> .ifacebox)' : '.network-status-table');
     if (!strip) return;
     strip.classList.add('ag-status-strip');
+    if (name === '30_network') {
+        alignUpstreamFields(strip);
+        strip.querySelectorAll('.ag-upstream-disclosure').forEach((el, i) => { el.open = !!openStats[i]; });
+    }
     strip.style.removeProperty('grid-template-columns');
     strip.style.removeProperty('margin-bottom');
     strip.tabIndex = 0;

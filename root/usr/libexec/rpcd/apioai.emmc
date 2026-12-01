@@ -36,4 +36,34 @@ VALUES
 	json_close_object
 done
 json_close_array
+json_add_array disks
+if command -v smartctl >/dev/null && command -v jsonfilter >/dev/null; then
+	# NVMe endurance is controller-wide. Read each controller once and skip partitions.
+	for dev in /sys/class/nvme/nvme* /sys/class/block/sd* /sys/class/block/hd*; do
+		id=${dev##*/}
+		[ -e "/dev/$id" ] && [ ! -e "$dev/partition" ] || continue
+		case "$id" in nvme*) set -- ;; *) set -- -n standby ;; esac
+		report=$(smartctl -j "$@" -i -A "/dev/$id" 2>/dev/null) || :
+		[ -n "$report" ] || continue
+		smart_field() { jsonfilter -s "$report" -e "$1" 2>/dev/null; }
+		set -- $(smart_field '@.endurance_used.current_percent') $(smart_field '@.nvme_smart_health_information_log.percentage_used')
+		percent=${1:-}
+		measure=used
+		if [ -z "$percent" ]; then
+			# Only named vendor attributes with a defined normalized percentage.
+			set -- $(smart_field '@.ata_smart_attributes.table[@.name="Percent_Lifetime_Remain"].value') $(smart_field '@.ata_smart_attributes.table[@.name="SSD_Life_Left"].value')
+			percent=${1:-}
+			measure=remaining
+		fi
+		case "$percent" in ''|*[!0-9]*) continue ;; esac
+		[ "$percent" -le 255 ] && { [ "$measure" = used ] || [ "$percent" -le 100 ]; } || continue
+		json_add_object ""
+		json_add_string device "$id"
+		json_add_string name "$(smart_field '@.model_name')"
+		json_add_string measure "$measure"
+		json_add_int percent "$percent"
+		json_close_object
+	done
+fi
+json_close_array
 json_dump

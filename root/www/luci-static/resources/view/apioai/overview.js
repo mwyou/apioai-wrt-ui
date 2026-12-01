@@ -237,10 +237,10 @@ return view.extend({
             snapshot(hasMode, hasCPU),
             optional(fs.read(historyFile), ''),
             optional(uci.load('dhcp'), null),
-            emmc.load(), hasMode, hasCPU
+            hasMode, hasCPU
         ]);
     },
-    render([board, initial, history, , chips, hasMode, hasCPU]) {
+    render([board, initial, history, , hasMode, hasCPU]) {
         const chart = makeChart(),
             ip = E('strong'),
             modeName = E('strong'),
@@ -321,10 +321,12 @@ return view.extend({
                 resource('root', '系统存储', 'device-ssd')
             ])
         ]);
-        const health = emmc.render(chips);
-        const hero = E('article', { class: 'ag-hero ag-glass' }, [
-            health ? E('div', { class: 'ag-hero-left' }, [identity, health]) : identity, resources
-        ]);
+        const left = E('div', { class: 'ag-hero-left' }, [identity]);
+        const hero = E('article', { class: 'ag-hero ag-glass' }, [left, resources]);
+        emmc.load().then(devices => {
+            const health = emmc.render(devices);
+            if (health) left.append(health);
+        });
         function meter(key, text, percent) {
             const m = meters[key];
             m.value.textContent = text;

@@ -26,9 +26,12 @@ async function loadDashboard(hasMode, hasCPU) {
 
 (async () => {
     const status = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/emmc.js'), 'utf8');
-    const wear = new Function('rpc', status.slice(0, status.indexOf('function row')) + '\nreturn wear;')({ declare() {} });
+    const { wear, supported } = new Function('rpc', status.slice(0, status.indexOf('function row')) + '\nreturn {wear, supported};')({ declare() {} });
     assert.deepEqual(['0x00','0x01','0x03','0x0A','0x0b','0xff',''].map(wear),
         ['未报告','0–10%','20–30%','90–100%','超过额定寿命','未报告','未报告']);
+    assert.deepEqual(supported({ devices: [{ a:'0x00', b:'0xff', pre_eol:'0x01' }], disks:[{ hours:1200 }] }), []);
+    const emmc = { a:'0x03' }, fresh = {measure:'used',percent:0}, used = {measure:'used',percent:112}, ata = {measure:'remaining',percent:85};
+    assert.deepEqual(supported({devices:[emmc], disks:[fresh,used,ata,{measure:'remaining',percent:150}]}), [emmc,fresh,used,ata]);
     for (const hasMode of [false, true]) {
         for (const hasCPU of [false, true]) await loadDashboard(hasMode, hasCPU);
     }
