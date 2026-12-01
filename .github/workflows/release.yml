@@ -1,0 +1,87 @@
+name: Build LuCI theme
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: '24.10.4'
+            gcc: '13.3.0'
+            format: ipk
+            sha256: 229e871f734a2cee5ce3ad6a3e98d3836b0899bfdeaea4d9c2c5cc7b1fce1407
+          - release: '25.12.2'
+            gcc: '14.3.0'
+            format: apk
+            sha256: 4abb32a6dd05f80c24fc1a487a94b1f5f0a5d4cd560ff3dd8c1bf77793a2d5dc
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check theme sources
+        run: |
+          find root/www -name '*.js' -exec node --check {} \;
+          node tests/portable.cjs
+          test -s root/www/luci-static/apioai-wrt-ui/APIOAI-square.png
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$(sed -n 's/^PKG_VERSION:=//p' Makefile)"
+          fi
+      - name: Build with the OpenWrt SDK
+        env:
+          RELEASE: ${{ matrix.release }}
+          GCC: ${{ matrix.gcc }}
+          SHA256: ${{ matrix.sha256 }}
+          FORMAT: ${{ matrix.format }}
+        run: |
+          set -euo pipefail
+          archive="openwrt-sdk-${RELEASE}-x86-64_gcc-${GCC}_musl.Linux-x86_64.tar.zst"
+          curl -fsSL --retry 4 "https://downloads.openwrt.org/releases/$RELEASE/targets/x86/64/$archive" -o "$RUNNER_TEMP/sdk.zst"
+          echo "$SHA256  $RUNNER_TEMP/sdk.zst" | sha256sum -c
+          mkdir "$RUNNER_TEMP/sdk"
+          tar --zstd -xf "$RUNNER_TEMP/sdk.zst" --strip-components=1 -C "$RUNNER_TEMP/sdk"
+          cd "$RUNNER_TEMP/sdk"
+          mkdir package/luci-theme-apioai-wrt-ui
+          cp -a "$GITHUB_WORKSPACE"/{Makefile,root} package/luci-theme-apioai-wrt-ui/
+          ./scripts/feeds update base luci
+          ./scripts/feeds install -p luci luci-base luci-mod-status
+          ./scripts/feeds install -p base rpcd
+          printf '%s\n' 'CONFIG_ALL_NONSHARED=n' 'CONFIG_ALL_KMODS=n' 'CONFIG_ALL=n' 'CONFIG_PACKAGE_luci-theme-apioai-wrt-ui=m' > .config
+          make defconfig > "$RUNNER_TEMP/defconfig.log" 2>&1
+          make -j2 package/luci-theme-apioai-wrt-ui/compile V=s
+          mkdir "$GITHUB_WORKSPACE/dist"
+          mapfile -t packages < <(find bin -type f -name "luci-theme-apioai-wrt-ui*.$FORMAT")
+          test "${#packages[@]}" = 1
+          cp "${packages[0]}" "$GITHUB_WORKSPACE/dist/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: theme-${{ matrix.format }}
+          path: dist/*
+          if-no-files-found: error
+  publish:
+    needs: package
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: theme-*
+          path: dist
+          merge-multiple: true
+      - name: Publish both package formats
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.apk *.ipk > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "apioai-wrt-ui $GITHUB_REF_NAME" \
+            --notes "独立 LuCI 主题，使用 APIOAI 标识和淡粉色玻璃外观。完整菜单默认展开。25.12 使用 APK，24.10 使用 IPK。SHA256SUMS 用于校验安装包。" \
+            *.apk *.ipk SHA256SUMS

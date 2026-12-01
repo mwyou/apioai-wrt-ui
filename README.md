@@ -1,0 +1,41 @@
+# apioai-wrt-ui
+
+适用于使用 ucode LuCI 的 OpenWrt 和 ImmortalWrt。主题独立提供淡粉色玻璃外观、APIOAI 标识、状态总览、网络接口布局以及 LuCI 的表单、表格、选项卡和弹窗。菜单来自当前账号有权限打开的页面，分组和插件子页默认展开。电脑使用全高侧栏，手机使用可滚动的顶部菜单。
+
+## 安装
+
+从 [Releases](https://github.com/mwyou/apioai-wrt-ui/releases) 下载与你的包管理器对应的文件，并用同一版本的 `SHA256SUMS` 校验。APK 面向 25.12，IPK 面向使用 opkg 的 24.10。安装包为架构无关的 LuCI 资源。设备应已配置本发行版的软件源，以便安装缺少的 LuCI 依赖。
+
+将下载的文件放到路由器 `/tmp`，在相应系统执行其中一行。
+
+```sh
+apk add --allow-untrusted /tmp/luci-theme-apioai-wrt-ui-*.apk
+opkg install /tmp/luci-theme-apioai-wrt-ui_*.ipk
+```
+
+进入「系统 → 系统 → 语言和界面」，在界面风格中选择 **Apioai_Wrt_UI** 并应用。也可以通过终端选择主题。
+
+```sh
+uci set luci.main.mediaurlbase='/luci-static/apioai-wrt-ui'
+uci commit luci
+```
+
+## 外观和数据
+
+外观设置支持跟随系统、浅色、深色和降低透明度。偏好保存在浏览器。默认登录页使用淡粉色渐变，放入 `/www/luci-static/apioai-wrt-ui/login-background.png` 可以使用自己的壁纸。
+
+总览从设备上读取网络接口、系统资源和 DHCP 租约。流量采样保存在 `/tmp/apioai-traffic`，最多保留一天，重启后重新统计。装有 OECWRT 工作模式服务的设备会显示主路由／旁路由状态和 USB WAN。普通路由器显示 WAN、LAN 和本机可提供的数据。主题界面使用简体中文，原生菜单和插件保留 LuCI 当前的界面语言。
+
+## 加入固件
+
+在 OpenWrt 或 ImmortalWrt 源码／SDK 中，将仓库克隆到 `package/luci-theme-apioai-wrt-ui`，准备好 LuCI feed 后编译。
+
+```sh
+git clone https://github.com/mwyou/apioai-wrt-ui package/luci-theme-apioai-wrt-ui
+make menuconfig
+make package/luci-theme-apioai-wrt-ui/compile V=s
+```
+
+在 `LuCI → Themes` 中选择主题。发布工作流使用官方 OpenWrt SDK 构建 IPK 和 APK，根据与 Makefile 版本一致的 Git 标签发布安装包与校验清单。
+
+代码采用 GPL-2.0-only。图标字体保留 Bootstrap Icons 的 MIT 许可。APIOAI 标识作为项目品牌素材提供。

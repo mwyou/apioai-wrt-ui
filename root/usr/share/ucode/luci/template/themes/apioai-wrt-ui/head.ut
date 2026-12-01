@@ -1,0 +1,10 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>{{ entityencode(title || 'LuCI', true) }} · {{ entityencode(hostname, true) }}</title>
+<link rel="icon" href="{{ media }}/APIOAI-square.png" type="image/png">
+<link rel="stylesheet" href="{{ media }}/icons.css?v=1">
+<link rel="stylesheet" href="{{ media }}/glass.css?v=3">
+<link rel="stylesheet" href="{{ media }}/luci.css?v=1">
+<script src="{{ media }}/appearance.js?v=2"></script>

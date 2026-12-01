@@ -1,0 +1,37 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '../root');
+const dashboard = fs.readFileSync(path.join(root, 'www/luci-static/resources/view/apioai/overview.js'), 'utf8');
+
+async function loadDashboard(hasMode, hasCPU) {
+    const calls = [];
+    const rpc = {
+        list: async () => ({ luci: hasCPU ? { getCPUUsage: {} } : {} }),
+        declare: ({ object, method }) => async () => { calls.push(object + '.' + method); return {}; }
+    };
+    const menu = { children: { admin: { children: { network: { children: hasMode ? { oecmode: { satisfied: true } } : {} } } } } };
+    const view = new Function('view', 'rpc', 'fs', 'ui', 'uci', 'L', dashboard)(
+        { extend: value => value }, rpc, { read: async () => '' }, { menu: { load: async () => menu } },
+        { load: async () => {} }, { resolveDefault: (promise, otherwise) => Promise.resolve(promise).catch(() => otherwise) }
+    );
+    const data = await view.load();
+    assert.deepEqual(data.slice(-2), [hasMode, hasCPU]);
+    assert.equal(calls.includes('oecwrt.mode.read'), hasMode);
+    assert.equal(calls.includes('luci.getCPUUsage'), hasCPU);
+    assert.ok(calls.includes('network.interface.dump'));
+}
+
+(async () => {
+    for (const hasMode of [false, true]) {
+        for (const hasCPU of [false, true]) await loadDashboard(hasMode, hasCPU);
+    }
+    const templates = path.join(root, 'usr/share/ucode/luci/template/themes/apioai-wrt-ui');
+    const head = fs.readFileSync(path.join(templates, 'head.ut'), 'utf8');
+    assert.doesNotMatch(head, /argon/i);
+    for (const template of ['head', 'header', 'sysauth'])
+        assert.match(fs.readFileSync(path.join(templates, template + '.ut'), 'utf8'), /APIOAI-square\.png/);
+    console.log('Verified optional OEC and CPU RPCs, standalone styles and all three logo entry points.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

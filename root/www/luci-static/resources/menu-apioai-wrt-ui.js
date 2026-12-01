@@ -1,0 +1,107 @@
+'use strict';
+'require baseclass';
+'require ui';
+
+const labels = {
+    'admin/status/overview': '状态总览',
+    'admin/network/network': '网络接口',
+    'admin/network/oecmode': '工作模式',
+    'admin/system/apioai': '外观设置'
+};
+const icons = { status: 'grid-1x2', network: 'diagram-3', system: 'cpu', services: 'grid',
+    nas: 'device-ssd', control: 'ethernet', vpn: 'hdd-network' };
+const current = L.env.dispatchpath.join('/');
+const positionKey = 'apioai-wrt-ui.navigation';
+
+// LuCI filters and sorts authorized nodes, but replaces alias children with the
+// target's children. Walk the original nodes to keep each menu path finite.
+function children(node) {
+    return node ? ui.menu.getChildren(node).map(item => node.children[item.name]) : [];
+}
+function label(node, path) {
+    return labels[path.join('/')] || _(node.title);
+}
+function link(node, path) {
+    const active = path.join('/') === current;
+    return E('a', { href: L.url(...path), 'aria-current': active ? 'page' : null }, [label(node, path)]);
+}
+function branch(node, path) {
+    const items = children(node);
+    if (!items.length) return E('li', {}, [link(node, path)]);
+    const heading = node.action && node.action.type !== 'firstchild'
+        ? link(node, path) : E('span', {}, [label(node, path)]);
+    return E('li', { class: 'ag-nav-branch' }, [
+        heading, E('ul', {}, items.map(item => branch(item, [...path, item.name])))
+    ]);
+}
+function renderMenu(tree, nav) {
+    const index = E('div', { class: 'ag-nav-index', role: 'group', 'aria-label': '跳到菜单分组' });
+    const scroll = E('div', { class: 'ag-nav-scroll', tabindex: '0', 'aria-label': '完整菜单' });
+    function group(node, path) {
+        const items = children(node);
+        if (!items.length) {
+            scroll.append(E('div', { class: 'ag-nav-single' }, [link(node, path)]));
+            return;
+        }
+        const id = 'ag-group-' + path.join('-');
+        const title = label(node, path);
+        const head = E('h2', { id, tabindex: '-1' }, [
+            E('i', { class: 'ag-icon i-' + (icons[node.name] || 'grid'), 'aria-hidden': 'true' }),
+            node.action && !['firstchild', 'alias'].includes(node.action.type) ? link(node, path) : title
+        ]);
+        const jump = E('a', { href: '#' + id }, [title]);
+        jump.addEventListener('click', event => {
+            event.preventDefault();
+            scroll.scrollTop += head.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+            head.focus({ preventScroll: true });
+        });
+        index.append(jump);
+        scroll.append(E('section', { class: 'ag-nav-group', 'aria-labelledby': id }, [
+            head, E('ul', {}, items.map(item => branch(item, [...path, item.name])))
+        ]));
+    }
+    for (const top of children(tree)) {
+        if (top.name === 'admin') {
+            for (const node of children(top)) group(node, ['admin', node.name]);
+        } else group(top, [top.name]);
+    }
+    nav.replaceChildren(index, scroll);
+    // Keep the same part of a long menu in view when following a link.
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(positionKey));
+        if (saved && saved.path === location.pathname) scroll.scrollTop = saved.top;
+    } catch (_) {}
+    const active = scroll.querySelector('[aria-current="page"]');
+    if (active) {
+        const rect = active.getBoundingClientRect(), bounds = scroll.getBoundingClientRect();
+        if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+            scroll.scrollTop += rect.top - bounds.top - scroll.clientHeight / 3;
+    }
+    scroll.addEventListener('click', event => {
+        const anchor = event.target.closest('a[href]');
+        if (anchor) {
+            try { sessionStorage.setItem(positionKey, JSON.stringify({ path: anchor.pathname, top: scroll.scrollTop })); } catch (_) {}
+        }
+    });
+}
+return baseclass.extend({
+    __init__() {
+        document.getElementById('ag-toggle-look').addEventListener('click', () => {
+            const theme = document.documentElement.dataset.theme;
+            window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);
+        });
+        ui.menu.load().then(tree => {
+            renderMenu(tree, document.getElementById('ag-nav'));
+            const tabs = document.getElementById('ag-tabs');
+            let node = tree;
+            for (const [index, part] of L.env.dispatchpath.entries()) {
+                node = children(node).find(item => item.name === part);
+                if (!node) break;
+                if (index < 2) continue;
+                const path = L.env.dispatchpath.slice(0, index + 1);
+                for (const item of children(node)) tabs.append(link(item, [...path, item.name]));
+            }
+            tabs.hidden = !tabs.childElementCount;
+        });
+    }
+});

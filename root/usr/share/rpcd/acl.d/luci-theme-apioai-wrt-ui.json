@@ -1,0 +1,27 @@
+{
+  "luci-theme-apioai-wrt-ui": {
+    "description": "Read router dashboard statistics",
+    "read": {
+      "ubus": {
+        "system": [
+          "board",
+          "info"
+        ],
+        "luci": [
+          "getCPUUsage"
+        ],
+        "network.interface": [
+          "dump"
+        ],
+        "file": [
+          "read"
+        ]
+      },
+      "file": {
+        "/tmp/apioai-traffic/history": [
+          "read"
+        ]
+      }
+    }
+  }
+}
