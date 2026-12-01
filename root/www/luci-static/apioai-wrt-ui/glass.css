@@ -13,6 +13,11 @@
     --page: #f4eef1;
     --glass: rgba(255, 253, 254, 0.66);
     --glass-solid: #fcf8fa;
+    --page-background:
+        radial-gradient(ellipse at 2% 8%, #dcd9ed 0, transparent 35%),
+        radial-gradient(ellipse at 68% -23%, #f5c9ca 0, transparent 56%),
+        radial-gradient(ellipse at 107% 75%, #e1d6e7 0, transparent 39%),
+        linear-gradient(122deg, #f1ebf0, #f8f2f1 55%, #eee9f2);
     --well: rgba(130, 97, 116, 0.065);
     --border: rgba(114, 76, 99, 0.13);
     --rim: rgba(255, 255, 255, 0.92);
@@ -43,6 +48,10 @@
     --page: #211c25;
     --glass: rgba(44, 36, 48, 0.77);
     --glass-solid: #302834;
+    --page-background:
+        radial-gradient(ellipse at 10% 4%, #373043, transparent 45%),
+        radial-gradient(ellipse at 76% -14%, #563844, transparent 55%),
+        linear-gradient(138deg, #221e28, #28202a 65%, #2f2935);
     --well: rgba(225, 197, 218, 0.075);
     --border: rgba(225, 193, 217, 0.14);
     --rim: rgba(245, 216, 240, 0.21);
@@ -75,17 +84,7 @@ body.ag-auth::before {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background:
-        radial-gradient(ellipse at 2% 8%, #dcd9ed 0, transparent 35%),
-        radial-gradient(ellipse at 68% -23%, #f5c9ca 0, transparent 56%),
-        radial-gradient(ellipse at 107% 75%, #e1d6e7 0, transparent 39%),
-        linear-gradient(122deg, #f1ebf0, #f8f2f1 55%, #eee9f2);
-}
-[data-theme='dark'] :is(body.ag-native, body.ag-auth)::before {
-    background:
-        radial-gradient(ellipse at 10% 4%, #373043, transparent 45%),
-        radial-gradient(ellipse at 76% -14%, #563844, transparent 55%),
-        linear-gradient(138deg, #221e28, #28202a 65%, #2f2935);
+    background-image: var(--page-background);
 }
 button,
 input {
@@ -251,10 +250,32 @@ input:focus-visible,
 .ag-heading {
     display: flex;
     flex: none;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    isolation: isolate;
     gap: 10px;
     align-items: center;
     justify-content: space-between;
     margin: 0 2px 9px;
+}
+.ag-heading::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -1px -3px -8px;
+    pointer-events: none;
+    background-image: var(--page-background);
+    background-attachment: fixed;
+    background-size: 100vw 100vh;
+    background-size: 100vw 100dvh;
+    background-position: left top;
+    background-repeat: no-repeat;
+    -webkit-backdrop-filter: blur(17px) saturate(1.18);
+    backdrop-filter: blur(17px) saturate(1.18);
+    --heading-mask: linear-gradient(to bottom, #000 0 75%, rgba(0,0,0,.94) 82%, rgba(0,0,0,.52) 94%, transparent 100%);
+    -webkit-mask-image: var(--heading-mask);
+    mask-image: var(--heading-mask);
 }
 .ag-round,
 .ag-circle-link {
@@ -551,7 +572,15 @@ input:focus-visible,
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
+[data-solid='true'] .ag-heading::before {
+    inset-block-end: 0; mask-image: none; -webkit-mask-image: none;
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .ag-heading::before {
+        inset-block-end: 0; mask-image: none; -webkit-mask-image: none;
+        backdrop-filter: none; -webkit-backdrop-filter: none;
+    }
     .ag-glass {
         --glass: var(--glass-solid);
         backdrop-filter: none;
@@ -607,7 +636,8 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
     scrollbar-gutter: stable;
-    padding: 1px 3px 10px 1px;
+    padding: 0 3px 10px 1px;
+    scroll-padding-block-start: 3.5rem;
 }
 .ag-heading > div > small {
     font-size: 12px;

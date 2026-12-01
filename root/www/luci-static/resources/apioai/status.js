@@ -31,9 +31,6 @@ function renderStatusBody(name, body, content) {
     // LuCI modules may return DOM fragments, arrays or text.
     dom.content(body, content);
     if (name === '80_upnp') {
-        const table = body.querySelector('#upnp_status_table');
-        const empty = table?.querySelector('.placeholder td');
-        if (empty) empty.colSpan = table.rows[0].cells.length;
         body.scrollTop = scrollTop;
         return;
     }

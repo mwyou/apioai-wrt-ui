@@ -78,36 +78,44 @@ function renderMenu(tree, nav) {
         }
     });
 }
-function syncPageHeading() {
+function syncPageContent() {
     const view = document.querySelector('.ag-view');
     const normalize = text => text.trim().replace(/\s+/g, ' ');
     const title = normalize(document.querySelector('.ag-heading h1').textContent);
-    function check(heading) {
+    function checkHeading(heading) {
         if (!heading.matches(':is(.ag-view, #view, .cbi-map, #view > div, .ag-view > div) > :is(h1, h2)')) return;
         if (heading.closest('article, section, .cbi-section, [data-tab-title]')) return;
         const duplicate = normalize(heading.textContent) === title &&
             !heading.querySelector('a[href], button, input, select');
         heading.classList.toggle('ag-repeat-title', duplicate);
     }
+    function checkElement(el) {
+        if (el.tagName !== 'TD') { checkHeading(el); return; }
+        const table = el.closest('table.table');
+        const header = table?.tHead?.rows[0] || table?.rows[0];
+        if (!header || header === el.parentElement) return;
+        el.colSpan = Array.from(header.cells).reduce((total, cell) => total + cell.colSpan, 0) || 1;
+    }
     function added(node) {
         if (node.nodeType !== 1) return;
-        if (node.matches('h1,h2')) check(node);
-        else node.querySelectorAll('h1,h2').forEach(check);
+        const targets = 'h1,h2,tr.placeholder > td:only-child';
+        if (node.matches(targets)) checkElement(node);
+        if (node.firstElementChild) node.querySelectorAll(targets).forEach(checkElement);
     }
     added(view);
     // LuCI JS views mount after the shell, while legacy CBI headings are server-rendered.
     new MutationObserver(records => {
         for (const record of records) {
             const changed = record.target.parentElement?.closest('h1,h2');
-            if (changed) check(changed);
-            if (record.target.nodeType === 1 && record.target.matches('h1,h2')) check(record.target);
+            if (changed) checkHeading(changed);
+            if (record.target.nodeType === 1 && record.target.matches('h1,h2')) checkHeading(record.target);
             record.addedNodes.forEach(added);
         }
     }).observe(view, { childList: true, subtree: true, characterData: true });
 }
 return baseclass.extend({
     __init__() {
-        syncPageHeading();
+        syncPageContent();
         document.getElementById('ag-toggle-look').addEventListener('click', () => {
             const theme = document.documentElement.dataset.theme;
             window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);
