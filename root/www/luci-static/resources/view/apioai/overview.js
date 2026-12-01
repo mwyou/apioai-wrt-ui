@@ -6,6 +6,7 @@
 'require uci';
 'require poll';
 'require apioai.status as details';
+'require apioai.emmc as emmc';
 
 const boardCall = rpc.declare({ object: 'system', method: 'board' });
 const infoCall = rpc.declare({ object: 'system', method: 'info' });
@@ -236,10 +237,10 @@ return view.extend({
             snapshot(hasMode, hasCPU),
             optional(fs.read(historyFile), ''),
             optional(uci.load('dhcp'), null),
-            hasMode, hasCPU
+            emmc.load(), hasMode, hasCPU
         ]);
     },
-    render([board, initial, history, , hasMode, hasCPU]) {
+    render([board, initial, history, , chips, hasMode, hasCPU]) {
         const chart = makeChart(),
             ip = E('strong'),
             modeName = E('strong'),
@@ -320,7 +321,10 @@ return view.extend({
                 resource('root', '系统存储', 'device-ssd')
             ])
         ]);
-        const hero = E('article', { class: 'ag-hero ag-glass' }, [identity, resources]);
+        const health = emmc.render(chips);
+        const hero = E('article', { class: 'ag-hero ag-glass' }, [
+            health ? E('div', { class: 'ag-hero-left' }, [identity, health]) : identity, resources
+        ]);
         function meter(key, text, percent) {
             const m = meters[key];
             m.value.textContent = text;

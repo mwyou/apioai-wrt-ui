@@ -970,9 +970,16 @@ html body.ag-auth.ag-wallpaper::before {
     font-size: 12px;
 }
 .ag-upstream dt { margin: 0; color: var(--muted); font-weight: 500; }
-.ag-emmc { margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 13px; }
-.ag-emmc > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.ag-emmc p { margin: 4px 0 0; color: var(--muted); }
+.ag-hero-left { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; min-width: 0; }
+.ag-hero-left > .ag-hero-content { flex: 1 1 235px; }
+.ag-emmc { flex: 0 1 auto; min-width: 0; font-size: 12px; color: var(--ink); }
+.ag-emmc-head { display: flex; align-items: center; gap: 12px; }
+.ag-emmc h3 { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font-size: 14px; }
+.ag-emmc .ag-emmc-check { min-height: 26px; padding: 2px 10px; border: 0; border-radius: 9px; background: var(--select); color: var(--ink); font: inherit; }
+.ag-emmc .ag-emmc-check:focus-visible { outline: 2px solid var(--focus); }
+.ag-emmc small { color: var(--muted); font-size: 11px; }
+.ag-emmc-reading p { margin: 3px 0 0; font-variant-numeric: tabular-nums; }
+.ag-emmc [role=status]:not(:empty) { display: block; margin-top: 3px; }
 .ag-upstream dd { margin: 0; color: var(--ink); text-align: right; overflow-wrap: anywhere; }
 @media (max-width: 970px) {
     .ag-hero { gap: 14px; padding: 16px 19px; }

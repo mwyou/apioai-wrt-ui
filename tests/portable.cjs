@@ -13,9 +13,9 @@ async function loadDashboard(hasMode, hasCPU) {
         declare: ({ object, method }) => async () => { calls.push(object + '.' + method); return {}; }
     };
     const menu = { children: { admin: { children: { network: { children: hasMode ? { oecmode: { satisfied: true } } : {} } } } } };
-    const view = new Function('view', 'rpc', 'fs', 'ui', 'uci', 'L', dashboard)(
+    const view = new Function('view', 'rpc', 'fs', 'ui', 'uci', 'L', 'emmc', dashboard)(
         { extend: value => value }, rpc, { read: async () => '' }, { menu: { load: async () => menu } },
-        { load: async () => {} }, { resolveDefault: (promise, otherwise) => Promise.resolve(promise).catch(() => otherwise) }
+        { load: async () => {} }, { resolveDefault: (promise, otherwise) => Promise.resolve(promise).catch(() => otherwise) }, { load: async () => [] }
     );
     const data = await view.load();
     assert.deepEqual(data.slice(-2), [hasMode, hasCPU]);
@@ -25,10 +25,10 @@ async function loadDashboard(hasMode, hasCPU) {
 }
 
 (async () => {
-    const status = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/status.js'), 'utf8');
-    const wear = new Function('rpc', status.slice(0, status.indexOf('function emmcRow')) + '\nreturn wear;')({ declare() {} });
+    const status = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/emmc.js'), 'utf8');
+    const wear = new Function('rpc', status.slice(0, status.indexOf('function row')) + '\nreturn wear;')({ declare() {} });
     assert.deepEqual(['0x00','0x01','0x03','0x0A','0x0b','0xff',''].map(wear),
-        ['未报告','0–10%','20–30%','90–100%','已超过额定寿命','未报告','未报告']);
+        ['未报告','0–10%','20–30%','90–100%','超过额定寿命','未报告','未报告']);
     for (const hasMode of [false, true]) {
         for (const hasCPU of [false, true]) await loadDashboard(hasMode, hasCPU);
     }

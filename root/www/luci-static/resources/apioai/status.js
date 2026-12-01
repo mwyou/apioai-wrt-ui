@@ -4,25 +4,7 @@
 'require dom';
 'require network';
 'require poll';
-'require rpc';
 'require ui';
-
-const emmcHealth = rpc.declare({ object: 'apioai.emmc', method: 'health', expect: { devices: [] } });
-
-function wear(raw) {
-    const value = /^0x[0-9a-f]{2}$/i.test(raw) ? Number(raw) : 0;
-    if (value === 11) return '已超过额定寿命';
-    if (value < 1 || value > 10) return '未报告';
-    return ((value - 1) * 10) + '–' + (value * 10) + '%';
-}
-
-function emmcRow(chip) {
-    const status = { '0x01': '备用块正常', '0x02': '备用块预警', '0x03': '备用块紧急' }[chip.pre_eol] || '备用块状态未报告';
-    return E('div', { class: 'ag-emmc' }, [
-        E('div', {}, [E('strong', {}, ['eMMC · ' + (chip.name || chip.device)]), E('span', {}, [status])]),
-        E('p', {}, ['估计已用寿命　A ' + wear(chip.a) + ' · B ' + wear(chip.b)])
-    ]);
-}
 
 const titles = {
     '10_system': '设备与固件', '20_memory': '内存明细', '25_storage': '存储空间',
@@ -73,7 +55,6 @@ async function mount(grid) {
         .map(e => e.name.slice(0, -3)).sort();
     const paired = ['10_system', '25_storage', '20_memory', '29_ports', '30_network', '80_upnp'];
     const ordered = paired.filter(name => names.includes(name)).concat(names.filter(name => !paired.includes(name)));
-    const chips = names.includes('25_storage') ? await L.resolveDefault(emmcHealth(), []) : [];
     const widgets = await Promise.all(ordered.map(async name => {
         const section = E('section', { class: 'ag-panel ag-glass ag-status-panel', 'data-module': name, hidden: true });
         grid.append(section);
@@ -87,7 +68,6 @@ async function mount(grid) {
                 body.setAttribute('aria-label', title);
             }
             section.append(E('div', { class: 'ag-card-head' }, [E('h2', {}, [title])]), body);
-            if (name === '25_storage') section.append(...chips.map(emmcRow));
             return { name, widget, body, section };
         } catch (_) { return null; }
     }));
