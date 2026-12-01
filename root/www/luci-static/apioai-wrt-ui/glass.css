@@ -167,7 +167,7 @@ input:focus-visible,
 }
 .ag-brand small {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.035em;
 }
 .ag-mark {
@@ -199,7 +199,7 @@ input:focus-visible,
     border: 1px solid var(--border);
     border-radius: 20px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
 }
 .ag-nav-scroll {
@@ -225,10 +225,10 @@ input:focus-visible,
     padding: 2px 8px;
     color: var(--accent);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 680;
 }
-.ag-nav-group h2 .ag-icon { font-size: 15px; }
+.ag-nav-group h2 .ag-icon { font-size: 16px; }
 .ag-nav-group ul { display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
 .ag-nav-group li { min-width: 0; }
 .ag-nav-scroll :is(li > a, .ag-nav-single a) {
@@ -236,7 +236,7 @@ input:focus-visible,
     border-radius: 9px;
     padding: 5px 10px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.48;
     overflow-wrap: anywhere;
 }
