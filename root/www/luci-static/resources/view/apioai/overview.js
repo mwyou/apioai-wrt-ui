@@ -8,6 +8,7 @@
 'require apioai.status as details';
 'require apioai.emmc as emmc';
 'require apioai.accelerators as accelerators';
+'require apioai.traffic as traffic';
 
 const boardCall = rpc.declare({ object: 'system', method: 'board' });
 const infoCall = rpc.declare({ object: 'system', method: 'info' });
@@ -43,8 +44,11 @@ function bytes(value) {
 function address(iface) {
     return iface?.['ipv4-address']?.[0]?.address;
 }
+function defaultRoute(iface, target) {
+    return iface?.route?.find(route => route.target === target && +route.mask === 0 && !route.table);
+}
 function gateway(iface) {
-    return iface?.route?.find((route) => route.target === '0.0.0.0' && +route.mask === 0)?.nexthop;
+    return (defaultRoute(iface, '0.0.0.0') || defaultRoute(iface, '::'))?.nexthop;
 }
 function duration(s) {
     if (!Number.isFinite(s)) return blank;
@@ -59,174 +63,6 @@ function duration(s) {
 }
 function fraction(used, total) {
     return Number.isFinite(used) && total > 0 ? Math.max(0, Math.min(100, (100 * used) / total)) : NaN;
-}
-function makeChart() {
-    let hours = 1,
-        role = '',
-        uptime = 0,
-        records = [];
-    const down = E('strong'),
-        up = E('strong'),
-        note = E('p', { class: 'ag-note' });
-    const canvas = E('canvas', { role: 'img', 'aria-label': '当前上游接口的收发速率' });
-    const ranges = E('div', {
-        class: 'ag-segmented ag-periods',
-        role: 'group',
-        'aria-label': '流量时间范围'
-    });
-    function metric(label, kind, node) {
-        return E('div', {}, [
-            E('small', {}, [E('b', { class: 'ag-key ag-' + kind }), label]),
-            node,
-            E('em', {}, ['Mbps'])
-        ]);
-    }
-    function draw() {
-        for (const button of ranges.children)
-            button.setAttribute('aria-pressed', String(Number(button.dataset.hours) === hours));
-        const width = canvas.clientWidth,
-            height = canvas.clientHeight;
-        if (!width || !height) return;
-        const n = 60,
-            span = hours * 3600,
-            start = uptime - span,
-            step = span / n;
-        const bins = Array.from({ length: n }, () => ({ t: 0, rx: 0, tx: 0 }));
-        let sumRX = 0,
-            sumTX = 0,
-            covered = 0;
-        for (const [end, dt, source, rx, tx] of records) {
-            if (source !== role || end <= start || end - dt >= uptime) continue;
-            const from = Math.max(start, end - dt),
-                to = Math.min(end, uptime);
-            for (
-                let i = Math.max(0, Math.floor((from - start) / step));
-                i < n && start + i * step < to;
-                i++
-            ) {
-                const t = Math.min(to, start + (i + 1) * step) - Math.max(from, start + i * step);
-                if (t <= 0) continue;
-                bins[i].t += t;
-                bins[i].rx += t * rx;
-                bins[i].tx += t * tx;
-                covered += t;
-                sumRX += t * rx;
-                sumTX += t * tx;
-            }
-        }
-        down.textContent = covered ? (sumRX / covered / 1e6).toFixed(2) : blank;
-        up.textContent = covered ? (sumTX / covered / 1e6).toFixed(2) : blank;
-        note.textContent = covered
-            ? '已采样 ' +
-              (covered < 60 ? Math.round(covered) + ' 秒' : Math.round(covered / 60) + ' 分钟') +
-              ' · 重启后重新累计'
-            : '等待上游接口采样';
-        const css = getComputedStyle(document.documentElement),
-            ink = (k) => css.getPropertyValue(k).trim();
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
-        const c = canvas.getContext('2d');
-        c.scale(ratio, ratio);
-        const left = 38,
-            right = width - 5,
-            top = 8,
-            bottom = height - 21;
-        const peak = Math.max(1, ...bins.filter((b) => b.t).map((b) => Math.max(b.rx, b.tx) / b.t / 1e6));
-        const magnitude = 10 ** Math.floor(Math.log10(peak)),
-            ceil = Math.ceil(peak / magnitude) * magnitude;
-        c.font = '10px sans-serif';
-        c.fillStyle = ink('--muted');
-        c.strokeStyle = ink('--chart-grid');
-        c.setLineDash([2, 4]);
-        for (const part of [0, 0.5, 1]) {
-            const y = bottom - (bottom - top) * part;
-            c.beginPath();
-            c.moveTo(left, y);
-            c.lineTo(right, y);
-            c.stroke();
-            c.fillText(String(ceil * part), 0, y + 3);
-        }
-        c.setLineDash([]);
-        c.fillText('−' + hours + ' 小时', left, height - 4);
-        c.textAlign = 'right';
-        c.fillText('现在', right, height - 4);
-        for (const [field, color] of [
-            ['rx', '--key'],
-            ['tx', '--lilac']
-        ]) {
-            let prev = null;
-            c.strokeStyle = ink(color);
-            c.fillStyle = ink(color);
-            c.lineWidth = 2;
-            bins.forEach((b, i) => {
-                if (!b.t) {
-                    prev = null;
-                    return;
-                }
-                const x = left + ((i + 0.5) / n) * (right - left),
-                    y = bottom - (b[field] / b.t / 1e6 / ceil) * (bottom - top);
-                if (prev) {
-                    c.beginPath();
-                    c.moveTo(prev[0], prev[1]);
-                    c.lineTo(x, y);
-                    c.stroke();
-                } else {
-                    c.beginPath();
-                    c.arc(x, y, 1.8, 0, 2 * Math.PI);
-                    c.fill();
-                }
-                prev = [x, y];
-            });
-        }
-    }
-    for (const h of [1, 6, 24]) {
-        const button = E('button', { type: 'button', 'data-hours': String(h) }, [h + ' 小时']);
-        button.addEventListener('click', () => {
-            hours = h;
-            draw();
-        });
-        ranges.append(button);
-    }
-    const node = panel(
-        '网络流量',
-        [
-            E('div', { class: 'ag-rates' }, [metric('平均下载', 'down', down), metric('平均上传', 'up', up)]),
-            E('div', { class: 'ag-plot' }, [canvas]),
-            note
-        ],
-        ranges
-    );
-    new ResizeObserver(draw).observe(canvas.parentElement);
-    window.addEventListener('apioai-appearance', draw);
-    return {
-        node,
-        select(source, time) {
-            role = source;
-            uptime = time || 0;
-            draw();
-        },
-        data(text) {
-            records = String(text || '')
-                .trim()
-                .split('\n')
-                .map((line) => {
-                    const [end, dt, source, rx, tx] = line.trim().split(/\s+/);
-                    return [Number(end), Number(dt), source, Number(rx), Number(tx)];
-                })
-                .filter(
-                    ([t, dt, r, rx, tx]) =>
-                        Number.isFinite(t) &&
-                        dt > 0 &&
-                        dt <= 125 &&
-                        ['wan', 'oec_home'].includes(r) &&
-                        rx >= 0 &&
-                        tx >= 0 &&
-                        Number.isFinite(rx + tx)
-                );
-            draw();
-        }
-    };
 }
 return view.extend({
     async load() {
@@ -243,7 +79,7 @@ return view.extend({
         ]);
     },
     render([board, initial, history, , devices, acceleration, hasMode, hasCPU]) {
-        const chart = makeChart(),
+        const chart = traffic.chart(),
             ip = E('strong'),
             modeName = E('strong'),
             age = E('strong'),
@@ -337,7 +173,8 @@ return view.extend({
             const known = ['router', 'static', 'dhcp'].includes(mode.mode),
                 bypass = known && mode.mode !== 'router';
             const iface = (name) => net.find((x) => x.interface === name);
-            const wan = (hasMode ? null : net.find(x => x.up && gateway(x))) || iface('wan'),
+            const routeOwner = target => net.find(x => x.up && defaultRoute(x, target));
+            const wan = (!hasMode && (routeOwner('0.0.0.0') || routeOwner('::'))) || iface('wan'),
                 lan = iface(bypass ? 'oec_home' : 'lan');
             ip.textContent = mode.current || address(lan) || blank;
             modeName.textContent = known
@@ -387,10 +224,11 @@ return view.extend({
                 disk.total ? bytes(disk.used * 1024) + ' / ' + bytes(disk.total * 1024) : blank,
                 fraction(disk.used, disk.total)
             );
-            chart.select(upstream?.interface || '', info.uptime);
+            chart.select(upstream, info);
         }
         chart.data(history);
         update(initial);
+        poll.add(chart.refresh, traffic.pollSeconds);
         poll.add(() => snapshot(hasMode, hasCPU).then(update), 10);
         poll.add(() => optional(fs.read(historyFile), '').then(chart.data), 60);
         return E('div', { id: 'ag-dashboard', class: 'ag-dashboard' }, [

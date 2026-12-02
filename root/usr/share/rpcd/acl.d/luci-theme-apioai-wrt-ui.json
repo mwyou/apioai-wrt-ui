@@ -10,7 +10,8 @@
           "info"
         ],
         "luci": [
-          "getCPUUsage"
+          "getCPUUsage",
+          "getRealtimeStats"
         ],
         "network.interface": [
           "dump"

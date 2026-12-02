@@ -12,9 +12,9 @@ while :; do
     case "$(uci -q get network.lan.oec_mode)" in
         dhcp|static) role=oec_home ;;
         router) ;;
-        *) network_flush_cache; network_find_wan role || role=wan ;;
+        *) network_flush_cache; network_find_wan role || network_find_wan6 role || role=wan ;;
     esac
-    dev=$(ubus -t 2 call "network.interface.$role" status 2>/dev/null | jsonfilter -e '@.l3_device')
+    dev=$(ubus -t 2 call "network.interface.$role" status 2>/dev/null | jsonfilter -e '@.l3_device' -e '@.device' | head -n 1)
     key=
     case "$dev" in ''|*[!a-zA-Z0-9_.:-]*) ;; *)
         net="/sys/class/net/$dev"

@@ -1139,6 +1139,8 @@ html body.ag-auth.ag-wallpaper::before {
 @container resources (min-width: 30rem) {
     .ag-accelerators { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
 }
+.ag-traffic .ag-card-head { flex-wrap: wrap; gap: 6px 12px; }
+.ag-periods { max-width: 100%; }
 .ag-periods button { height: auto; min-height: 30px; }
 @media (max-width: 720px) {
     .ag-ports {
