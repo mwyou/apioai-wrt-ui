@@ -1,5 +1,60 @@
+/* The native service status snippets use literal red/green on both backgrounds. */
+:is([data-page|='admin-services-filebrowser'], [data-page|='admin-vpn-cloudflared']) .ag-view {
+    & span:is([style^='color:red'], [style^='color: red']) { color: var(--alert) !important; }
+    & span:is([style^='color:green'], [style^='color: green']) { color: var(--mint) !important; }
+}
+[data-page|='admin-services-dockerman'] .ag-view {
+    & .cbi-value-field output { white-space: normal; overflow-wrap: anywhere; }
+    & .cbi-page :is(p, span)[style*='#666'] { color: var(--muted) !important; }
+    & span[style*='#d9534f'] { color: var(--alert) !important; }
+    & span[style*='#2ecc71'] { color: var(--mint) !important; }
+    & span[style*='#f39c12'] { color: light-dark(#865519, #efbd7a) !important; }
+}
+[data-page='admin-services-dockerman-events'] .table {
+    & th { white-space: nowrap; }
+    & :is(td, th):is(:first-child, :nth-child(2), :last-child) { min-inline-size: 5rem; }
+}
+
+/* Docker's environment values can be several kilobytes of compact JSON. */
+body:is([data-page='admin-services-dockerman'], [data-page='admin-services-dockerman-overview'])
+    :is(#containers-table, #cbi-json-vb > .table, #cbi-json-ib > .table) {
+    table-layout: fixed;
+
+    & th:first-child { width: 13rem; }
+    @media (max-width: 820px) {
+        & th:first-child { width: 38%; }
+    }
+    & td { vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+    & td:first-child { font-weight: 600; }
+    & .cbi-section-filter { width: 100%; min-width: 0; }
+}
+
+/* The overview builds its four resource cards with inline sizes and colours. */
+[data-page|='admin-services-dockerman'] .cbi-map > div:has(> a[href$='/dockerman/containers']) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)) !important;
+    & > a { min-width: 0; }
+    & > a > div {
+        min-height: 6rem !important; border-color: var(--border) !important; border-radius: 14px !important;
+        background: var(--glass); color: var(--ink);
+    }
+    & img { width: 3rem !important; height: 3rem !important; }
+    & > a > div > div:last-child > div:first-child { color: var(--ink) !important; font-size: 1rem !important; }
+    & span { color: var(--muted) !important; }
+    & strong { color: var(--accent) !important; }
+}
+
 /* OpenClash owns its dashboard, editor and palette picker. Use its shared colour
    variables for the default palette and leave explicitly selected palettes available. */
+/* Its automatic mode reads body.backgroundColor as 0–255 RGB. A color-mix()
+   serializes as color(srgb 0…1) and makes a light custom palette look dark to it.
+   The visible wallpaper is painted separately on body::before. */
+body[data-page*='-openclash'] { background-color: #f4eef1; }
+html[data-theme='dark'] body[data-page*='-openclash'] { background-color: #211c25; }
+html[data-theme] body[data-page*='-openclash'] .oc-txt-good { color: var(--mint); }
+html[data-theme] body[data-page*='-openclash'] .oc-txt-bad { color: var(--alert); }
+body[data-page*='-openclash'] .cbi-value-field > :is(select, input.cbi-input-text, input.cbi-input-password) {
+    width: min(100%, 25rem); min-width: 0; padding-inline-start: 11px;
+}
 html[data-theme] body[data-page*='-openclash'] .oc {
     --radius-sm: 9px;
     --radius-md: 13px;
@@ -73,6 +128,13 @@ html:is(:not([data-oc-theme]), [data-oc-theme='classic']) body[data-page*='-open
     background: linear-gradient(to right, var(--selected-tint) 80%, transparent);
 }
 body[data-page*='-openclash'] .oc :is(.log-textarea, .oc-input-textarea, .cm-editor) { border-color: var(--border-light); }
+/* The read-only log viewer mounts CodeMirror with its own dark editor theme. */
+html:is(:not([data-oc-theme]), [data-oc-theme='classic']) [data-page='admin-services-openclash-log'] #tab-content {
+    & .cm-editor, & .cm-scroller { background: var(--glass-solid) !important; color: var(--ink) !important; }
+    & .cm-content { color: var(--ink); caret-color: var(--accent); }
+    & .cm-gutters { background: var(--page) !important; color: var(--muted) !important; border-color: var(--border) !important; }
+    & :is(.cm-activeLine, .cm-activeLineGutter) { background-color: var(--well) !important; }
+}
 
 /* EasyTier's Lua templates set page colours on :root, with some hard-coded
    colours in table cells and controls. Scope their replacements to its routes. */
@@ -124,10 +186,42 @@ body[data-page*='-easytier'] :is(.btn-primary, .et-btn, .et-refresh-btn, .et-cop
 body[data-page*='-easytier'] .et-restart-btn { background: var(--selected-tint); color: var(--accent); }
 body[data-page*='-easytier'] .slider { background: color-mix(in srgb, var(--muted) 38%, var(--page)); }
 body[data-page*='-easytier'] input:checked + .slider { background: var(--accent); }
-body[data-page*='-easytier'] .et-table :is(th, td) { color: var(--ink); border-color: var(--border); }
-body[data-page*='-easytier'] .et-table tr:nth-child(n) :is(td, th) { background: transparent !important; }
-body[data-page*='-easytier'] .et-table tr:nth-child(odd) td { background: var(--well) !important; }
+body[data-page*='-easytier'] .et-conninfo-container {
+    &:hover { transform: none; box-shadow: var(--surface-shadow); }
+    & .et-tabs-container { padding: 8px 14px 0; border: 0; overflow-x: auto; }
+    & .et-tabs {
+        width: max-content; min-width: 0; padding: 3px; gap: 2px;
+        border-radius: 12px; background: var(--well); overflow: visible;
+    }
+    & .et-tab { flex: none; line-height: 1.4; transition: none; }
+    & .et-tab::before { content: none; }
+    & .et-tab:focus-visible { outline-offset: -2px; }
+    & .et-tab-content { min-height: 0; padding: 12px 14px; animation: none; }
+    & .et-table-container { border: 0; border-radius: 8px; background: transparent; overflow-x: auto; }
+    & .et-table { border: 0; }
+    & .et-table tr > :is(th, td) {
+        padding: 8px 11px; border: 0; border-bottom: 1px solid var(--border); color: var(--ink);
+    }
+    & .et-table tr > th { color: var(--muted); background: var(--well) !important; }
+    /* The upstream node and two-column tables set their own per-cell !important rules. */
+    & .et-table tr:nth-child(n) > td:nth-child(n) { background: transparent !important; }
+    & .et-table:is(.two-column, .node-table) tr > :first-child { border-inline-end: 0 !important; }
+    & .et-table.two-column td { white-space: normal; overflow-wrap: anywhere; }
+    & .et-table.two-column td:first-child { width: min(42%, 15rem); }
+    & .et-table tr:last-child > td { border-bottom: 0; }
+}
 body[data-page*='-easytier'] .log-content { background: var(--glass-solid); min-height: 9rem; height: min(45vh, 28rem); overflow: auto; }
+body[data-page*='-easytier'] .log-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px; }
+body[data-page*='-easytier'] .log-controls :is(.log-btn, .log-select, a) { flex: 0 0 auto; white-space: nowrap; }
+body[data-page*='-easytier'] .log-controls .log-select { width: auto; }
+body[data-page*='-easytier'] .log-controls a:has(> img[alt='Ask DeepWiki']) {
+    color: var(--accent); white-space: nowrap;
+    & > img { display: none; }
+    &::after { content: 'Ask DeepWiki'; }
+}
+body[data-page*='-easytier'] button:is(.btn, .modal-btn)[style*='var(--error)'] {
+    background: var(--well) !important; color: var(--alert) !important; border: 1px solid var(--border);
+}
 body[data-page*='-easytier'] :is(.log-timestamp, .log-empty, .log-footer) { color: var(--muted); }
 body[data-page*='-easytier'] :is(.modal, .version-modal):has(> :is(.modal-content, .version-modal-content)) {
     inset: 0; width: 100%; height: 100%; min-width: 0; max-width: none; margin: 0; padding: 14px;

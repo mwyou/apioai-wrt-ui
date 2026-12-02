@@ -1,12 +1,12 @@
 /* Native LuCI realtime SVGs set their original colors and dimensions inline. */
 [data-page^='admin-status-realtime'] {
     --rt-rose: #b74869; --rt-violet: #7560a3; --rt-teal: #23786d;
-    --rt-surface: linear-gradient(155deg, #fffaf9 0%, #f9f0f2 55%, #f3eff7 100%);
+    --rt-surface: linear-gradient(155deg, var(--glass-solid), var(--page) 65%, var(--selected-tint));
 }
 [data-theme='dark'] [data-page^='admin-status-realtime'] {
     --rt-rose: #f29cb2; --rt-violet: #bdabed; --rt-teal: #83cbb9;
-    --rt-surface: linear-gradient(155deg, #352c36 0%, #302934 55%, #282631 100%);
 }
+[data-custom-color] [data-page^='admin-status-realtime'] { --rt-rose: var(--key); }
 .ag-rt-panel [data-ink='rose'] { --rt-ink: var(--rt-rose); }
 .ag-rt-panel [data-ink='violet'] { --rt-ink: var(--rt-violet); }
 .ag-rt-panel [data-ink='teal'] { --rt-ink: var(--rt-teal); }

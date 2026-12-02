@@ -156,6 +156,23 @@ div.td, div.th { display: table-cell; }
 .table .center { text-align: center; }
 .table .right { text-align: end; }
 .table [data-sortable-row=true] { cursor: pointer; }
+/* Wide data tables keep their real rows and shared column widths. Making the
+   table the scrollport leaves LuCI's parent selectors and polling targets intact. */
+@media (max-width: 1000px) {
+    :where(.ag-view, .modal) table:not(:where(#cbi-network-interface > table, .ag-status-body #upnp_status_table, .ag-rt-stats, .et-table))
+        :is(th, .th) { word-break: normal; }
+    :where(.ag-view, .modal) table:not(:where(#cbi-network-interface > table, .ag-status-body #upnp_status_table, .ag-rt-stats, .et-table)):has(
+        > tr > :is(th, .th):nth-child(4), > :is(thead, tbody) > tr > :is(th, .th):nth-child(4),
+        > tr:is(.table-titles, .cbi-section-table-titles) > :nth-child(4), > tbody > tr:is(.table-titles, .cbi-section-table-titles) > :nth-child(4)) {
+        display: block; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto;
+        scrollbar-width: thin; scrollbar-color: var(--border) transparent; overscroll-behavior-x: contain;
+        & :is(th, .th, .cbi-section-table-titles > td) { min-inline-size: 6rem; white-space: nowrap; }
+        & :is(th, .th):has(input[type='checkbox']) { min-inline-size: 2.5rem; }
+        & td:not([colspan]) { max-inline-size: 28rem; overflow-wrap: anywhere; }
+    }
+    [data-page='admin-status-processes'] table :is(th, td):nth-child(3) { min-inline-size: 16rem; }
+    [data-page='admin-status-processes'] table :is(th, td):first-child { min-inline-size: 4rem; }
+}
 .ag-status-panel { min-width: 0; }
 .ag-status-panel .ag-card-head { margin-bottom: 8px; }
 .ag-status-body { overflow: auto; }
@@ -518,6 +535,18 @@ body.modal-overlay-active #modal_overlay { display: flex; flex-direction: column
 @media (max-width: 720px) {
     [data-page='admin-network-diagnostics'] table:has(.diag-action),
     [data-page='admin-network-diagnostics'] table:has(.diag-action) :is(tbody, tr, td) { display: block; width: 100%; }
+    [data-page='admin-system-admin-repokeys'] table:has(td[data-name='filename']) {
+        display: block;
+        & > tbody { display: block; }
+        & tr:has(> th) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+        & tr:has(td[data-name='filename']) {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+            gap: 6px 10px; padding-block: 10px; border-bottom: 1px solid var(--border);
+        }
+        & td { display: block; width: auto; min-width: 0; padding: 0; border: 0; }
+        & td[data-name='key'] { grid-area: 2 / 1 / 3 / -1; }
+        & td.cbi-section-actions { grid-area: 1 / 2; white-space: nowrap; }
+    }
     [data-page='admin-system-package-manager'] .controls:has(#filter-label) { flex-direction: column; align-items: stretch; }
     [data-page='admin-system-package-manager'] .controls:has(#filter-label) > div { flex-basis: auto; width: 100%; min-width: 0; }
     [data-page='admin-system-package-manager'] .controls :is(label, .control-group) { min-width: 0; max-width: 100%; }

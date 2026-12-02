@@ -64,25 +64,41 @@
     --alert: #ffabb9;
 }
 :root[data-custom-color] {
+    --ink: color-mix(in srgb, var(--user-color) 6%, #262729);
+    --muted: color-mix(in srgb, var(--user-color) 10%, #575a5d);
+    --faint: color-mix(in srgb, var(--user-color) 10%, #606366);
     --accent: color-mix(in srgb, var(--user-color) 36%, #1b1922);
-    --key: color-mix(in srgb, var(--user-color) 56%, #25232c);
-    --rose: color-mix(in srgb, var(--user-color) 56%, white);
+    --key: color-mix(in srgb, var(--user-color) 46%, #25232c);
+    --rose: color-mix(in srgb, var(--user-color) 45%, white);
     --on-rose: #211e26;
     --rose-edge: color-mix(in srgb, var(--accent) 40%, var(--rose));
     --focus: var(--accent);
-    --page: color-mix(in srgb, var(--user-color) 7%, #f6f5f7);
-    --glass-solid: color-mix(in srgb, var(--user-color) 3%, #fcfbfd);
-    --selected-tint: color-mix(in srgb, var(--user-color) 16%, #faf9fc);
+    --page: color-mix(in srgb, var(--user-color) 8%, #f5f6f6);
+    --glass-solid: color-mix(in srgb, var(--user-color) 4%, #fcfcfc);
+    --glass: color-mix(in srgb, var(--glass-solid) 78%, transparent);
+    --well: color-mix(in srgb, var(--accent) 7%, transparent);
+    --border: color-mix(in srgb, var(--accent) 18%, transparent);
+    --rim: color-mix(in srgb, var(--glass-solid) 92%, transparent);
+    --select: color-mix(in srgb, var(--glass-solid) 90%, var(--selected-tint));
+    --selected-tint: color-mix(in srgb, var(--user-color) 20%, #f7f8f8);
+    --surface-shadow: 0 12px 35px -20px color-mix(in srgb, var(--ink) 23%, transparent), 0 1px 2px #0001;
+    --chart-grid: color-mix(in srgb, var(--muted) 20%, transparent);
     --chart-fill: color-mix(in srgb, var(--key) 20%, transparent);
     --page-background: radial-gradient(ellipse at 68% -23%, color-mix(in srgb, var(--user-color) 26%, var(--page)), transparent 60%),
         linear-gradient(122deg, var(--selected-tint), var(--page) 55%, var(--glass-solid));
 }
 :root[data-custom-color][data-theme='dark'] {
+    --ink: color-mix(in srgb, var(--user-color) 5%, #f5f6f6);
+    --muted: color-mix(in srgb, var(--user-color) 12%, #c5c9cb);
+    --faint: color-mix(in srgb, var(--user-color) 12%, #b6babc);
     --accent: color-mix(in srgb, var(--user-color) 32%, #fff);
     --key: color-mix(in srgb, var(--user-color) 48%, #fff);
-    --page: color-mix(in srgb, var(--user-color) 5%, #201e25);
-    --glass-solid: color-mix(in srgb, var(--user-color) 6%, #302c34);
-    --selected-tint: color-mix(in srgb, var(--user-color) 14%, #312d38);
+    --page: color-mix(in srgb, var(--user-color) 5%, #1b1d1e);
+    --glass-solid: color-mix(in srgb, var(--user-color) 7%, #272a2b);
+    --rim: color-mix(in srgb, var(--accent) 19%, transparent);
+    --select: color-mix(in srgb, var(--accent) 11%, var(--glass-solid));
+    --selected-tint: color-mix(in srgb, var(--user-color) 21%, #2b2e30);
+    --surface-shadow: 0 11px 40px -21px #080909, 0 1px 3px #0002;
 }
 * {
     box-sizing: border-box;
