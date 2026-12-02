@@ -139,8 +139,8 @@ function verifyPorts() {
 
 function verifyInterfaceGroups() {
     const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/interfaces.js'), 'utf8');
-    const { topology, dhcpStatus, addresses } = new Function('rpc', source.slice(0, source.lastIndexOf('return baseclass.extend')) +
-        '\nreturn { topology, dhcpStatus, addresses };')({ declare() {} });
+    const { topology, dhcpStatus, addresses, interfaceGlyph } = new Function('rpc', source.slice(0, source.lastIndexOf('return baseclass.extend')) +
+        '\nreturn { topology, dhcpStatus, addresses, interfaceGlyph };')({ declare() {} });
     const route = (target, nexthop, metric) => ({ target, nexthop, mask: 0, metric });
     const gw = '192.168.191.112', v6 = 'fe80::1';
     const wan = { interface: 'wan', l3_device: 'usb0', up: true, route: [route('0.0.0.0', gw, 10)], 'dns-server': [gw] };
@@ -160,19 +160,37 @@ function verifyInterfaceGroups() {
     assert.deepEqual(data.groups.wan.map(x=>x.key), ['net:wan','net:wan6','net:oec_home']);
     assert.deepEqual(keys(data.groups.lan), ['net:guest','net:lan']);
     assert.deepEqual(keys(data.groups.other), ['dev:br-123456789abc','dev:docker0','dev:mesh1','net:mesh']);
+    const glyphs = {};
+    for (const [group, entries] of Object.entries(data.groups)) for (const row of entries) {
+        const device = row.iface.l3_device || row.iface.device;
+        glyphs[row.key] = interfaceGlyph(row.iface, group, true, hardware[device], inventory[device]);
+    }
+    assert.deepEqual(glyphs, {'net:wan':'usb-symbol', 'net:wan6':'6-circle', 'net:oec_home':'ethernet',
+        'net:lan':'ethernet', 'net:guest':'ethernet', 'net:mesh':'bezier2', 'dev:mesh1':'bezier2',
+        'dev:docker0':'box-seam', 'dev:br-123456789abc':'box-seam'});
+    assert.equal(interfaceGlyph({interface:'wan'}, 'wan', false), 'globe2');
+    assert.equal(interfaceGlyph({interface:'wan'}, 'wan', false, {wireless:true}), 'wifi');
+    assert.equal(interfaceGlyph({interface:'uplink'}, 'wan', false, {}, {port:'usb'}), 'usb-symbol');
     assert.equal(data.groups.wan[2].state, '未启用');
     assert.deepEqual(data.gateways,[gw,v6]);
     assert.deepEqual(data.dns,[gw,'2001:db8::53']);
     assert.deepEqual(addresses(data.groups.other.find(x=>x.key==='dev:docker0').iface, 'ipv4'), ['172.17.0.1']);
     assert.match(dhcpStatus(data.groups.lan,pools,'router'), /lan 已启用/);
     assert.match(dhcpStatus(data.groups.lan,pools,'router'), /guest 已关闭/);
-    const bypass = render([{...home, up:true, route:[route('0.0.0.0','10.0.0.1',0)], 'dns-server':['10.0.0.53']},
-        {...wan,up:false},{...wan6,up:false},{...lan,up:false}], 'dhcp', {}, {});
-    assert.deepEqual(bypass.gateways,['10.0.0.1']);
-    assert.deepEqual(bypass.dns,['10.0.0.53']);
-    assert.equal(bypass.upstream.interface,'oec_home');
-    assert.equal(dhcpStatus(bypass.groups.lan,pools,'dhcp'),'已关闭');
-    assert.deepEqual(bypass.groups.other,[]);
+    const disabled = [wan, wan6, lan].map(iface => ({ ...iface, up: false }));
+    for (const mode of ['dhcp', 'static']) {
+        const dns = mode === 'static' ? ['10.0.0.53', '10.0.0.54'] : ['10.0.0.53'];
+        const uplink = { ...home, up: true, proto: mode, route: [route('0.0.0.0','10.0.0.1',0)], 'dns-server': dns };
+        const bypass = render([...disabled, uplink], mode, {}, {});
+        assert.deepEqual(bypass.gateways, ['10.0.0.1']);
+        assert.deepEqual(bypass.dns, dns);
+        assert.equal(bypass.upstream, uplink);
+        assert.equal(bypass.management, uplink);
+        assert.equal(bypass.groups.wan[0].iface, uplink);
+        assert.deepEqual(bypass.groups.wan.map(row => row.state), ['在线', '未启用', '未启用']);
+        assert.equal(dhcpStatus(bypass.groups.lan, pools, mode), '已关闭');
+        assert.deepEqual(bypass.groups.other, []);
+    }
     assert.deepEqual(render([], '', null, null).groups, {wan:[],lan:[],other:[]});
 }
 

@@ -7,6 +7,12 @@ const devices = rpc.declare({ object: 'luci-rpc', method: 'getNetworkDevices' })
 const blank = '—';
 const unique = values => [...new Set(values.filter(Boolean))];
 const deviceOf = iface => iface?.l3_device || iface?.device;
+const dockerDevice = name => /^(?:docker\d*|br-[0-9a-f]{12})$/i.test(name || '');
+const groupTints = { wan: 'ag-mint', lan: 'ag-lilac', other: 'ag-service-tile' };
+const glyphLabels = {
+    '6-circle': 'IPv6 接口', 'box-seam': '容器网桥', bezier2: '隧道接口', 'usb-symbol': 'USB 网络接口',
+    wifi: '无线接口', ethernet: '以太网接口', 'diagram-3': '网桥', globe2: '上联接口', 'hdd-network': '网络接口'
+};
 const addresses = (iface, family) => unique((iface?.[family + '-address'] || []).map(a => a.address)
     .concat(family === 'ipv6' ? (iface?.['ipv6-prefix-assignment'] || []).map(p => p['local-address']?.address) : []));
 
@@ -94,7 +100,19 @@ function dhcpStatus(interfaces, pools, mode) {
 function serviceDevice(name, device, proto, dev, meta) {
     const tunnel = /^(wireguard|openvpn|easytier|gre|gretap|vxlan|tun|tap)$/;
     return meta?.tunnel || tunnel.test(proto) || tunnel.test(dev?.devtype) ||
-        [name, device].some(n => /^(?:docker\d+$|br-[0-9a-f]{12}$|easytier|tun\d+$|tap\d+$|wg\d+$|tailscale|zt[a-z0-9]{8,})/i.test(n || ''));
+        [name, device].some(n => dockerDevice(n) || /^(?:easytier|tun\d+$|tap\d+$|wg\d+$|tailscale|zt[a-z0-9]{8,})/i.test(n || ''));
+}
+
+function interfaceGlyph(iface, group, hasMode, dev, meta) {
+    const name = iface.interface, device = deviceOf(iface);
+    if (name === 'wan6' || name === 'lan6' || iface.proto === 'dhcpv6') return '6-circle';
+    if (dockerDevice(name) || dockerDevice(device)) return 'box-seam';
+    if (serviceDevice(name, device, iface.proto, dev, meta)) return 'bezier2';
+    if (meta?.port === 'usb' || (hasMode && name === 'wan')) return 'usb-symbol';
+    if (dev?.wireless) return 'wifi';
+    if (group === 'lan' || meta?.port === 'ethernet' || (hasMode && name === 'oec_home')) return 'ethernet';
+    if (dev?.bridge || iface.proto === 'bridge') return 'diagram-3';
+    return group === 'wan' ? 'globe2' : 'hdd-network';
 }
 
 function card() {
@@ -105,15 +123,18 @@ function card() {
         return E('dl', { class: 'ag-interface-facts' }, entries.flatMap(([label, value]) => [E('dt', {}, [label]), value]));
     }
     for (const [key, title] of [['wan', 'WAN'], ['lan', 'LAN'], ['other', '其他服务口']]) {
-        const list = E('div', { class: 'ag-interface-list' });
         const empty = E('p', { class: 'ag-interface-empty' });
+        const list = E('div', { class: 'ag-interface-list' }, [empty]);
         groups[key] = { list, empty };
-        const footer = key === 'wan' ? facts([['上游网关', gateways], ['DNS', dns]]) :
+        const summary = key === 'wan' ? facts([['上游网关', gateways], ['DNS', dns]]) :
             key === 'lan' ? facts([['下游 DHCP', dhcp]]) : null;
         const glyph = { wan: 'hdd-network', lan: 'ethernet', other: 'diagram-3' }[key];
         node.append(E('section', { class: 'ag-interface-group', 'aria-label': title }, [
-            E('h3', {}, [E('i', { class: 'ag-icon i-' + glyph, 'aria-hidden': 'true' }), title]),
-            list, empty, ...(footer ? [footer] : [])
+            E('div', { class: 'ag-interface-head' }, [
+                E('h3', {}, [E('i', { class: 'ag-icon i-' + glyph, 'aria-hidden': 'true' }), title]),
+                ...(summary ? [summary] : [])
+            ]),
+            list
         ]));
     }
     function show(row) {
@@ -125,7 +146,7 @@ function card() {
             ['网关', unique(['0.0.0.0', '::'].flatMap(target => defaultRoutes(iface, target).map(r => r.nexthop))).join(' · ')],
             ['DNS', (iface['dns-server'] || []).join(' · ')]
         ];
-        ui.showModal(E('span', { class: 'ag-port-heading' }, [E('span', {}, [title]), row.badge.cloneNode(true)]), [
+        ui.showModal(E('span', { class: 'ag-port-heading' }, [row.tile.cloneNode(true), E('span', {}, [title]), row.badge.cloneNode(true)]), [
             E('dl', { class: 'ag-port-facts' }, entries.filter(([key, value]) => value || key === 'IPv4' || key === 'IPv6')
                 .map(([key, value]) => E('div', {}, [E('dt', {}, [key]), E('dd', {}, [value || blank])]))),
             E('div', { class: 'right ag-dialog-actions' }, [E('button', { type: 'button', class: 'ag-primary',
@@ -134,10 +155,11 @@ function card() {
     }
     function createRow() {
         const title = E('strong'), sub = E('small'), badge = E('span', { class: 'ag-state' });
+        const glyph = E('i'), tile = E('span', { 'aria-hidden': 'true' }, [glyph]);
         const button = E('button', { type: 'button', class: 'ag-iface-row' }, [
-            E('span', { class: 'ag-row-text' }, [title, sub]), badge
+            tile, E('span', { class: 'ag-row-text' }, [title, sub]), badge
         ]);
-        const row = { title, sub, badge, button };
+        const row = { title, sub, badge, button, tile, glyph };
         button.addEventListener('click', () => show(row));
         return row;
     }
@@ -151,8 +173,13 @@ function card() {
                 if (!row) { row = createRow(); rows.set(item.key, row); }
                 keep.add(item.key);
                 row.item = item;
+                const device = deviceOf(item.iface);
+                const glyph = interfaceGlyph(item.iface, group, hasMode, hardware?.[device], inventory?.[device]);
+                row.glyph.className = 'ag-icon i-' + glyph;
+                row.tile.className = 'ag-tile ' + groupTints[group];
+                row.tile.title = glyphLabels[glyph];
                 row.title.textContent = item.title;
-                row.sub.textContent = unique([item.iface.interface, deviceOf(item.iface),
+                row.sub.textContent = unique([item.iface.interface, device,
                     addresses(item.iface, 'ipv4')[0] || addresses(item.iface, 'ipv6')[0]]).filter(value => value !== item.title).join(' · ');
                 row.badge.textContent = item.state;
                 row.badge.classList.toggle('ag-idle', item.state !== '在线');

@@ -22,6 +22,21 @@
 .i-ethernet::before {
     content: '\f6d5';
 }
+.i-6-circle::before {
+    content: '\f7b5';
+}
+.i-box-seam::before {
+    content: '\f1c7';
+}
+.i-bezier2::before {
+    content: '\f18c';
+}
+.i-wifi::before {
+    content: '\f61c';
+}
+.i-globe2::before {
+    content: '\f3ef';
+}
 .i-arrow-up-right::before {
     content: '\f144';
 }
