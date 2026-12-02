@@ -1138,6 +1138,31 @@ html body.ag-auth.ag-wallpaper::before {
 @container (max-width: 19rem) {
     .ag-interface-head h3 { flex-direction: column; align-items: flex-start; }
 }
+@media (orientation: portrait) {
+    @container (max-width: 28rem) {
+        .ag-interface-columns {
+            --interface-gutter: 0px;
+            grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 12px;
+        }
+        .ag-interface-group { grid-row: auto; grid-template-rows: auto auto; }
+        .ag-interface-group + .ag-interface-group { border-inline-start: 0; }
+        .ag-interface-head {
+            grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto;
+            grid-template-areas: 'title facts'; align-content: center;
+        }
+        .ag-interface-head h3 { flex-direction: row; align-items: center; gap: 6px; }
+        .ag-interface-facts { align-self: center; grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px; }
+        .ag-interface-facts dd { text-align: end; }
+        .ag-interface-facts dt:not(:first-child) { margin-top: 0; }
+        .ag-interface-group .ag-iface-row {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            grid-template-areas: 'icon name state' 'icon detail state';
+            column-gap: 8px;
+        }
+        .ag-interface-group .ag-tile { align-self: center; }
+        .ag-interface-group .ag-state { justify-self: end; white-space: nowrap; }
+    }
+}
 @media (max-width: 970px) {
     .ag-hero { padding: 16px 19px; }
     .ag-resource-list > div { grid-template-columns: auto minmax(15px, 1fr) auto; gap: 6px; }
