@@ -8,6 +8,7 @@
 'require apioai.emmc as emmc';
 'require apioai.accelerators as accelerators';
 'require apioai.traffic as traffic';
+'require apioai.interfaces as interfaces';
 
 const boardCall = rpc.declare({ object: 'system', method: 'board' });
 const infoCall = rpc.declare({ object: 'system', method: 'info' });
@@ -30,9 +31,10 @@ function snapshot(hasMode, hasCPU) {
     return Promise.all([
         optional(infoCall(), {}),
         hasCPU ? optional(cpuCall(), {}) : {},
-        optional(interfacesCall(), []),
+        optional(interfacesCall(), null),
         hasMode ? optional(modeCall(), {}) : {},
-        optional(details.devices(), null)
+        optional(details.devices(), null),
+        optional(interfaces.devices(), null)
     ]);
 }
 function bytes(value) {
@@ -42,12 +44,6 @@ function bytes(value) {
 }
 function address(iface) {
     return iface?.['ipv4-address']?.[0]?.address;
-}
-function defaultRoute(iface, target) {
-    return iface?.route?.find(route => route.target === target && +route.mask === 0 && !route.table);
-}
-function gateway(iface) {
-    return (defaultRoute(iface, '0.0.0.0') || defaultRoute(iface, '::'))?.nexthop;
 }
 function duration(s) {
     if (!Number.isFinite(s)) return blank;
@@ -71,7 +67,7 @@ return view.extend({
         return Promise.all([
             optional(boardCall(), {}),
             snapshot(hasMode, hasCPU),
-            optional(uci.load('dhcp'), null),
+            Promise.all(['dhcp', 'firewall'].map(config => optional(uci.load(config), null))),
             emmc.load(), accelerators.load(),
             hasMode, hasCPU
         ]);
@@ -80,10 +76,7 @@ return view.extend({
         const chart = traffic.chart(),
             ip = E('strong'),
             modeName = E('strong'),
-            age = E('strong'),
-            foot = E('span'),
-            nextHop = E('dd'),
-            dns = E('dd');
+            age = E('strong');
         function fact(label, value) {
             return E('div', {}, [E('small', {}, [label]), value]);
         }
@@ -96,49 +89,8 @@ return view.extend({
                 fact('运行时间', age)
             ])
         ]);
-        const state = {};
-        function port(key, title, glyph, tint) {
-            const sub = E('small'),
-                badge = E('span', { class: 'ag-state' });
-            const row = E('button', { type: 'button', class: 'ag-iface-row' }, [
-                E('span', { class: 'ag-tile ag-' + tint }, [icon(glyph)]),
-                E('span', { class: 'ag-row-text' }, [E('strong', {}, [title]), sub]),
-                badge
-            ]);
-            state[key] = { sub, badge };
-            row.addEventListener('click', () => {
-                const ifc = state[key].iface;
-                const protoNames = { static: '静态地址', dhcp: 'DHCP 客户端', pppoe: 'PPPoE', dhcpv6: 'DHCPv6 客户端' };
-                const entries = [
-                    ['接口', ifc?.interface],
-                    ['网络设备', ifc?.l3_device || ifc?.device],
-                    ['协议', protoNames[ifc?.proto] || ifc?.proto],
-                    ['IPv4', address(ifc)],
-                    ...(gateway(ifc) ? [['网关', gateway(ifc)]] : [])
-                ];
-                const heading = E('span', { class: 'ag-port-heading' }, [
-                    E('span', { class: 'ag-tile ag-' + tint }, [icon(glyph)]),
-                    E('span', {}, [title]), badge.cloneNode(true)
-                ]);
-                ui.showModal(heading, [
-                    E('dl', { class: 'ag-port-facts' }, entries.map(([name, value]) =>
-                        E('div', {}, [E('dt', {}, [name]), E('dd', {}, [value || blank])]))),
-                    E('div', { class: 'right ag-dialog-actions' }, [
-                        E('button', { type: 'button', class: 'ag-primary', click: () => {
-                            ui.hideModal();
-                            row.focus({ preventScroll: true });
-                        } }, ['关闭'])
-                    ])
-                ], 'ag-port-dialog');
-            });
-            return row;
-        }
-        const ports = panel('网络接口', [
-            port('wan', hasMode ? 'USB WAN' : 'WAN', hasMode ? 'usb-symbol' : 'hdd-network', 'mint'),
-            port('lan', hasMode ? '有线 LAN' : 'LAN', 'ethernet', 'lilac'),
-            E('dl', { class: 'ag-upstream' }, [E('dt', {}, ['上游网关']), nextHop, E('dt', {}, ['DNS']), dns]),
-            E('div', { class: 'ag-card-foot' }, [icon('hdd-network'), foot])
-        ]);
+        const networkCard = interfaces.card();
+        const ports = panel('网络接口', [networkCard.node]);
         ports.classList.add('ag-ports');
         const meters = {};
         function resource(name, label, glyph) {
@@ -167,14 +119,12 @@ return view.extend({
             m.bar.hidden = !Number.isFinite(percent);
             if (!m.bar.hidden) m.bar.value = percent;
         }
-        function update([info, cpu, net, mode, netdevs]) {
+        function update([info, cpu, net, mode, netdevs, hardware]) {
             const known = ['router', 'static', 'dhcp'].includes(mode.mode),
                 bypass = known && mode.mode !== 'router';
-            const iface = (name) => net.find((x) => x.interface === name);
-            const routeOwner = target => net.find(x => x.up && defaultRoute(x, target));
-            const wan = (!hasMode && (routeOwner('0.0.0.0') || routeOwner('::'))) || iface('wan'),
-                lan = iface(bypass ? 'oec_home' : 'lan');
-            ip.textContent = mode.current || address(lan) || blank;
+            const { upstream, management } = networkCard.update(net, hardware, netdevs,
+                uci.sections('firewall', 'zone'), uci.sections('dhcp', 'dhcp'), hasMode, mode.mode);
+            ip.textContent = mode.current || address(management) || blank;
             modeName.textContent = known
                 ? !bypass
                     ? '主路由'
@@ -183,27 +133,6 @@ return view.extend({
                       : '旁路由 · 固定 IP'
                 : blank;
             age.textContent = duration(info.uptime);
-            for (const [key, port] of [
-                ['wan', wan],
-                ['lan', lan]
-            ]) {
-                const s = state[key];
-                s.iface = port;
-                s.sub.textContent = [port?.l3_device || port?.device, address(port)].filter(Boolean).join(' · ') || blank;
-                s.badge.textContent =
-                    key === 'wan' && bypass ? '未启用' : port?.up ? '在线' : '未连接';
-                s.badge.classList.toggle('ag-idle', s.badge.textContent !== '在线');
-            }
-            const dhcp = uci.sections('dhcp', 'dhcp').find(section => section.interface === 'lan');
-            const upstream = bypass ? lan : wan;
-            nextHop.textContent = gateway(upstream) || blank;
-            dns.textContent = upstream?.['dns-server']?.join(' · ') || blank;
-            foot.textContent =
-                !dhcp
-                    ? '下游 DHCP 状态未知'
-                    : !bypass && dhcp.ignore !== '1'
-                      ? '下游 DHCP 已启用'
-                      : '下游 DHCP 已关闭';
             const mem = info.memory || {},
                 used = mem.total - (mem.available ?? mem.free + (mem.buffered || 0) + (mem.cached || 0));
             const cpuPct = parseFloat(cpu.cpuusage),
@@ -222,7 +151,7 @@ return view.extend({
                 disk.total ? bytes(disk.used * 1024) + ' / ' + bytes(disk.total * 1024) : blank,
                 fraction(disk.used, disk.total)
             );
-            chart.select(upstream, info, net, netdevs);
+            chart.select(upstream, info, net || [], netdevs);
         }
         update(initial);
         poll.add(chart.refresh, traffic.pollSeconds);

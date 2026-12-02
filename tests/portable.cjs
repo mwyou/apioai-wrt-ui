@@ -137,6 +137,45 @@ function verifyPorts() {
     assert.deepEqual(ports([[native, {device:'usb0'}], board], fixed), [native]);
 }
 
+function verifyInterfaceGroups() {
+    const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/interfaces.js'), 'utf8');
+    const { topology, dhcpStatus, addresses } = new Function('rpc', source.slice(0, source.lastIndexOf('return baseclass.extend')) +
+        '\nreturn { topology, dhcpStatus, addresses };')({ declare() {} });
+    const route = (target, nexthop, metric) => ({ target, nexthop, mask: 0, metric });
+    const gw = '192.168.191.112', v6 = 'fe80::1';
+    const wan = { interface: 'wan', l3_device: 'usb0', up: true, route: [route('0.0.0.0', gw, 10)], 'dns-server': [gw] };
+    const wan6 = { interface: 'wan6', l3_device: 'usb0', up: true, route: [route('::', v6, 10)], 'dns-server': [gw, '2001:db8::53'] };
+    const lan = { interface: 'lan', device: 'br-lan', up: true, 'dns-server': ['192.168.1.1'] };
+    const home = { interface: 'oec_home', device: 'eth0', up: false };
+    const guest = { interface: 'guest', device: 'br-guest', up: true };
+    const logical = { interface: 'mesh', device: 'my-tunnel', proto: 'none', up: true };
+    const pools = [{interface: 'lan'}, {interface: 'guest', ignore: '1'}];
+    const zones = [{name:'lan',network:['lan','guest','mesh']}];
+    const hardware = {docker0:{bridge:true, ipaddrs:[{address:'172.17.0.1'}]}, 'br-guest':{bridge:true},
+        'br-123456789abc':{bridge:true,ports:['veth0']}, veth0:{master:'br-123456789abc'}, 'my-tunnel':{}, 'mesh1':{}, eth0:{}, lo:{}};
+    const inventory = {eth0:{port:'ethernet'}, 'my-tunnel':{tunnel:true}, 'mesh1':{tunnel:true,state:'unknown'}};
+    const render = (net, mode, hw = hardware, meta = inventory) => topology(net, hw, meta, zones, pools, true, mode);
+    const data = render([home, guest, logical, lan, wan, wan6, {interface:'loopback',device:'lo'}], 'router');
+    const keys = group => group.map(x => x.key).sort();
+    assert.deepEqual(data.groups.wan.map(x=>x.key), ['net:wan','net:wan6','net:oec_home']);
+    assert.deepEqual(keys(data.groups.lan), ['net:guest','net:lan']);
+    assert.deepEqual(keys(data.groups.other), ['dev:br-123456789abc','dev:docker0','dev:mesh1','net:mesh']);
+    assert.equal(data.groups.wan[2].state, '未启用');
+    assert.deepEqual(data.gateways,[gw,v6]);
+    assert.deepEqual(data.dns,[gw,'2001:db8::53']);
+    assert.deepEqual(addresses(data.groups.other.find(x=>x.key==='dev:docker0').iface, 'ipv4'), ['172.17.0.1']);
+    assert.match(dhcpStatus(data.groups.lan,pools,'router'), /lan 已启用/);
+    assert.match(dhcpStatus(data.groups.lan,pools,'router'), /guest 已关闭/);
+    const bypass = render([{...home, up:true, route:[route('0.0.0.0','10.0.0.1',0)], 'dns-server':['10.0.0.53']},
+        {...wan,up:false},{...wan6,up:false},{...lan,up:false}], 'dhcp', {}, {});
+    assert.deepEqual(bypass.gateways,['10.0.0.1']);
+    assert.deepEqual(bypass.dns,['10.0.0.53']);
+    assert.equal(bypass.upstream.interface,'oec_home');
+    assert.equal(dhcpStatus(bypass.groups.lan,pools,'dhcp'),'已关闭');
+    assert.deepEqual(bypass.groups.other,[]);
+    assert.deepEqual(render([], '', null, null).groups, {wan:[],lan:[],other:[]});
+}
+
 async function loadDashboard(hasMode, hasCPU) {
     const calls = [];
     const rpc = {
@@ -144,10 +183,10 @@ async function loadDashboard(hasMode, hasCPU) {
         declare: ({ object, method }) => async () => { calls.push(object + '.' + method); return {}; }
     };
     const menu = { children: { admin: { children: { network: { children: hasMode ? { oecmode: { satisfied: true } } : {} } } } } };
-    const view = new Function('view', 'rpc', 'details', 'ui', 'uci', 'L', 'emmc', 'accelerators', dashboard)(
+    const view = new Function('view', 'rpc', 'details', 'ui', 'uci', 'L', 'emmc', 'accelerators', 'interfaces', dashboard)(
         { extend: value => value }, rpc, { devices: async () => ({}) }, { menu: { load: async () => menu } },
         { load: async () => {} }, { resolveDefault: (promise, otherwise) => Promise.resolve(promise).catch(() => otherwise) },
-        { load: async () => [] }, { load: async () => ({ units: {} }) }
+        { load: async () => [] }, { load: async () => ({ units: {} }) }, { devices: async () => ({}) }
     );
     const data = await view.load();
     assert.deepEqual(data.slice(-2), [hasMode, hasCPU]);
@@ -158,6 +197,7 @@ async function loadDashboard(hasMode, hasCPU) {
 
 (async () => {
     verifyPorts();
+    verifyInterfaceGroups();
     await verifyTraffic();
     const accel = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/accelerators.js'), 'utf8');
     const reading = new Function('rpc', accel.slice(0, accel.indexOf('return baseclass.extend')) + '\nreturn reading;')({ declare() {} });

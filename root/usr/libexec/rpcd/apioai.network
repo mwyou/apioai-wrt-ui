@@ -16,6 +16,7 @@ if (ARGV[1] == 'devices') {
         if (!index) continue; // A device can disappear during enumeration.
         let state = trim(fs.readfile(path + '/operstate') || '');
         let dev = { ifindex: index, state };
+        if (fs.stat(path + '/tun_flags')) dev.tunnel = true;
         let bus = fs.readlink(path + '/device/subsystem');
         if (bus && trim(fs.readfile(path + '/type') || '') == '1' &&
             !fs.stat(path + '/phy80211') && !fs.stat(path + '/wireless')) {

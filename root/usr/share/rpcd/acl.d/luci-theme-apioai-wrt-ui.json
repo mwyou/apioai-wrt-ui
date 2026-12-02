@@ -6,6 +6,7 @@
         "apioai.emmc": ["health", "detect"],
         "apioai.accelerators": ["usage"],
         "apioai.network": ["devices", "history"],
+        "luci-rpc": ["getNetworkDevices"],
         "system": [
           "board",
           "info"
