@@ -1033,7 +1033,7 @@ html body.ag-auth.ag-wallpaper::before {
     display: flex; gap: 6px; align-items: center; margin: 0;
     font-size: 13px; line-height: 1.4; font-weight: 650;
 }
-.ag-interface-head h3 i { color: var(--accent); }
+.ag-interface-head h3 .ag-icon { color: var(--accent); font-size: 32px; }
 .ag-interface-group .ag-iface-row {
     display: grid; grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: 'icon name' 'icon detail' '. state';
@@ -1121,6 +1121,7 @@ html body.ag-auth.ag-wallpaper::before {
         grid-template-areas: 'title' 'facts'; align-content: stretch;
     }
     .ag-interface-facts { align-self: start; }
+    .ag-interface-head h3 .ag-icon { font-size: 24px; }
     .ag-interface-group .ag-iface-row { grid-template-areas: 'icon name' 'detail detail' 'state state'; column-gap: 4px; }
     .ag-interface-group .ag-tile { width: 21px; height: 21px; border-radius: 6px; }
     .ag-interface-group .ag-tile .ag-icon { font-size: 13px; }
@@ -1133,6 +1134,9 @@ html body.ag-auth.ag-wallpaper::before {
 }
 @container (max-width: 25rem) {
     .ag-interface-head h3 { gap: 4px; }
+}
+@container (max-width: 19rem) {
+    .ag-interface-head h3 { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 970px) {
     .ag-hero { padding: 16px 19px; }
