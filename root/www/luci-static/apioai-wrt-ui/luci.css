@@ -2,6 +2,16 @@
 body.ag-native { --control: var(--select); --primary: var(--accent); }
 .ag-main :where(h2, h3, h4, p, ul, dl) { margin-block: 0; }
 .ag-main, #view, .ag-view, .cbi-map, .cbi-section { min-width: 0; }
+[data-page='admin-system-ttyd-ttyd'] .ag-content-scroll:has(#view > iframe) {
+    display: flex; flex-direction: column; scrollbar-gutter: auto;
+}
+[data-page='admin-system-ttyd-ttyd'] .ag-heading { flex: none; }
+[data-page='admin-system-ttyd-ttyd'] :is(.ag-view, #view):has(iframe) {
+    display: flex; flex: 1 1 0; flex-direction: column; min-height: 0;
+}
+[data-page='admin-system-ttyd-ttyd'] #view > iframe {
+    display: block; flex: 1 1 0; width: 100%; min-height: 0 !important; resize: none !important;
+}
 .ag-tools #indicators { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: end; }
 #indicators [data-indicator] {
     border-radius: 999px; border: 1px solid var(--border); padding: 4px 10px;
