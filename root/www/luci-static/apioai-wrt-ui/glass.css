@@ -692,6 +692,7 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--gutter);
 }
+.ag-detail-grid[aria-busy='true'] { visibility: hidden; }
 .ag-dashboard h2,
 .ag-panel h2 {
     padding: 0;

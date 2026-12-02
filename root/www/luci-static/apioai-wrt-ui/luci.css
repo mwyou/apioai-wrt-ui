@@ -251,7 +251,49 @@ div.td, div.th { display: table-cell; }
 }
 .cbi-tooltip-container:is(:hover, :focus-within) > .cbi-tooltip:not(:empty) { left: 0; top: 100%; opacity: 1; white-space: nowrap; }
 
-.cbi-dropdown { position: relative; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.ag-native :is(.ag-view, #modal_overlay) select {
+    max-inline-size: 100%; min-inline-size: 0; min-height: 34px;
+    font: inherit; color: var(--ink); border: 1px solid var(--border); border-radius: 10px;
+    background-color: var(--control);
+}
+.ag-native :is(.ag-view, #modal_overlay) select:where(:not([multiple]):is(:not([size]), [size='1'], [size='0'])) {
+    appearance: none; padding: 5px 29px 5px 10px;
+    background-image: linear-gradient(45deg, transparent 48%, var(--muted) 52% 68%, transparent 72%),
+        linear-gradient(135deg, transparent 27%, var(--muted) 31% 47%, transparent 51%);
+    background-position: right 14px center, right 10px center;
+    background-repeat: no-repeat; background-size: 5px 6px;
+}
+.ag-native :is(.ag-view, #modal_overlay) :is(option, optgroup) { color: var(--ink); background-color: var(--glass-solid); }
+@supports (appearance: base-select) and selector(::picker(select)) {
+    .ag-native :is(.ag-view, #modal_overlay) select:where(:not([multiple]):is(:not([size]), [size='1'], [size='0'])),
+    .ag-native :is(.ag-view, #modal_overlay) select:where(:not([multiple]):is(:not([size]), [size='1'], [size='0']))::picker(select) { appearance: base-select; }
+    .ag-native :is(.ag-view, #modal_overlay) select:where(:not([multiple]):is(:not([size]), [size='1'], [size='0'])) {
+        align-items: center; gap: 10px; padding-inline: 10px; background-image: none;
+    }
+    .ag-native select::picker-icon {
+        content: ''; width: 6px; height: 6px; flex: none; align-self: center;
+        border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+    }
+    .ag-native select:open::picker-icon { transform: translateY(1px) rotate(225deg); }
+    .ag-native :is(.ag-view, #modal_overlay) select::picker(select) {
+        padding: 4px; margin-block: 4px; max-height: min(21rem, 55dvh); max-width: calc(100vw - 16px);
+        overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+        color: var(--ink); background: var(--glass-solid); border: 1px solid var(--border); border-radius: 12px;
+        box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 17%, transparent);
+    }
+    .ag-native :is(.ag-view, #modal_overlay) select:not([multiple]):is(:not([size]),[size='1'],[size='0']) option {
+        min-height: 30px; padding: 5px 9px; border: 0; border-radius: 7px;
+        background: transparent; white-space: normal; overflow-wrap: anywhere; line-height: 1.4;
+    }
+    .ag-native :is(.ag-view, #modal_overlay) select option:checked { color: var(--accent); background: var(--selected-tint); }
+    .ag-native :is(.ag-view, #modal_overlay) select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .ag-native :is(.ag-view, #modal_overlay) select option:disabled { color: var(--faint); opacity: .65; }
+}
+.cbi-dropdown {
+    position: relative; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    min-width: 0; max-width: 100%; vertical-align: middle;
+}
+.cbi-value-field > .cbi-dropdown:not(.btn) { width: min(100%, 25rem); }
 .cbi-dropdown > ul { list-style: none; display: flex; align-items: center; padding: 0; margin: 0; min-width: 0; flex: 1; }
 .cbi-dropdown > ul.preview, .cbi-dropdown > .more, .cbi-dropdown > ul > li, .cbi-dropdown li > form, .cbi-dropdown .hide-close { display: none; }
 .cbi-dropdown > ul > li[display], .cbi-dropdown[open] > ul.preview { display: flex; align-items: center; }
@@ -260,12 +302,30 @@ div.td, div.th { display: table-cell; }
 .cbi-dropdown[multiple]:is([more], [empty]) > .more, .cbi-dropdown[empty] > ul > li[placeholder] { display: inline; }
 .cbi-dropdown[open] { z-index: 12; }
 .cbi-dropdown[open] > ul.dropdown {
-    position: absolute; z-index: 10; display: block; left: 0; top: 100%; margin: 3px 0;
+    position: absolute; z-index: 10; display: block; left: 0; margin: 3px 0;
     width: max-content; max-width: min(42rem, 90vw); min-width: 100%; max-height: 14rem;
-    overflow: auto; padding: 4px; background: var(--glass-solid); color: var(--ink);
-    border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 24px #41263826;
+    overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px; background: var(--glass-solid); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 17%, transparent);
 }
-.cbi-dropdown[open] > ul.dropdown > li { display: flex; align-items: center; gap: 5px; padding: 7px 9px; border-radius: 7px; cursor: pointer; }
+.ag-suggestions {
+    display: block; list-style: none; padding: 4px;
+    color: var(--ink); background: var(--glass-solid); border: 1px solid var(--border); border-radius: 12px;
+    overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 17%, transparent);
+}
+.ag-suggestions > li { min-height: 30px; padding: 5px 9px; border-radius: 7px; cursor: pointer; overflow-wrap: anywhere; }
+.ag-suggestions > li[aria-selected='true'] { background: var(--selected-tint); color: var(--accent); }
+.ag-suggestions > li:hover { color: var(--accent); }
+.cbi-dropdown[open] > ul.ag-choice-popup:popover-open, ul.ag-suggestions:popover-open {
+    position: fixed; margin: 0; inset: auto !important;
+    left: var(--ag-list-left, 8px) !important; top: var(--ag-list-top, 8px) !important;
+    width: max-content; min-width: var(--ag-list-min, 0); max-width: var(--ag-list-width, 95vw);
+    max-height: var(--ag-list-height, 55vh) !important;
+}
+.cbi-dropdown > ul:not(.dropdown) { gap: 3px; overflow: hidden; }
+.cbi-dropdown > ul:not(.dropdown) > li { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cbi-dropdown[open] > .open::after { transform: translateY(1px) rotate(225deg); }
+.cbi-dropdown[open] > ul.dropdown > li { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 9px; border-radius: 7px; cursor: pointer; overflow-wrap: anywhere; }
 .cbi-dropdown[open] > ul.dropdown > li:is([selected], .focus) { background: var(--selected-tint); color: var(--accent); }
 .cbi-dropdown[open] > ul.dropdown > li:hover { color: var(--accent); }
 .cbi-dropdown[open] > ul.dropdown > li[unselectable] { opacity: .6; }

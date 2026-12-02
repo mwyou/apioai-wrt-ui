@@ -127,8 +127,9 @@ async function mount(grid) {
 }
 return baseclass.extend({
     render() {
-        const grid = E('div', { class: 'ag-detail-grid' });
-        mount(grid).catch(() => grid.append(E('p', { class: 'ag-note' }, ['暂时无法读取详细状态'])));
+        const grid = E('div', { class: 'ag-detail-grid', 'aria-busy': 'true' });
+        mount(grid).catch(() => grid.append(E('p', { class: 'ag-note' }, ['暂时无法读取详细状态'])))
+            .finally(() => grid.removeAttribute('aria-busy'));
         return grid;
     }
 });

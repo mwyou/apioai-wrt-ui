@@ -1,0 +1,152 @@
+/* OpenClash owns its dashboard, editor and palette picker. Use its shared colour
+   variables for the default palette and leave explicitly selected palettes available. */
+html[data-theme] body[data-page*='-openclash'] .oc {
+    --radius-sm: 9px;
+    --radius-md: 13px;
+    --radius-lg: 17px;
+    --shadow-sm: var(--surface-shadow);
+    --shadow-md: 0 12px 32px color-mix(in srgb, var(--ink) 13%, transparent);
+    --card-outer-padding: 12px;
+    --content-gap: 12px;
+    color-scheme: inherit;
+}
+html:is([data-theme='light']:not([data-darkmode='true']), [data-theme='dark']:not([data-darkmode='false'])):is(:not([data-oc-theme]), [data-oc-theme='classic']) body[data-page*='-openclash'] .oc {
+    --bg-white: var(--glass-solid);
+    --bg-light: color-mix(in srgb, var(--glass-solid) 64%, var(--page));
+    --bg-gray: var(--page);
+    --text-primary: var(--ink);
+    --text-title: var(--ink);
+    --text-secondary: var(--muted);
+    --primary-color: var(--accent);
+    --info-color: var(--accent);
+    --success-color: var(--mint);
+    --success-dark: var(--mint);
+    --error-color: var(--alert);
+    --border-color: var(--border);
+    --border-light: var(--border);
+    --hover-bg: var(--well);
+    --select-hover: var(--selected-tint);
+    --btn-primary-hover: var(--accent);
+    --text-on-primary: var(--glass-solid);
+    --switch-off-bg: color-mix(in srgb, var(--muted) 33%, var(--page));
+    --announcement-end: color-mix(in srgb, var(--accent) 74%, var(--lilac));
+    --editor-bg: var(--glass-solid);
+    --primary-a5: color-mix(in srgb, var(--accent) 5%, transparent);
+    --primary-a10: color-mix(in srgb, var(--accent) 10%, transparent);
+    --primary-a20: color-mix(in srgb, var(--accent) 20%, transparent);
+    --primary-a30: color-mix(in srgb, var(--accent) 30%, transparent);
+    --primary-a40: color-mix(in srgb, var(--accent) 40%, transparent);
+    --primary-a50: color-mix(in srgb, var(--accent) 50%, transparent);
+    --primary-a60: color-mix(in srgb, var(--accent) 60%, transparent);
+    --card-bg-start: var(--bg-light);
+    --card-btn-bg: var(--accent);
+    --card-shadow: var(--surface-shadow);
+    --radio-hover-bg: var(--selected-tint);
+    --tab-text-dark: var(--muted);
+    --tab-hover-dark-bg: var(--well);
+    --violet: var(--lilac);
+}
+body[data-page*='-openclash'] .oc :is(.announcement-card, .main-card, .version-card, .oix-card, .oix-panel, .dom) {
+    border-color: var(--border-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+}
+body[data-page*='-openclash'] .oc :is(.select-popup, .config-upload-model, .oc-theme-panel) {
+    color: var(--text-primary); background-color: var(--bg-white);
+    border: 1px solid var(--border-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+    max-inline-size: calc(100vw - 24px); max-block-size: calc(100dvh - 24px);
+}
+body[data-page*='-openclash'] .oc :is(.select-popup-tab, .select-option, .mode-pill-opt, .icon-pill-opt):hover {
+    text-decoration: none; box-shadow: none;
+}
+body[data-page*='-openclash'] .oc .select-option { min-height: 32px; padding: 7px 10px; }
+body[data-page*='-openclash'] .oc :is(.config-select, .form-select, .select-class) {
+    min-width: 0; max-width: 100%; border-radius: var(--radius-sm); font-family: inherit;
+}
+@supports (appearance: base-select) and selector(::picker(select)) {
+    body[data-page*='-openclash'] .oc :is(.config-selector, .form-select-wrapper):has(> select)::after { content: none; }
+}
+html:is(:not([data-oc-theme]), [data-oc-theme='classic']) body[data-page*='-openclash'] .oc .announcement-banner {
+    --text-on-primary: var(--accent);
+    background: linear-gradient(95deg, var(--selected-tint), var(--bg-light)); color: var(--accent);
+}
+html:is(:not([data-oc-theme]), [data-oc-theme='classic']) body[data-page*='-openclash'] #megaphone { filter: none; fill: currentColor; }
+html:is(:not([data-oc-theme]), [data-oc-theme='classic']) body[data-page*='-openclash'] .oc .announcement-banner::before {
+    background: linear-gradient(to right, var(--selected-tint) 80%, transparent);
+}
+body[data-page*='-openclash'] .oc :is(.log-textarea, .oc-input-textarea, .cm-editor) { border-color: var(--border-light); }
+
+/* EasyTier's Lua templates set page colours on :root, with some hard-coded
+   colours in table cells and controls. Scope their replacements to its routes. */
+body[data-page*='-easytier'] {
+    --card-bg: var(--glass-solid); --card-shadow: color-mix(in srgb, var(--ink) 10%, transparent);
+    --text-primary: var(--ink); --text-secondary: var(--muted); --border-color: var(--border);
+    --success: var(--mint); --info: var(--accent); --error: var(--alert); --warning: #a56a29;
+    --tab-active: var(--accent); --tab-hover: var(--selected-tint); --gradient-bg: var(--glass);
+    --upload-bg: var(--glass-solid); --upload-border: var(--border); --upload-hover: var(--selected-tint);
+    --hover-bg: var(--well); --log-bg: var(--glass-solid); --log-border: var(--border);
+    --log-text: var(--ink); --log-header-bg: var(--glass); --log-hover: var(--selected-tint);
+    --log-info: var(--mint); --log-warn: var(--warning); --log-error: var(--alert); --shadow: var(--card-shadow);
+}
+html[data-theme='dark'] body[data-page*='-easytier'] { --warning: #e6b477; }
+body[data-page*='-easytier'] :is(.web-console-container, .upload-container) {
+    max-width: none; min-width: 0; margin: 0; padding: 0;
+}
+body[data-page*='-easytier'] :is(.et-status-card, .et-quick-actions, .et-conninfo-container, .et-contributors-section, .web-card, .log-container, .upload-card) {
+    min-width: 0; margin: 0 0 var(--gutter); border: 1px solid var(--rim); border-radius: 18px;
+    background: var(--glass); box-shadow: var(--surface-shadow); color: var(--ink);
+}
+body[data-page*='-easytier'] :is(.et-status-card, .et-quick-actions, .web-card, .upload-card) { padding: clamp(14px, 1.5vw, 22px); }
+body[data-page*='-easytier'] .web-card h2 { border-bottom: 1px solid var(--border); }
+body[data-page*='-easytier'] .et-metric-item { background: var(--well); border: 0; border-radius: 10px; }
+body[data-page*='-easytier'] :is(.et-conninfo-header, .et-tabs-container, .log-header, .log-footer, .et-contributors-header) { background: transparent; border-color: var(--border); }
+body[data-page*='-easytier'] :is(.et-tabs, .log-tabs) { gap: 3px; }
+body[data-page*='-easytier'] :is(.et-tab, .log-tab) {
+    padding: 7px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; white-space: nowrap;
+}
+body[data-page*='-easytier'] :is(.et-tab.active, .log-tab.active) { color: var(--accent); background: var(--selected-tint); font-weight: 650; }
+body[data-page*='-easytier'] .et-tab::after, body[data-page*='-easytier'] .log-tab::after { content: none; }
+body[data-page*='-easytier'] :is(.et-tab, .log-tab, .log-btn, .log-select, .web-card, .et-conninfo-container, .et-contributors-section, .et-restart-btn, .btn):hover {
+    transform: none; text-decoration: none; box-shadow: none;
+}
+body[data-page*='-easytier'] .form-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 12px 18px; }
+body[data-page*='-easytier'] :is(.form-control, .config-input, .config-textarea, .log-select) {
+    min-width: 0; min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px;
+    color: var(--ink); background-color: var(--control); box-shadow: none; font-family: inherit;
+}
+body[data-page*='-easytier'] :is(.checkbox-wrapper, .et-pre, .et-command-panel, .iframe-container, .upload-info) {
+    background: var(--well); border-color: var(--border); border-radius: 11px;
+}
+body[data-page*='-easytier'] :is(.btn, .log-btn, .et-btn, .et-restart-btn, .et-refresh-btn, .et-copy-btn, .upload-btn, .modal-btn, .version-modal-btn) {
+    min-height: 32px; padding: 6px 12px; font: inherit; border-radius: 10px; box-shadow: none;
+}
+body[data-page*='-easytier'] :is(.btn-primary, .et-btn, .et-refresh-btn, .et-copy-btn, .upload-btn, .log-btn-primary, .version-modal-btn-confirm, .modal-btn-primary) {
+    background: var(--accent); color: var(--glass-solid); border-color: transparent;
+}
+body[data-page*='-easytier'] .et-restart-btn { background: var(--selected-tint); color: var(--accent); }
+body[data-page*='-easytier'] .slider { background: color-mix(in srgb, var(--muted) 38%, var(--page)); }
+body[data-page*='-easytier'] input:checked + .slider { background: var(--accent); }
+body[data-page*='-easytier'] .et-table :is(th, td) { color: var(--ink); border-color: var(--border); }
+body[data-page*='-easytier'] .et-table tr:nth-child(n) :is(td, th) { background: transparent !important; }
+body[data-page*='-easytier'] .et-table tr:nth-child(odd) td { background: var(--well) !important; }
+body[data-page*='-easytier'] .log-content { background: var(--glass-solid); min-height: 9rem; height: min(45vh, 28rem); overflow: auto; }
+body[data-page*='-easytier'] :is(.log-timestamp, .log-empty, .log-footer) { color: var(--muted); }
+body[data-page*='-easytier'] :is(.modal, .version-modal):has(> :is(.modal-content, .version-modal-content)) {
+    inset: 0; width: 100%; height: 100%; min-width: 0; max-width: none; margin: 0; padding: 14px;
+    border: 0; border-radius: 0; background: rgb(42 31 45 / .32); box-shadow: none; overflow: auto;
+}
+body[data-page*='-easytier'] :is(.modal-content, .version-modal-content) {
+    width: min(100%, 30rem); max-width: 100%; max-height: calc(100dvh - 32px); overflow: auto;
+    color: var(--ink); background: var(--glass-solid); border: 1px solid var(--rim); border-radius: 18px;
+    box-shadow: var(--surface-shadow);
+}
+@media (max-width: 720px) {
+    body[data-page*='-easytier'] :is(.et-tabs, .log-tabs) { width: 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+    body[data-page*='-easytier'] :is(.cbi-value-description, .cbi-section-descr, .description) { white-space: normal; overflow-wrap: anywhere; }
+    body[data-page*='-easytier'] .cbi-value-field { max-width: 100%; }
+    body[data-page*='-easytier'] .et-tab { flex: none; }
+    body[data-page*='-easytier'] :is(.et-service-header, .et-conninfo-header, .log-controls) { flex-wrap: wrap; gap: 6px; }
+    body[data-page*='-openclash'] .oc .main-cards-container { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+    body[data-page*='-openclash'] .oc .main-cards-container > * { grid-column: 1; grid-row: auto; min-width: 0; }
+    body[data-page*='-openclash'] .cbi-section > table:has(.myip-main-card) { width: 100%; table-layout: fixed; }
+    body[data-page*='-openclash'] .oc :is(.myip-main-card, .myip-ip-section, .myip-check-section) { min-width: 0; max-width: 100%; }
+    body[data-page*='-openclash'] .oc .logo-text { white-space: normal; overflow-wrap: anywhere; }
+}

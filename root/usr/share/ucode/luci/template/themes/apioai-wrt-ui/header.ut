@@ -10,6 +10,13 @@
 {% include('themes/apioai-wrt-ui/head', { hostname, title }) %}
 {% if (page?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ page.css }}">{% endif %}
 {% if (css): %}<style>{{ css }}</style>{% endif %}
+{% if (ctx.request_path[2] == 'openclash' || ctx.request_path[2] == 'easytier'): %}
+<link rel="stylesheet" href="{{ media }}/applications.css?v=1.4.6">
+{% endif %}
+{% if (ctx.request_path[2] == 'openclash'): %}
+<script>window.addEventListener('apioai-appearance', () => window.ocUpdateTheme?.());</script>
+{% endif %}
+<script defer src="{{ media }}/dropdowns.js?v=1.4.6"></script>
 {% if (ctx.path[0] == 'admin' && ctx.path[1] == 'status' && ctx.path[2] == 'realtime'): %}
 <link rel="stylesheet" href="{{ media }}/realtime.css?v=1.4.3">
 <script defer src="{{ media }}/realtime.js?v=1.4.3"></script>

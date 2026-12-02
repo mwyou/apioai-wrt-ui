@@ -238,10 +238,11 @@ return view.extend({
             snapshot(hasMode, hasCPU),
             optional(fs.read(historyFile), ''),
             optional(uci.load('dhcp'), null),
+            emmc.load(), accelerators.load(),
             hasMode, hasCPU
         ]);
     },
-    render([board, initial, history, , hasMode, hasCPU]) {
+    render([board, initial, history, , devices, acceleration, hasMode, hasCPU]) {
         const chart = makeChart(),
             ip = E('strong'),
             modeName = E('strong'),
@@ -323,11 +324,9 @@ return view.extend({
             ])
         ]);
         const hero = E('article', { class: 'ag-hero ag-glass' }, [identity, resources]);
-        accelerators.mount(resources);
-        emmc.load().then(devices => {
-            const health = emmc.render(devices);
-            if (health) resources.before(health);
-        });
+        const health = emmc.render(devices);
+        if (health) resources.before(health);
+        accelerators.mount(resources, acceleration);
         function meter(key, text, percent) {
             const m = meters[key];
             m.value.textContent = text;

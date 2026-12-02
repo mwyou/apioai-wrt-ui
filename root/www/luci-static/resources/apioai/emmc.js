@@ -21,8 +21,8 @@ function supported(report) {
     ];
 }
 
-function wearBar(label, value) {
-    return E('div', { class: 'ag-wear' }, [
+function wearBar(label, value, title) {
+    return E('div', { class: 'ag-wear', title }, [
         E('span', { class: 'ag-wear-label' }, [label]),
         E('strong', { class: 'ag-wear-value' }, [value.text]),
         E('span', {
@@ -45,10 +45,12 @@ function row(chip) {
         device.append(wearBar('已用耐久度', { start: end, end, text: used + '%' }));
     } else {
         const status = { '0x01': ['normal', '正常'], '0x02': ['warning', '预警'], '0x03': ['critical', '紧急'] }[String(chip.pre_eol).toLowerCase()];
-        if (status) caption.append(E('small', { class: 'ag-spares', 'data-state': status[0] }, ['备用块' + status[1]]));
+        if (status) caption.append(E('small', { class: 'ag-spares', 'data-state': status[0],
+            title: 'PRE_EOL_INFO = ' + chip.pre_eol }, ['备用块' + status[1]]));
         for (const key of ['a', 'b']) {
             const value = wear(chip[key]);
-            if (value) device.append(wearBar(key.toUpperCase() + ' 类已用寿命', value));
+            if (value) device.append(wearBar(key.toUpperCase() + ' 类已用寿命', value,
+                'DEVICE_LIFE_TIME_EST_TYP_' + key.toUpperCase() + ' = ' + chip[key]));
         }
     }
     return device;

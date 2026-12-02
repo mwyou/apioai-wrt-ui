@@ -13,9 +13,10 @@ async function loadDashboard(hasMode, hasCPU) {
         declare: ({ object, method }) => async () => { calls.push(object + '.' + method); return {}; }
     };
     const menu = { children: { admin: { children: { network: { children: hasMode ? { oecmode: { satisfied: true } } : {} } } } } };
-    const view = new Function('view', 'rpc', 'fs', 'ui', 'uci', 'L', 'emmc', dashboard)(
+    const view = new Function('view', 'rpc', 'fs', 'ui', 'uci', 'L', 'emmc', 'accelerators', dashboard)(
         { extend: value => value }, rpc, { read: async () => '' }, { menu: { load: async () => menu } },
-        { load: async () => {} }, { resolveDefault: (promise, otherwise) => Promise.resolve(promise).catch(() => otherwise) }, { load: async () => [] }
+        { load: async () => {} }, { resolveDefault: (promise, otherwise) => Promise.resolve(promise).catch(() => otherwise) },
+        { load: async () => [] }, { load: async () => ({ units: {} }) }
     );
     const data = await view.load();
     assert.deepEqual(data.slice(-2), [hasMode, hasCPU]);

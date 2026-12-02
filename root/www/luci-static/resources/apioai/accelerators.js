@@ -22,13 +22,20 @@ function reading(sample, previous) {
         : before < sample.events ? '有活动' : '未见活动' };
 }
 
+function load() { return L.resolveDefault(usage(), null); }
+
 return baseclass.extend({
-    mount(resources) {
+    load,
+    mount(resources, initial) {
         const strip = E('section', { class: 'ag-accelerators', 'aria-label': '硬件加速', hidden: true });
         resources.append(strip);
         let previous = null;
-        async function refresh() {
-            const report = await L.resolveDefault(usage(), null);
+        const controls = new Map();
+        function update(report) {
+            if (report == null) {
+                for (const { text, bar } of controls.values()) { text.textContent = '—'; bar.style.visibility = 'hidden'; }
+                return;
+            }
             const gap = report?.uptime - previous?.uptime;
             const recent = gap > 0 && gap <= 10 ? (previous.units || {}) : {};
             const rows = [];
@@ -36,20 +43,30 @@ return baseclass.extend({
                 const value = reading(report?.units?.[key], recent[key]);
                 if (!value) continue;
                 const percentage = value.percent != null;
-                const title = percentage ? description : '根据两次采样间的硬件中断判断活动';
-                rows.push(E('div', { 'data-unit': key, title }, [
-                    E('div', { class: 'ag-accel-caption' }, [
-                        E('span', {}, [E('i', { class: 'ag-icon i-' + glyph, 'aria-hidden': 'true' }), label]),
-                        E('strong', {}, [value.text])
-                    ]),
-                    ...(percentage ? [E('meter', { min: 0, max: 100, value: value.percent, 'aria-label': label + '使用率' })] : [])
-                ]));
+                if (!controls.has(key)) {
+                    const text = E('strong');
+                    const bar = E('meter', { min: 0, max: 100, 'aria-label': label + '使用率' });
+                    const row = E('div', { 'data-unit': key }, [
+                        E('div', { class: 'ag-accel-caption' }, [
+                            E('span', {}, [E('i', { class: 'ag-icon i-' + glyph, 'aria-hidden': 'true' }), label]), text
+                        ]), bar
+                    ]);
+                    controls.set(key, { row, text, bar });
+                }
+                const { row, text, bar } = controls.get(key);
+                row.title = percentage ? description : '根据两次采样间的硬件中断判断活动';
+                if (text.textContent !== value.text) text.textContent = value.text;
+                bar.hidden = !percentage;
+                bar.style.visibility = '';
+                if (percentage) bar.value = value.percent;
+                rows.push(row);
             }
-            strip.replaceChildren(...rows);
+            if (rows.length !== strip.childElementCount || rows.some((row, i) => row !== strip.children[i]))
+                strip.replaceChildren(...rows);
             strip.hidden = !rows.length;
             previous = report;
-            return report == null || rows.length > 0;
         }
-        refresh().then(supported => { if (supported) poll.add(refresh, 3); });
+        update(initial);
+        if (initial == null || !strip.hidden) poll.add(() => load().then(update), 3);
     }
 });
