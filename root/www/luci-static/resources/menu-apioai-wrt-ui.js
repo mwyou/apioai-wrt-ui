@@ -6,7 +6,7 @@ const labels = {
     'admin/status/overview': '状态总览',
     'admin/network/network': '网络接口',
     'admin/network/oecmode': '工作模式',
-    'admin/system/apioai': '外观设置'
+    'admin/system/apioai': '主题设置'
 };
 const icons = { status: 'grid-1x2', network: 'diagram-3', system: 'cpu', services: 'grid',
     nas: 'device-ssd', control: 'ethernet', vpn: 'hdd-network' };

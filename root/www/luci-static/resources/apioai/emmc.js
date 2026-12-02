@@ -6,32 +6,52 @@ const health = rpc.declare({ object: 'apioai.emmc', method: 'health', expect: { 
 const detect = rpc.declare({ object: 'apioai.emmc', method: 'detect', expect: { '': {} } });
 
 function wear(raw) {
-    const value = /^0x[0-9a-f]{2}$/i.test(raw) ? Number(raw) : 0;
-    if (value === 11) return '超过额定寿命';
-    if (value < 1 || value > 10) return '未报告';
-    return ((value - 1) * 10) + '–' + (value * 10) + '%';
+    const code = /^0x[0-9a-f]{2}$/i.test(raw) ? Number(raw) : 0;
+    if (code === 11) return { start: 100, end: 100, text: '超过额定寿命' };
+    if (code < 1 || code > 10) return null;
+    const end = code * 10;
+    return { start: end - 10, end, text: (end - 10) + '–' + end + '%' };
 }
 
 function supported(report) {
     return [
-        ...(report.devices || []).filter(chip => wear(chip.a) !== '未报告' || wear(chip.b) !== '未报告'),
+        ...(report.devices || []).filter(chip => wear(chip.a) || wear(chip.b)),
         ...(report.disks || []).filter(d => Number.isInteger(d.percent) && d.percent >= 0 &&
             ((d.measure === 'used' && d.percent <= 255) || (d.measure === 'remaining' && d.percent <= 100)))
     ];
 }
 
+function wearBar(label, value) {
+    return E('div', { class: 'ag-wear' }, [
+        E('span', { class: 'ag-wear-label' }, [label]),
+        E('strong', { class: 'ag-wear-value' }, [value.text]),
+        E('span', {
+            class: 'ag-wear-track', 'aria-hidden': 'true',
+            style: '--wear-start:' + value.start + '%;--wear-end:' + value.end + '%'
+        }, [E('span', { class: 'ag-wear-fill' })])
+    ]);
+}
+
 function row(chip) {
-    if (chip.measure) return E('div', { class: 'ag-emmc-reading' }, [
-        E('small', {}, ['硬盘 · ' + (chip.name || chip.device)]),
-        E('p', {}, [(chip.measure === 'used' ? '已用耐久度　' : '剩余耐久度　') + chip.percent + '%'])
+    const caption = E('div', { class: 'ag-health-caption' }, [
+        E('small', {}, [(chip.measure ? '硬盘' : 'eMMC') + ' · ' + (chip.name || chip.device)])
     ]);
-    const status = { '0x01': '正常', '0x02': '预警', '0x03': '紧急' }[chip.pre_eol];
-    const estimates = ['a','b'].filter(key => wear(chip[key]) !== '未报告').map(key => key.toUpperCase() + ' ' + wear(chip[key]));
-    return E('div', { class: 'ag-emmc-reading' }, [
-        E('small', {}, ['eMMC · ' + (chip.name || chip.device)]),
-        E('p', {}, ['已用寿命　' + estimates.join(' · ')]),
-        ...(status ? [E('p', {}, ['备用块　' + status])] : [])
-    ]);
+    const device = E('div', { class: 'ag-emmc-reading' }, [caption]);
+    if (chip.measure) {
+        const remaining = chip.measure === 'remaining';
+        const used = remaining ? 100 - chip.percent : chip.percent;
+        const end = Math.min(used, 100);
+        if (remaining) caption.append(E('small', {}, ['剩余耐久度 ' + chip.percent + '%']));
+        device.append(wearBar('已用耐久度', { start: end, end, text: used + '%' }));
+    } else {
+        const status = { '0x01': ['normal', '正常'], '0x02': ['warning', '预警'], '0x03': ['critical', '紧急'] }[String(chip.pre_eol).toLowerCase()];
+        if (status) caption.append(E('small', { class: 'ag-spares', 'data-state': status[0] }, ['备用块' + status[1]]));
+        for (const key of ['a', 'b']) {
+            const value = wear(chip[key]);
+            if (value) device.append(wearBar(key.toUpperCase() + ' 类已用寿命', value));
+        }
+    }
+    return device;
 }
 
 return baseclass.extend({
