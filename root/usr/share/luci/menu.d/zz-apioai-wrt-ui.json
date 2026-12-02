@@ -20,7 +20,7 @@
     "title": "主题设置",
     "order": 75,
     "action": {
-      "type": "view",
+      "type": "template",
       "path": "apioai/appearance"
     },
     "depends": {

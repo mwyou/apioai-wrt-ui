@@ -85,6 +85,12 @@ body.ag-native a:hover { text-decoration: none; }
 }
 .cbi-value-title { padding-top: 7px; font-weight: 560; color: var(--ink); overflow-wrap: anywhere; }
 .cbi-value-field { min-width: 0; }
+.oec-led-control { display: flex; align-items: center; gap: 10px; max-width: 25rem; }
+.oec-led-control input[type='range'] { flex: 1; min-width: 0; margin: 0; height: 32px; }
+.oec-led-control output { min-width: 5ch; color: var(--muted); text-align: end; font-variant-numeric: tabular-nums; }
+[data-name='color_red'] .oec-led-control input { accent-color: var(--alert); }
+[data-name='color_green'] .oec-led-control input { accent-color: var(--mint); }
+[data-name='color_blue'] .oec-led-control input { accent-color: light-dark(#526ca4, #a6c2fd); }
 :where(.ag-view, .modal) :where(input:not([type=button], [type=submit], [type=image], [type=reset], [type=radio], [type=checkbox], [type=range], [type=color], [type=file]), select, textarea, .cbi-dropdown) {
     max-width: 100%; padding: 7px 11px; min-height: 35px; font: inherit; color: var(--ink);
     border: 1px solid var(--border); border-radius: 10px; background: var(--control);
@@ -119,7 +125,7 @@ body.ag-native a:hover { text-decoration: none; }
 }
 :is(.btn, .cbi-button):hover { color: var(--accent); }
 :is(.cbi-button-apply, .cbi-button-save, .cbi-button-positive, .btn.primary, .btn.positive) {
-    background: var(--rose); color: #492b37; border-color: #c98c9b;
+    background: var(--rose); color: var(--on-rose, #492b37); border-color: var(--rose-edge, #c98c9b);
 }
 :is(.cbi-button-edit, .cbi-button-add, .cbi-button-action) { color: var(--accent); }
 :is(.cbi-button-negative, .cbi-button-remove, .btn.negative, .btn.danger) {
@@ -362,6 +368,54 @@ body.modal-overlay-active #modal_overlay { display: flex; flex-direction: column
 .modal dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 20px; }
 .modal dt { color: var(--muted); }
 .modal dd { margin: 0; overflow-wrap: anywhere; }
+
+#modal_overlay:has(> .uci-dialog) { padding: clamp(8px, 2.5vmin, 24px); }
+.modal.uci-dialog {
+    display: flex; flex-direction: column; width: min(46rem, 100%); min-width: 0; max-height: 100%;
+}
+.uci-dialog > h4 { flex: none; }
+.uci-dialog > .cbi-section { display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 0; }
+.uci-dialog :is(.cbi-section, .uci-change-list) > br { display: none; }
+.uci-dialog .cbi-section > strong { color: var(--muted); font-size: 12px; }
+.uci-dialog .uci-change-legend {
+    flex: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 5px 0 14px;
+}
+.uci-dialog .uci-change-legend-label { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
+.uci-dialog :is(ins, del, var) { font-style: normal; text-decoration: none; }
+
+/* LuCI uses the same markup in the legend and the list. A nested change affects an option. */
+.uci-dialog :is(.uci-change-list, .uci-change-legend-label) > ins { --sign: '+'; --tone: color-mix(in srgb, var(--mint) 78%, var(--ink)); }
+.uci-dialog :is(.uci-change-list, .uci-change-legend-label) > del { --sign: '−'; --tone: var(--alert); }
+.uci-dialog :is(.uci-change-list, .uci-change-legend-label) > var { --sign: '~'; --tone: color-mix(in srgb, var(--lilac) 60%, var(--ink)); }
+.uci-dialog :is(.uci-change-list, .uci-change-legend-label) > var:has(> del) { --sign: '×'; --tone: var(--accent); }
+.uci-dialog :is(.uci-change-list, .uci-change-legend-label) > :is(ins, del, var)::before {
+    content: var(--sign); content: var(--sign) / '';
+    display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 6px;
+    background: color-mix(in srgb, var(--tone) 12%, var(--glass-solid)); color: var(--tone);
+    font: 700 14px/1 ui-monospace, Consolas, monospace;
+}
+.uci-dialog .uci-change-legend-label > :is(ins, del, var) { display: inline-flex; flex: none; font-size: 0; }
+.uci-dialog .uci-change-list {
+    min-width: 0; max-height: min(50vh, 28rem); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    border: 1px solid var(--border); border-radius: 13px; background: var(--glass);
+    direction: ltr; text-align: start; font: 13px/1.55 ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+.uci-dialog .uci-change-list > h5 {
+    margin: 0; padding: 7px 12px; background: var(--well); color: var(--muted);
+    font: inherit; font-size: 12px; font-weight: 650; overflow-wrap: anywhere;
+}
+.uci-dialog .uci-change-list > :is(ins, del, var) {
+    display: block; position: relative; padding: 7px 12px 7px 40px; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.uci-dialog .uci-change-list > :is(ins, del, var)::before { position: absolute; top: 8px; left: 12px; }
+.uci-dialog .uci-change-list > :not(:first-child, br) { border-top: 1px solid var(--border); }
+.uci-dialog .button-row { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 14px; }
+.uci-dialog .button-row > :first-child { margin-inline-end: auto; }
+@media (max-height: 360px) {
+    .modal.uci-dialog { max-height: none; }
+    .uci-dialog .uci-change-list { max-height: 42vh; }
+}
+
 .modal.ag-port-dialog { width: min(405px, 100%); min-width: 0; padding: 0; }
 .ag-port-dialog > h4 {
     padding: 18px 20px; margin: 0; border: 0; border-radius: 22px 22px 0 0;
