@@ -5,6 +5,7 @@
       "ubus": {
         "apioai.emmc": ["health", "detect"],
         "apioai.accelerators": ["usage"],
+        "apioai.network": ["devices", "history"],
         "system": [
           "board",
           "info"
@@ -15,14 +16,6 @@
         ],
         "network.interface": [
           "dump"
-        ],
-        "file": [
-          "read"
-        ]
-      },
-      "file": {
-        "/tmp/apioai-traffic/history": [
-          "read"
         ]
       }
     }

@@ -1140,6 +1140,9 @@ html body.ag-auth.ag-wallpaper::before {
     .ag-accelerators { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
 }
 .ag-traffic .ag-card-head { flex-wrap: wrap; gap: 6px 12px; }
+.ag-traffic .ag-traffic-device { max-width: min(100%, 15rem); font-size: 13px; }
+.ag-traffic .ag-card-head h2 { margin-inline-end: auto; }
+.ag-port-usb { margin-inline-start: .4em; font-size: .75em; font-weight: 500; color: var(--muted); }
 .ag-periods { max-width: 100%; }
 .ag-periods button { height: auto; min-height: 30px; }
 @media (max-width: 720px) {

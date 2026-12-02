@@ -5,6 +5,10 @@
 const getCounters = rpc.declare({
     object: 'luci', method: 'getRealtimeStats', params: ['mode', 'device'], expect: { result: [] }
 });
+const getHistory = rpc.declare({
+    object: 'apioai.network', method: 'history', params: ['source'], expect: { rows: [] }
+});
+const preference = 'apioai.traffic.device';
 const liveSeconds = 180;
 const pollSeconds = 3;
 const seconds = () => performance.now() / 1000;
@@ -130,11 +134,14 @@ function plot(canvas, bins, axisLabel) {
 return baseclass.extend({
     pollSeconds,
     chart() {
-        let hours = 0, role = '', device = '', uptime = 0, history = [];
-        let live = null, pending, routerOffset, linkStart, hasBeenOnline = false;
+        let hours = 0, choice = '', source = '', device = '', uptime = 0, history = [];
+        let live = null, pending, historyRequest, routerOffset, linkStart, ifindex, hasBeenOnline = false;
+        let upstream, system = {}, networks = [], inventory, optionKey;
+        try { choice = window.localStorage.getItem(preference) || ''; } catch (_) {}
         const down = E('strong'), up = E('strong'), downLabel = E('span'), upLabel = E('span');
         const note = E('p', { class: 'ag-note' });
-        const canvas = E('canvas', { role: 'img', 'aria-label': '当前上游接口的收发速率' });
+        const canvas = E('canvas', { role: 'img', 'aria-label': '所选接口的收发速率' });
+        const picker = E('select', { 'aria-label': '流量接口', class: 'ag-traffic-device' });
         const ranges = E('div', { class: 'ag-segmented ag-periods', role: 'group', 'aria-label': '流量时间范围' });
         function metric(label, kind, value) {
             return E('div', {}, [E('small', {}, [E('b', { class: 'ag-key ag-' + kind }), label]),
@@ -144,18 +151,21 @@ return baseclass.extend({
             const realtime = hours === 0;
             const data = realtime ? live?.read(seconds(), routerOffset) : null;
             const series = realtime ? windowRates(data?.records || [], data?.end || 0, liveSeconds, liveSeconds)
-                : windowRates(history.filter(r => r.source === role), uptime, hours * 3600, 60);
+                : windowRates(history, uptime, hours * 3600, 60);
             const rate = realtime ? data?.current : series.mean;
-            downLabel.textContent = realtime ? '当前下载' : '平均下载';
-            upLabel.textContent = realtime ? '当前上传' : '平均上传';
+            const period = realtime ? '当前' : '平均';
+            downLabel.textContent = period + (choice ? '接收 RX' : '下载');
+            upLabel.textContent = period + (choice ? '发送 TX' : '上传');
             down.textContent = rate ? (rate.rx / 1e6).toFixed(2) : '—';
             up.textContent = rate ? (rate.tx / 1e6).toFixed(2) : '—';
             if (realtime) {
-                note.textContent = device ? device + (rate ? ' · 每 3 秒更新' : ' · 等待实时采样') : '上游接口未连接';
+                note.textContent = device ? device + (rate ? ' · 每 3 秒更新' : ' · 等待实时采样') :
+                    choice ? choice + ' · 未连接' : '上游接口未连接';
             } else {
                 const t = series.covered;
-                note.textContent = t ? '已采样 ' + (t < 60 ? Math.round(t) + ' 秒' : Math.round(t / 60) + ' 分钟') +
-                    ' · 重启后重新累计' : '等待上游接口采样';
+                const label = choice ? choice + (device ? ' · ' : ' · 未连接 · ') : '';
+                note.textContent = label + (t ? '已采样 ' + (t < 60 ? Math.round(t) + ' 秒' : Math.round(t / 60) + ' 分钟') +
+                    ' · 重启后重新累计' : '暂无历史样本');
             }
             for (const button of ranges.children)
                 button.setAttribute('aria-pressed', String(Number(button.dataset.hours) === hours));
@@ -173,45 +183,96 @@ return baseclass.extend({
             });
             return pending;
         }
+        function refreshHistory() {
+            if (!hours || !source) return;
+            if (historyRequest) return historyRequest;
+            const task = L.resolveDefault(getHistory(source), null).then(rows => {
+                if (historyRequest !== task) return;
+                historyRequest = null;
+                if (!Array.isArray(rows)) return;
+                history = rows.filter(row => Array.isArray(row) && row.length === 4 && row.every(Number.isFinite) &&
+                    row[1] > 0 && row[1] <= 125 && row[2] >= 0 && row[3] >= 0)
+                    .map(([end, dt, rx, tx]) => ({ end, dt, rx, tx }));
+                if (hours) draw();
+            });
+            historyRequest = task;
+            return task;
+        }
+        function applySelection() {
+            const at = seconds();
+            const iface = choice ? networks.find(n => n.up && (n.l3_device || n.device) === choice) : upstream;
+            const entry = inventory?.[choice];
+            const dev = choice ? (entry && !['down', 'lowerlayerdown', 'notpresent'].includes(entry.state) ? choice : '') :
+                (iface?.up && (iface.l3_device || iface.device) || '');
+            const key = choice ? '@' + choice : (iface?.interface || '');
+            const index = inventory?.[dev]?.ifindex;
+            const start = Number.isFinite(iface?.uptime) ? at - iface.uptime : null;
+            const rebooted = Number.isFinite(system.uptime) && system.uptime < uptime;
+            const changed = dev !== device || key !== source || (ifindex != null && index != null && index !== ifindex) ||
+                rebooted || (start != null && linkStart != null && start > linkStart + 3);
+            const newHistory = key !== source || rebooted;
+            device = dev;
+            source = key;
+            ifindex = index;
+            linkStart = start;
+            uptime = system.uptime || 0;
+            if (newHistory) { historyRequest = null; history = []; }
+            if (changed) {
+                pending = null;
+                live = dev ? liveSeries(hasBeenOnline ? at : start ?? -Infinity) : null;
+                hasBeenOnline ||= !!dev;
+            }
+            draw();
+            if (changed) refresh();
+            if (newHistory) refreshHistory();
+        }
+        function updateOptions() {
+            const labels = new Map();
+            for (const net of networks) {
+                const name = net.l3_device || net.device;
+                if (net.up && name && !labels.has(name)) labels.set(name, net.interface);
+            }
+            const names = Object.keys(inventory).sort((a, b) =>
+                Number(labels.has(b)) - Number(labels.has(a)) || a.localeCompare(b, undefined, { numeric: true }));
+            const options = [['', '自动上游'], ...names.map(name =>
+                [name, labels.has(name) ? name + ' · ' + labels.get(name).toUpperCase() : name])];
+            if (choice && !Object.hasOwn(inventory, choice)) options.push([choice, choice + ' · 离线']);
+            const signature = JSON.stringify(options);
+            if (signature !== optionKey) {
+                picker.replaceChildren(...options.map(([value, label]) => E('option', { value }, [label])));
+                optionKey = signature;
+            }
+            picker.value = choice;
+        }
+        picker.addEventListener('change', () => {
+            choice = picker.value;
+            try { window.localStorage.setItem(preference, choice); } catch (_) {}
+            updateOptions();
+            applySelection();
+        });
         for (const h of [0, 1, 6, 24]) {
             const button = E('button', { type: 'button', 'data-hours': String(h) }, [h ? h + ' 小时' : '实时']);
-            button.addEventListener('click', () => { hours = h; draw(); if (!h) refresh(); });
+            button.addEventListener('click', () => { hours = h; draw(); if (h) refreshHistory(); else refresh(); });
             ranges.append(button);
         }
         const node = E('section', { class: 'ag-panel ag-glass ag-traffic' }, [
-            E('div', { class: 'ag-card-head' }, [E('h2', {}, ['网络流量']), ranges]),
+            E('div', { class: 'ag-card-head' }, [E('h2', {}, ['网络流量']), picker, ranges]),
             E('div', { class: 'ag-rates' }, [metric(downLabel, 'down', down), metric(upLabel, 'up', up)]),
             E('div', { class: 'ag-plot' }, [canvas]), note
         ]);
         new ResizeObserver(draw).observe(canvas.parentElement);
         window.addEventListener('apioai-appearance', draw);
         return {
-            node, refresh,
-            select(iface, info) {
-                const at = seconds(), name = iface?.interface || '', dev = iface?.up && (iface.l3_device || iface.device) || '';
-                const start = Number.isFinite(iface?.uptime) ? at - iface.uptime : null;
-                if (Number.isFinite(info.unixtime)) routerOffset = info.unixtime - at;
-                const changed = dev !== device || name !== role || (Number.isFinite(info.uptime) && info.uptime < uptime) ||
-                    (start != null && linkStart != null && start > linkStart + 3);
-                if (changed) {
-                    pending = null;
-                    live = dev ? liveSeries(hasBeenOnline ? at : start ?? -Infinity) : null;
-                    hasBeenOnline ||= !!dev;
-                }
-                role = name;
-                device = dev;
-                linkStart = start;
-                uptime = info.uptime || 0;
-                draw();
-                if (changed) refresh();
-            },
-            data(text) {
-                history = String(text || '').trim().split('\n').map(line => {
-                    const [end, dt, source, rx, tx] = line.trim().split(/\s+/);
-                    return { end: Number(end), dt: Number(dt), source, rx: Number(rx), tx: Number(tx) };
-                }).filter(r => r.source && Number.isFinite(r.end) && r.dt > 0 && r.dt <= 125 &&
-                    r.rx >= 0 && r.tx >= 0 && Number.isFinite(r.rx + r.tx));
-                if (hours) draw();
+            node, refresh, refreshHistory,
+            select(iface, info, interfaces, devices) {
+                upstream = iface;
+                system = info;
+                networks = interfaces;
+                inventory = devices ?? inventory ?? Object.fromEntries(interfaces.filter(n => n.up && (n.l3_device || n.device))
+                    .map(n => [n.l3_device || n.device, {}]));
+                if (Number.isFinite(info.unixtime)) routerOffset = info.unixtime - seconds();
+                updateOptions();
+                applySelection();
             }
         };
     }

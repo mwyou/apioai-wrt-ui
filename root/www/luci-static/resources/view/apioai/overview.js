@@ -1,7 +1,6 @@
 'use strict';
 'require view';
 'require rpc';
-'require fs';
 'require ui';
 'require uci';
 'require poll';
@@ -27,13 +26,13 @@ const panel = (title, content, right) =>
         ...content
     ]);
 const blank = '—';
-const historyFile = '/tmp/apioai-traffic/history';
 function snapshot(hasMode, hasCPU) {
     return Promise.all([
         optional(infoCall(), {}),
         hasCPU ? optional(cpuCall(), {}) : {},
         optional(interfacesCall(), []),
-        hasMode ? optional(modeCall(), {}) : {}
+        hasMode ? optional(modeCall(), {}) : {},
+        optional(details.devices(), null)
     ]);
 }
 function bytes(value) {
@@ -72,13 +71,12 @@ return view.extend({
         return Promise.all([
             optional(boardCall(), {}),
             snapshot(hasMode, hasCPU),
-            optional(fs.read(historyFile), ''),
             optional(uci.load('dhcp'), null),
             emmc.load(), accelerators.load(),
             hasMode, hasCPU
         ]);
     },
-    render([board, initial, history, , devices, acceleration, hasMode, hasCPU]) {
+    render([board, initial, , devices, acceleration, hasMode, hasCPU]) {
         const chart = traffic.chart(),
             ip = E('strong'),
             modeName = E('strong'),
@@ -169,7 +167,7 @@ return view.extend({
             m.bar.hidden = !Number.isFinite(percent);
             if (!m.bar.hidden) m.bar.value = percent;
         }
-        function update([info, cpu, net, mode]) {
+        function update([info, cpu, net, mode, netdevs]) {
             const known = ['router', 'static', 'dhcp'].includes(mode.mode),
                 bypass = known && mode.mode !== 'router';
             const iface = (name) => net.find((x) => x.interface === name);
@@ -224,13 +222,12 @@ return view.extend({
                 disk.total ? bytes(disk.used * 1024) + ' / ' + bytes(disk.total * 1024) : blank,
                 fraction(disk.used, disk.total)
             );
-            chart.select(upstream, info);
+            chart.select(upstream, info, net, netdevs);
         }
-        chart.data(history);
         update(initial);
         poll.add(chart.refresh, traffic.pollSeconds);
         poll.add(() => snapshot(hasMode, hasCPU).then(update), 10);
-        poll.add(() => optional(fs.read(historyFile), '').then(chart.data), 60);
+        poll.add(chart.refreshHistory, 60);
         return E('div', { id: 'ag-dashboard', class: 'ag-dashboard' }, [
             hero,
             E('div', { class: 'ag-overview-grid' }, [chart.node, ports]),

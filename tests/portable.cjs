@@ -37,22 +37,32 @@ async function verifyTraffic() {
 
     // Drive the rendered card through an overlapping USB request and a WAN switch.
     let now = 10;
-    const pending = [];
+    const pending = [], histories = [];
+    const prefs = new Map();
     function element(tag, attrs = {}, children = []) {
         const e = { tag, children, dataset: { hours: attrs['data-hours'] }, ...attrs,
             append(child) { this.children.push(child); },
+            replaceChildren(...children) { this.children = children; },
             addEventListener(type, handler) { this[type] = handler; },
             setAttribute(key, value) { this[key] = value; } };
         return e;
     }
     const theme = new Function('baseclass', 'rpc', 'L', 'E', 'performance', 'ResizeObserver', 'window', source)(
-        { extend: x => x }, { declare: () => (mode, dev) => new Promise(resolve => pending.push({mode, dev, resolve})) },
-        { resolveDefault: p => p }, element, { now: () => now * 1000 }, class { observe() {} }, { addEventListener() {} });
+        { extend: x => x }, { declare: ({method}) => method === 'history'
+            ? source => new Promise(resolve => histories.push({source, resolve}))
+            : (mode, dev) => new Promise(resolve => pending.push({mode, dev, resolve})) },
+        { resolveDefault: p => p }, element, { now: () => now * 1000 }, class { observe() {} },
+        { addEventListener() {}, localStorage: { getItem: k => prefs.get(k), setItem: (k,v) => prefs.set(k,v) } });
     const card = theme.chart(), [head, rates, , note] = card.node.children;
-    const buttons = head.children[1].children;
+    const [, picker, ranges] = head.children, buttons = ranges.children;
     const values = () => rates.children.map(box => box.children[1].textContent);
-    const select = (name, up = true) => card.select({ interface: 'tether', device: 'fallback', l3_device: name, up },
-        { uptime: 100 + now, unixtime: epoch + now });
+    const lan = { interface: 'lan', l3_device: 'br-lan', up: true };
+    const setNetwork = (chart, name, up, includeLan = true, index = 2) => {
+        const wan = { interface: 'tether', device: 'fallback', l3_device: name, up };
+        chart.select(wan, { uptime: 100 + now, unixtime: epoch + now }, includeLan ? [wan, lan] : [wan],
+            { ...(up && { [name]: {ifindex: 4, state: 'up'} }), ...(includeLan && { 'br-lan': {ifindex: index, state: 'up'} }) });
+    };
+    const select = (name, up = true) => setNetwork(card, name, up);
     select('usb0');
     assert.deepEqual(buttons.map(b => b['aria-pressed']), ['true','false','false','false']);
     select('enx1');
@@ -64,9 +74,11 @@ async function verifyTraffic() {
     await Promise.resolve();
     assert.deepEqual(values(), ['16.00', '8.00']);
     assert.match(note.textContent, /^enx1/);
-    card.data('112 10 tether 4000000 2000000\n112 10 wan 100 100');
     for (const button of buttons.slice(1)) {
         button.click();
+        assert.equal(histories.at(-1).source, 'tether');
+        histories.at(-1).resolve([[112, 10, 4e6, 2e6]]);
+        await card.refreshHistory();
         assert.equal(button['aria-pressed'], 'true');
         assert.deepEqual(values(), ['4.00', '2.00']);
     }
@@ -74,6 +86,55 @@ async function verifyTraffic() {
     buttons[0].click();
     assert.deepEqual(values(), ['—', '—']);
     assert.match(note.textContent, /未连接/);
+    picker.value = 'br-lan';
+    picker.change();
+    assert.equal(pending.at(-1).dev, 'br-lan');
+    assert.equal(rates.children[0].children[0].children[1].textContent, '当前接收 RX');
+    buttons[1].click();
+    const late = histories.at(-1);
+    assert.equal(late.source, '@br-lan');
+    select('eth1');
+    picker.value = 'eth1';
+    picker.change();
+    assert.equal(histories.at(-1).source, '@eth1');
+    histories.at(-1).resolve([[112, 10, 7e6, 3e6]]);
+    await card.refreshHistory();
+    late.resolve([[112, 10, 20e6, 90e6]]);
+    await Promise.resolve();
+    assert.deepEqual(values(), ['7.00', '3.00']);
+    picker.value = 'br-lan';
+    picker.change();
+    histories.at(-1).resolve([[112, 10, 0, 9e6]]);
+    await card.refreshHistory();
+    setNetwork(card, 'eth1', true, false);
+    assert.equal(picker.value, 'br-lan');
+    assert.match(note.textContent, /br-lan · 未连接/);
+    assert.deepEqual(values(), ['0.00', '9.00'], 'An unplugged device keeps its own history');
+    buttons[0].click();
+    assert.deepEqual(values(), ['—', '—']);
+    const reopened = theme.chart();
+    setNetwork(reopened, 'eth1', true);
+    assert.equal(reopened.node.children[0].children[1].value, 'br-lan');
+    const before = pending.length;
+    setNetwork(reopened, 'eth1', true, true, 12);
+    assert.equal(pending.length, before + 1, 'Same-name replacement starts a fresh live series');
+}
+
+function verifyPorts() {
+    const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/status.js'), 'utf8');
+    const ports = new Function('rpc', source.slice(0, source.indexOf('async function renderPorts')) +
+        '\nreturn physicalPorts;')({ declare() {} });
+    const native = { role: 'unknown', device: 'eth0' };
+    const board = JSON.stringify({network:{lan:{device:'eth0'}, wan:{device:'usb0'}}});
+    const fixed = { eth0:{port:'ethernet'}, 'br-lan':{}, docker0:{}, wlan0:{} };
+    for (const name of ['usb0', 'enx1a2b3c', 'eth1']) {
+        const inventory = { ...fixed, [name]: {port:'usb', driver:'rndis_host'} };
+        assert.deepEqual(ports([[native], board],inventory), [native, {device:name}]);
+        assert.equal(ports([[native, {device:name}], board],inventory).length, 2);
+        assert.equal(ports(null,inventory).length, 2);
+    }
+    assert.deepEqual(ports([[], board], fixed), [{role:'lan', device:'eth0'}]);
+    assert.deepEqual(ports([[native, {device:'usb0'}], board], fixed), [native]);
 }
 
 async function loadDashboard(hasMode, hasCPU) {
@@ -83,8 +144,8 @@ async function loadDashboard(hasMode, hasCPU) {
         declare: ({ object, method }) => async () => { calls.push(object + '.' + method); return {}; }
     };
     const menu = { children: { admin: { children: { network: { children: hasMode ? { oecmode: { satisfied: true } } : {} } } } } };
-    const view = new Function('view', 'rpc', 'fs', 'ui', 'uci', 'L', 'emmc', 'accelerators', dashboard)(
-        { extend: value => value }, rpc, { read: async () => '' }, { menu: { load: async () => menu } },
+    const view = new Function('view', 'rpc', 'details', 'ui', 'uci', 'L', 'emmc', 'accelerators', dashboard)(
+        { extend: value => value }, rpc, { devices: async () => ({}) }, { menu: { load: async () => menu } },
         { load: async () => {} }, { resolveDefault: (promise, otherwise) => Promise.resolve(promise).catch(() => otherwise) },
         { load: async () => [] }, { load: async () => ({ units: {} }) }
     );
@@ -96,6 +157,7 @@ async function loadDashboard(hasMode, hasCPU) {
 }
 
 (async () => {
+    verifyPorts();
     await verifyTraffic();
     const accel = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/accelerators.js'), 'utf8');
     const reading = new Function('rpc', accel.slice(0, accel.indexOf('return baseclass.extend')) + '\nreturn reading;')({ declare() {} });

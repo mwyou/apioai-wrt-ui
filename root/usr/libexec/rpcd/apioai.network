@@ -1,0 +1,46 @@
+#!/usr/bin/ucode
+import * as fs from 'fs';
+
+if (ARGV[0] == 'list') {
+    print('{"devices":{},"history":{"source":"str"}}\n');
+    exit(0);
+}
+if (ARGV[0] != 'call') exit(1);
+
+if (ARGV[1] == 'devices') {
+    let devices = {};
+    for (let path in (fs.glob('/sys/class/net/*') || [])) {
+        let name = fs.basename(path);
+        if (name == 'lo') continue;
+        let index = int(fs.readfile(path + '/ifindex'));
+        if (!index) continue; // A device can disappear during enumeration.
+        let state = trim(fs.readfile(path + '/operstate') || '');
+        let dev = { ifindex: index, state };
+        let bus = fs.readlink(path + '/device/subsystem');
+        if (bus && trim(fs.readfile(path + '/type') || '') == '1' &&
+            !fs.stat(path + '/phy80211') && !fs.stat(path + '/wireless')) {
+            dev.port = fs.basename(bus) == 'usb' ? 'usb' : 'ethernet';
+            let driver = fs.readlink(path + '/device/driver');
+            if (driver) dev.driver = fs.basename(driver);
+        }
+        devices[name] = dev;
+    }
+    print({ devices });
+}
+else if (ARGV[1] == 'history') {
+    let source = json(fs.stdin.read('all')).source;
+    if (type(source) != 'string' || !length(source) || source == '-') exit(2);
+    let file = fs.open('/tmp/apioai-traffic/history'), rows = [];
+    if (file) {
+        for (let line = file.read('line'); line; line = file.read('line')) {
+            // v1.4.11 stored the upstream role in field 3. New rows use @netdev
+            // there and carry the optional upstream role in field 6.
+            let fields = split(trim(line), ' ');
+            if (fields[2] == source || fields[5] == source)
+                push(rows, [+fields[0], +fields[1], +fields[3], +fields[4]]);
+        }
+        file.close();
+    }
+    print({ rows });
+}
+else exit(1);

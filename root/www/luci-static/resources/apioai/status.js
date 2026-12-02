@@ -5,6 +5,9 @@
 'require network';
 'require poll';
 'require ui';
+'require rpc';
+
+const devices = rpc.declare({ object: 'apioai.network', method: 'devices', expect: { devices: {} } });
 
 const titles = {
     '10_system': '设备与固件', '20_memory': '内存明细', '25_storage': '存储空间',
@@ -21,6 +24,66 @@ function trimSystemSummary(content) {
     for (const row of content.querySelectorAll('tr')) {
         if (summary.has(row.cells[0]?.textContent.trim())) row.remove();
     }
+}
+
+function physicalPorts(data, inventory) {
+    const ports = new Map();
+    function add(port) {
+        if (Object.hasOwn(inventory, port.device)) ports.set(port.device, port);
+    }
+    for (const port of data?.[0] || []) add(port);
+    if (!ports.size) {
+        let board;
+        try { board = JSON.parse(data?.[1] || '{}').network; } catch (_) {}
+        for (const role of ['lan', 'wan']) {
+            const entry = board?.[role];
+            for (const device of entry?.ports || [entry?.device])
+                if (inventory[device]?.port) add({ role, device });
+        }
+    }
+    const haveBuiltin = ports.size > 0;
+    for (const [device, info] of Object.entries(inventory)) {
+        if (!ports.has(device) && (info.port === 'usb' || (!haveBuiltin && info.port)))
+            add({ device });
+    }
+    return [...ports.values()];
+}
+
+async function renderPorts(widget) {
+    if (L.hasSystemFeature('swconfig')) return null;
+    const [data, inventory] = await Promise.all([
+        L.resolveDefault(widget.load(), null), L.resolveDefault(devices(), null)
+    ]);
+    if (inventory == null) {
+        if (data) return widget.render(data);
+        throw new Error('Port information unavailable');
+    }
+    const ports = physicalPorts(data, inventory);
+    if (!ports.length) return E('p', { class: 'ag-note' }, ['当前没有可显示的物理端口']);
+    let strip;
+    if (data) {
+        try { strip = await widget.render([ports, ...data.slice(1)]); } catch (_) {}
+    }
+    // Network and firewall status can lag a USB hotplug. Keep showing the
+    // kernel's ports even if LuCI cannot build its detailed tooltips yet.
+    if (!strip) {
+        strip = E('div', {}, ports.map(({ device }) => {
+            const state = { up: '已连接', down: '未连接', lowerlayerdown: '未连接' }[inventory[device].state];
+            return E('div', { class: 'ifacebox' }, [
+                E('div', { class: 'ifacebox-head' }, [device]),
+                E('div', { class: 'ifacebox-body' }, [state || '已识别'])
+            ]);
+        }));
+    }
+    for (const box of strip.querySelectorAll(':scope > .ifacebox')) {
+        const head = box.querySelector('.ifacebox-head');
+        const name = head?.textContent.trim();
+        if (!Object.hasOwn(inventory, name)) continue;
+        box.dataset.device = name;
+        if (inventory[name].port === 'usb')
+            head.append(E('small', { class: 'ag-port-usb', title: inventory[name].driver || 'USB' }, ['USB']));
+    }
+    return strip;
 }
 
 function alignUpstreamFields(strip) {
@@ -105,20 +168,22 @@ async function mount(grid) {
     }));
     async function update({ name, widget, body, section }) {
         try {
-            const data = widget.load ? await widget.load() : null;
-            const content = widget.render ? await widget.render(data) : widget.content;
+            const isPorts = name === '29_ports';
+            const data = !isPorts && widget.load ? await widget.load() : null;
+            const content = isPorts ? await renderPorts(widget) : widget.render ? await widget.render(data) : widget.content;
             if (content == null) { section.hidden = true; return; }
             if (name === '10_system') trimSystemSummary(content);
             section.hidden = false;
             renderStatusBody(name, body, content);
             if (widget.oneshot) { widget.oneshot(data); widget.oneshot = null; }
         } catch (_) {
+            if (name === '29_ports') section.hidden = false;
             if (!section.hidden) body.replaceChildren(E('p', { class: 'ag-note' }, ['暂时无法读取数据']));
         }
     }
     let pending;
     function refresh() {
-        if (!pending) pending = network.flushCache().then(() => Promise.all(widgets.filter(Boolean).map(update)))
+        if (!pending) pending = L.resolveDefault(network.flushCache(), null).then(() => Promise.all(widgets.filter(Boolean).map(update)))
             .finally(() => { pending = null; });
         return pending;
     }
@@ -126,6 +191,7 @@ async function mount(grid) {
     await refresh();
 }
 return baseclass.extend({
+    devices,
     render() {
         const grid = E('div', { class: 'ag-detail-grid', 'aria-busy': 'true' });
         mount(grid).catch(() => grid.append(E('p', { class: 'ag-note' }, ['暂时无法读取详细状态'])))

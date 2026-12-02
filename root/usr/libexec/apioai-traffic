@@ -1,39 +1,52 @@
 #!/bin/sh
-# All samples live in tmpfs. Interface changes and counter resets start a new interval.
+# The sampler and its rolling 24-hour history live entirely in tmpfs.
 umask 077
 . /lib/functions/network.sh
 dir=/tmp/apioai-traffic
-mkdir -p "$dir" || exit 1
-touch "$dir/history" || exit 1
-last_key=
+mkdir -p "$dir" && touch "$dir/history" && : > "$dir/previous" || exit 1
 interval=5
 while :; do
+    network_flush_cache
     role=wan
     case "$(uci -q get network.lan.oec_mode)" in
         dhcp|static) role=oec_home ;;
         router) ;;
-        *) network_flush_cache; network_find_wan role || network_find_wan6 role || role=wan ;;
+        *) network_find_wan role || network_find_wan6 role || role=wan ;;
     esac
-    dev=$(ubus -t 2 call "network.interface.$role" status 2>/dev/null | jsonfilter -e '@.l3_device' -e '@.device' | head -n 1)
-    key=
-    case "$dev" in ''|*[!a-zA-Z0-9_.:-]*) ;; *)
-        net="/sys/class/net/$dev"
-        if read -r idx < "$net/ifindex" && read -r rx < "$net/statistics/rx_bytes" && read -r tx < "$net/statistics/tx_bytes"; then
-            key="$role:$idx"
-        fi ;;
-    esac
+    upstream=
+    if network_is_up "$role"; then
+        network_get_device upstream "$role" || network_get_physdev upstream "$role"
+    fi
     read -r uptime idle < /proc/uptime
     now=${uptime%.*}
-    if [ -n "$key" ] && [ "$key" = "$last_key" ]; then
-        dt=$((now - last_time))
-        if [ "$dt" -gt 0 ] && [ "$dt" -le 125 ] && [ "$rx" -ge "$last_rx" ] && [ "$tx" -ge "$last_tx" ]; then
-            # Keep at most one day plus the initial short sample, and publish atomically.
-            if { tail -n 1440 "$dir/history" && printf '%s %s %s %s %s\n' "$now" "$dt" "$role" "$(((rx-last_rx)*8/dt))" "$(((tx-last_tx)*8/dt))"; } > "$dir/next"; then
-                mv "$dir/next" "$dir/history"
-            fi
-            interval=60
-        fi
+    {
+        for net in /sys/class/net/*; do
+            name=${net##*/}
+            case "$name" in lo|*[[:space:]]*) continue ;; esac
+            read -r index < "$net/ifindex" && read -r rx < "$net/statistics/rx_bytes" &&
+                read -r tx < "$net/statistics/tx_bytes" && read -r verify < "$net/ifindex" &&
+                [ "$index" = "$verify" ] || continue
+            tag=-
+            [ "$name" != "$upstream" ] || tag=$role
+            printf '%s %s %s %s %s\n' "$name" "$index" "$rx" "$tx" "$tag"
+        done
+    } > "$dir/current" 2>/dev/null || exit 1
+    dt=$((now - ${last_time:-now}))
+    if [ "$dt" -gt 0 ] && [ "$dt" -le 125 ]; then
+        # Never form a delta across unplug/replug or a counter reset. Only tag
+        # an automatic uplink interval if its role was stable at both ends.
+        awk -v now="$now" -v dt="$dt" '
+            FILENAME == ARGV[1] { idx[$1]=$2; rx[$1]=$3; tx[$1]=$4; tag[$1]=$5; next }
+            idx[$1] == $2 && $3 >= rx[$1] && $4 >= tx[$1] {
+                printf "%d %d @%s %.0f %.0f %s\n", now, dt, $1,
+                    ($3-rx[$1])*8/dt, ($4-tx[$1])*8/dt, ($5 == tag[$1] ? $5 : "-")
+            }
+        ' "$dir/previous" "$dir/current" > "$dir/samples" || exit 1
+        awk -v cutoff="$((now-86400))" '$1 > cutoff' "$dir/history" "$dir/samples" > "$dir/next" &&
+            mv "$dir/next" "$dir/history" || exit 1
+        interval=60
     fi
-    last_key=$key; last_time=$now; last_rx=$rx; last_tx=$tx
+    mv "$dir/current" "$dir/previous" || exit 1
+    last_time=$now
     sleep "$interval"
 done
