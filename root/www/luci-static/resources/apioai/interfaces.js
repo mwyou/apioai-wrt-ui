@@ -4,6 +4,7 @@
 'require ui';
 
 const devices = rpc.declare({ object: 'luci-rpc', method: 'getNetworkDevices' });
+const lookupCarrier = rpc.declare({ object: 'apioai.network', method: 'carrier', nobatch: true });
 const blank = '—';
 const unique = values => [...new Set(values.filter(Boolean))];
 const deviceOf = iface => iface?.l3_device || iface?.device;
@@ -82,9 +83,58 @@ function topology(net, hardware, inventory, zones, pools, hasMode, mode) {
     const primary = bypass ? ['oec_home', 'wan', 'wan6'] : ['wan', 'wan6', 'oec_home'];
     const rank = n => primary.includes(n) ? primary.indexOf(n) : primary.length;
     groups.wan.sort((a, b) => rank(a.iface.interface) - rank(b.iface.interface));
+    // Exclude lease lifetimes and counters: ordinary dashboard polls must not trigger a lookup.
+    const uplinkKey = routeOwners.length ? JSON.stringify(routes.map((entry, i) => {
+        if (!entry) return null;
+        const device = deviceOf(entry.iface);
+        return [entry.iface.interface, device, inventory?.[device]?.ifindex, entry.route.nexthop,
+            addresses(entry.iface, i === 0 ? 'ipv4' : 'ipv6').sort()];
+    })) : null;
     return { groups, upstream, management,
+        uplinkKey,
         gateways: unique(routes.map(r => r?.route.nexthop)),
         dns: unique(dnsSources.flatMap(iface => iface['dns-server'] || [])) };
+}
+
+function carrierName(info) {
+    const name = info?.organization?.trim();
+    if (name) {
+        if (/中国移动|中國移動|\bchina\s*mobile\b|\bcmnet\b/i.test(name)) return '中国移动';
+        if (/中国电信|中國電信|\bchina\s*telecom\b|\bchinanet\b/i.test(name)) return '中国电信';
+        if (/中国联通|中國聯通|\bchina\s*unicom\b|\bchina united network communications\b/i.test(name)) return '中国联通';
+        if (/中国广电|中國廣電|\bchina (?:broadnet|broadcasting network)\b/i.test(name)) return '中国广电';
+        return name;
+    }
+    return info?.asn > 0 ? 'AS' + info.asn : '';
+}
+
+function carrierStatus(value) {
+    const source = '由路由器查询 IP.SB。使用代理时可能显示代理出口。';
+    let key, lastUptime, generation = 0, nextLookup = 0;
+    return function update(uplinkKey, uptime) {
+        const changed = key !== uplinkKey || (uptime != null && lastUptime != null && uptime < lastUptime);
+        key = uplinkKey;
+        lastUptime = uptime;
+        if (!changed && Date.now() < nextLookup) return;
+        const current = ++generation;
+        nextLookup = Infinity;
+        if (!key) {
+            value.textContent = '无上联';
+            value.title = '未检测到活动的默认路由';
+            return;
+        }
+        if (changed) {
+            value.textContent = '检测中…';
+            value.title = source;
+        }
+        return lookupCarrier().catch(() => null).then(info => {
+            if (current !== generation) return;
+            const name = carrierName(info);
+            value.textContent = name || '暂未识别';
+            value.title = [info?.organization, info?.asn ? 'AS' + info.asn : null, source].filter(Boolean).join(' · ');
+            nextLookup = Date.now() + (name ? 15 : 2) * 60 * 1000;
+        });
+    };
 }
 
 function dhcpStatus(interfaces, pools, mode) {
@@ -118,6 +168,8 @@ function interfaceGlyph(iface, group, hasMode, dev, meta) {
 function card() {
     const groups = {}, rows = new Map();
     const gateways = E('dd'), dns = E('dd'), dhcp = E('dd');
+    const carrier = E('dd', { class: 'ag-carrier', 'aria-live': 'polite' }, ['暂未识别']);
+    const updateCarrier = carrierStatus(carrier);
     const node = E('div', { class: 'ag-interface-columns' });
     function facts(entries) {
         return E('dl', { class: 'ag-interface-facts' }, entries.flatMap(([label, value]) => [E('dt', {}, [label]), value]));
@@ -126,7 +178,7 @@ function card() {
         const empty = E('p', { class: 'ag-interface-empty' });
         const list = E('div', { class: 'ag-interface-list' }, [empty]);
         groups[key] = { list, empty };
-        const summary = key === 'wan' ? facts([['上游网关', gateways], ['DNS', dns]]) :
+        const summary = key === 'wan' ? facts([['出口运营商', carrier], ['上游网关', gateways], ['DNS', dns]]) :
             key === 'lan' ? facts([['下游 DHCP', dhcp]]) : null;
         const glyph = { wan: 'hdd-network', lan: 'ethernet', other: 'diagram-3' }[key];
         node.append(E('section', { class: 'ag-interface-group', 'aria-label': title }, [
@@ -193,6 +245,7 @@ function card() {
         gateways.textContent = data.gateways.join(' · ') || blank;
         dns.textContent = data.dns.join(' · ') || blank;
         dhcp.textContent = dhcpStatus(data.groups.lan, pools, mode);
+        if (net) updateCarrier(data.uplinkKey, data.upstream?.uptime);
         return data;
     } };
 }

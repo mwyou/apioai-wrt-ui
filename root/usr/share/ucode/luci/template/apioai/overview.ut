@@ -5,9 +5,9 @@
     {% let has_lua = true; try { require('lua'); } catch (err) { has_lua = false; } %}
     {% if (has_lua): %}<div class="includes ag-legacy-status">{% include('admin_status/luaindex') %}</div>{% endif %}
     <script>
-    L.require('ui').then(ui => apioaiLoad('1.4.12', () => Promise.all([
+    L.require('ui').then(ui => apioaiLoad('1.4.18', () => Promise.all([
         L.require('apioai.emmc'), L.require('apioai.accelerators'), L.require('apioai.status'),
-        L.require('apioai.traffic'), ui.instantiateView('apioai/overview')
+        L.require('apioai.traffic'), L.require('apioai.interfaces'), ui.instantiateView('apioai/overview')
     ])));
     </script>
     {% include('footer') %}

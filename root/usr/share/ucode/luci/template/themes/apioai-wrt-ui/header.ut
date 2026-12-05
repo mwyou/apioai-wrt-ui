@@ -5,7 +5,8 @@
     let menu_title = page?.title || node?.title;
     for (let depth = length(ctx.path); !menu_title && depth > 1; depth--)
         menu_title = dispatcher.lookup(join('/', slice(ctx.path, 0, depth)))?.node?.title;
-    const title = join('/', ctx.path) == 'admin/status/overview' ? '状态总览' : (menu_title ? striptags(_(menu_title)) : 'LuCI');
+    const overview = join('/', ctx.path) == 'admin/status/overview';
+    const title = overview ? '状态总览' : (menu_title ? striptags(_(menu_title)) : 'LuCI');
     http.prepare_content('text/html; charset=UTF-8');
 %}
 <!doctype html>
@@ -35,7 +36,7 @@ function apioaiLoad(revision, load) {
     finally { L.env.resource_version = coreRevision; }
 }
 </script>
-</head><body class="ag-native" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+</head><body class="ag-native{{ overview ? ' ag-overview' : '' }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 <a class="ag-skip" href="#ag-page-content">跳到页面内容</a>
 <div class="ag-shell">
   <aside class="ag-sidebar ag-glass">

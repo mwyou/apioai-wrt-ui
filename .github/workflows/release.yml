@@ -48,9 +48,10 @@ jobs:
           cd "$RUNNER_TEMP/sdk"
           mkdir package/luci-theme-apioai-wrt-ui
           cp -a "$GITHUB_WORKSPACE"/{Makefile,root} package/luci-theme-apioai-wrt-ui/
-          ./scripts/feeds update base luci
+          ./scripts/feeds update base packages luci
           ./scripts/feeds install -p luci luci-base luci-mod-status
-          ./scripts/feeds install -p base rpcd
+          ./scripts/feeds install -p base rpcd ca-certificates
+          ./scripts/feeds install -p packages curl
           printf '%s\n' 'CONFIG_ALL_NONSHARED=n' 'CONFIG_ALL_KMODS=n' 'CONFIG_ALL=n' 'CONFIG_PACKAGE_luci-theme-apioai-wrt-ui=m' > .config
           make defconfig > "$RUNNER_TEMP/defconfig.log" 2>&1
           make -j2 package/luci-theme-apioai-wrt-ui/compile V=s

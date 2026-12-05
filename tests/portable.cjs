@@ -174,6 +174,15 @@ function verifyInterfaceGroups() {
     assert.equal(data.groups.wan[2].state, '未启用');
     assert.deepEqual(data.gateways,[gw,v6]);
     assert.deepEqual(data.dns,[gw,'2001:db8::53']);
+    assert.equal(render([{ ...wan, uptime: 50 }, wan6], 'router').uplinkKey, data.uplinkKey);
+    assert.notEqual(render([wan], 'router').uplinkKey, render([wan6], 'router').uplinkKey);
+    assert.ok(render([wan6], 'router').uplinkKey, 'IPv6 alone has a usable egress');
+    for (const replacement of [
+        { l3_device: 'eth1' }, { route: [route('0.0.0.0', '10.0.0.1', 10)] },
+        { 'ipv4-address': [{ address: '10.0.0.2' }] }
+    ]) assert.notEqual(render([{ ...wan, ...replacement }, wan6], 'router').uplinkKey, data.uplinkKey);
+    assert.notEqual(render([wan, wan6], 'router', {}, {usb0:{ifindex:42}}).uplinkKey, data.uplinkKey);
+    assert.equal(render([lan], 'router').uplinkKey, null);
     assert.deepEqual(addresses(data.groups.other.find(x=>x.key==='dev:docker0').iface, 'ipv4'), ['172.17.0.1']);
     assert.match(dhcpStatus(data.groups.lan,pools,'router'), /lan 已启用/);
     assert.match(dhcpStatus(data.groups.lan,pools,'router'), /guest 已关闭/);
@@ -185,6 +194,7 @@ function verifyInterfaceGroups() {
         assert.deepEqual(bypass.gateways, ['10.0.0.1']);
         assert.deepEqual(bypass.dns, dns);
         assert.equal(bypass.upstream, uplink);
+        assert.notEqual(bypass.uplinkKey, data.uplinkKey);
         assert.equal(bypass.management, uplink);
         assert.equal(bypass.groups.wan[0].iface, uplink);
         assert.deepEqual(bypass.groups.wan.map(row => row.state), ['在线', '未启用', '未启用']);
@@ -192,6 +202,58 @@ function verifyInterfaceGroups() {
         assert.deepEqual(bypass.groups.other, []);
     }
     assert.deepEqual(render([], '', null, null).groups, {wan:[],lan:[],other:[]});
+}
+
+async function verifyCarrier() {
+    const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/interfaces.js'), 'utf8');
+    let now = 0;
+    const pending = [];
+    const rpc = { declare: ({method}) => method === 'carrier'
+        ? () => new Promise((resolve, reject) => pending.push({resolve, reject})) : null };
+    const { carrierStatus, carrierName } = new Function('rpc', 'Date', source.slice(0, source.lastIndexOf('return baseclass.extend')) +
+        '\nreturn { carrierStatus, carrierName };')(rpc, { now: () => now });
+    for (const [organization, expected] of [
+        ['China Mobile Communications Group', '中国移动'], ['CHINANET Guangdong province network', '中国电信'],
+        ['China United Network Communications', '中国联通'], ['China Broadnet', '中国广电'], ['Example Transit', 'Example Transit']
+    ]) assert.equal(carrierName({ organization }), expected);
+    assert.equal(carrierName({ asn: 64512 }), 'AS64512');
+    const value = {}, update = carrierStatus(value);
+    update(null);
+    assert.equal(value.textContent, '无上联');
+    assert.equal(pending.length, 0);
+    const phone = update('usb', 12);
+    assert.equal(value.textContent, '检测中…');
+    update('usb', 19);
+    assert.equal(pending.length, 1);
+    const wired = update('wired', 11);
+    pending[1].resolve({organization: 'CHINANET', asn: 4134});
+    await wired;
+    pending[0].resolve({organization: 'Earlier carrier'});
+    await phone;
+    assert.equal(value.textContent, '中国电信');
+    assert.match(value.title, /AS4134/);
+    now += 15 * 60_000 - 1;
+    update('wired', 400);
+    assert.equal(pending.length, 2);
+    now++;
+    const expired = update('wired', 401);
+    pending[2].reject(new Error('offline'));
+    await expired;
+    assert.equal(value.textContent, '暂未识别');
+    now += 2 * 60_000 - 1;
+    update('wired', 500);
+    assert.equal(pending.length, 3);
+    now++;
+    const retry = update('wired', 501);
+    pending[3].resolve({asn: 64513});
+    await retry;
+    assert.equal(value.textContent, 'AS64513');
+    const reconnected = update('wired', 2);
+    assert.equal(pending.length, 5);
+    update(null);
+    pending[4].resolve({organization: 'Previous link'});
+    await reconnected;
+    assert.equal(value.textContent, '无上联');
 }
 
 async function loadDashboard(hasMode, hasCPU) {
@@ -216,6 +278,7 @@ async function loadDashboard(hasMode, hasCPU) {
 (async () => {
     verifyPorts();
     verifyInterfaceGroups();
+    await verifyCarrier();
     await verifyTraffic();
     const accel = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/accelerators.js'), 'utf8');
     const reading = new Function('rpc', accel.slice(0, accel.indexOf('return baseclass.extend')) + '\nreturn reading;')({ declare() {} });

@@ -5,7 +5,7 @@
       "ubus": {
         "apioai.emmc": ["health", "detect"],
         "apioai.accelerators": ["usage"],
-        "apioai.network": ["devices", "history"],
+        "apioai.network": ["devices", "history", "carrier"],
         "luci-rpc": ["getNetworkDevices"],
         "system": [
           "board",
