@@ -70,11 +70,14 @@
         main.prepend(frame, rim);
         // Cut the entire opening in one path. Separate masks can leave seams at fractional zoom.
         const fit = () => {
-            main.style.setProperty('--window-heading-height', heading.getBoundingClientRect().height + 'px');
-            const outer = rim.getBoundingClientRect(), inner = scrollport.getBoundingClientRect();
+            const outer = rim.getBoundingClientRect(), inner = frame.getBoundingClientRect();
+            if (!outer.width || !outer.height || !inner.width || !inner.height) return;
             const x = inner.left - outer.left, y = inner.top - outer.top;
             const right = inner.right - outer.left, bottom = inner.bottom - outer.top;
-            const r = Math.min(parseFloat(getComputedStyle(scrollport).borderTopLeftRadius), inner.width / 2, inner.height / 2);
+            // The mask uses viewport coordinates. Match its radius to the rendered, possibly zoomed pane.
+            const style = getComputedStyle(frame);
+            const scale = inner.width / parseFloat(style.width);
+            const r = Math.min(parseFloat(style.borderTopLeftRadius) * scale, inner.width / 2, inner.height / 2);
             const arc = 'a' + r + ' ' + r + ' 0 0 1 ';
             const opening = [
                 'M', x+r, y, 'H', right-r, arc, r, r, 'V', bottom-r, arc, -r, r,
@@ -88,7 +91,7 @@
         };
         fit();
         const resize = new ResizeObserver(fit);
-        for (const el of [heading, main, scrollport]) resize.observe(el);
+        for (const el of [heading, main, frame]) resize.observe(el);
     }
     function paint() {
         root.dataset.liquidFinish = settings.finish;

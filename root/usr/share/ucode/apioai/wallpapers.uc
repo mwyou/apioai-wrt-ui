@@ -17,7 +17,7 @@ function state() {
 function presets() {
     let items = {};
     const dream = '/www/luci-static/apioai-wrt-ui/login-background.png';
-    if (fs.access(dream)) items['dream-image'] = { name: '梦幻壁纸', path: dream, mime: 'image/png' };
+    if (fs.access(dream)) items['dream-image'] = { name: '赤沙方碑', path: dream, mime: 'image/png' };
     const liquid = installed('liquid-glass'), glass = installed('glassmorphism');
     if (liquid && fs.access(base + 'liquid-glass/' + liquid + '/alpine-lake.webp'))
         items['alpine-image'] = { name: '雪山湖泊', path: base + 'liquid-glass/' + liquid + '/alpine-lake.webp' };
