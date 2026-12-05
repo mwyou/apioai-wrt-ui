@@ -81,11 +81,21 @@ body.ag-native a:hover { text-decoration: none; }
 #ag-tabs .ag-page-tab[data-errors]::after { content: attr(data-errors); color: var(--alert); margin-inline-start: 4px; }
 .ag-heading .ag-tools { grid-area: 1 / 3; justify-self: end; }
 /* In optional styles the header is a sibling of the scrolling content. */
+#maincontent.ag-main:has(> .ag-heading) {
+    --shadow-gutter: clamp(6px, 1vw, 16px);
+    overflow: visible;
+}
 .ag-main > .ag-heading {
-    position: relative; top: auto; margin: 2px 3px 8px 1px; padding: 4px clamp(10px, 1vw, 16px);
+    position: relative; top: auto; margin: 2px 3px 0 1px; padding: 4px clamp(10px, 1vw, 16px);
     border-radius: 15px;
 }
-.ag-main > .ag-heading + .ag-content-scroll { scroll-padding-block-start: 6px; }
+.ag-main > .ag-heading + .ag-content-scroll {
+    /* Give box shadows room inside the scrollport without narrowing its cards. */
+    margin-inline: calc(0px - var(--shadow-gutter));
+    padding-inline: calc(1px + var(--shadow-gutter)) calc(3px + var(--shadow-gutter));
+    padding-block: 10px max(10px, var(--shadow-gutter));
+    scroll-padding-block-start: 10px;
+}
 .ag-main > .ag-heading .ag-heading-context { align-content: center; row-gap: 2px; }
 .ag-main > .ag-heading #ag-tabs { grid-area: 1 / 1; }
 .ag-main > .ag-heading #ag-heading-caption {

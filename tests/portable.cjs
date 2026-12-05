@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '../root');
@@ -354,6 +355,9 @@ function verifyAppearances() {
     const templates = path.join(root, 'usr/share/ucode/luci/template/themes/apioai-wrt-ui');
     const head = fs.readFileSync(path.join(templates, 'head.ut'), 'utf8');
     assert.doesNotMatch(head, /argon/i);
+    const icons = fs.readFileSync(path.join(root, 'www/luci-static/apioai-wrt-ui/icons.css'));
+    const iconRevision = createHash('sha256').update(icons).digest('hex').slice(0, 12);
+    assert.ok(head.includes('icons.css?v=' + iconRevision + '"'), 'New glyph mappings must invalidate browser caches');
     for (const template of ['head', 'header', 'sysauth'])
         assert.match(fs.readFileSync(path.join(templates, template + '.ut'), 'utf8'), /APIOAI-square\.png/);
     console.log('Verified live bandwidth, history, USB switching, optional RPCs, standalone styles and logo entry points.');
