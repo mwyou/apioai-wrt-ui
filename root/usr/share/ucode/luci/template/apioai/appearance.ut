@@ -1,4 +1,4 @@
 {% include('header') %}
 <div id="view"><div class="spinning">{{ _('Loading view…') }}</div></div>
-<script>L.require('ui').then(ui => apioaiLoad('1.4.19', () => ui.instantiateView('apioai/appearance')));</script>
+<script>L.require('ui').then(ui => apioaiLoad('1.4.20', () => ui.instantiateView('apioai/appearance')));</script>
 {% include('footer') %}

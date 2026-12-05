@@ -280,7 +280,8 @@ function verifyAppearances() {
     const source = fs.readFileSync(path.join(staticDir, 'apioai-wrt-ui/appearance.js'), 'utf8');
     const saved = new Map([['apioai-wrt-ui.appearance', JSON.stringify({mode:'dark', color:'#125578', solid:true})]]);
     for (const [design, label, color, mode] of [
-        ['apioai-wrt-ui', 'Liquid Glass', '#125578', 'dark'],
+        ['apioai-wrt-ui', '甜梦', '#125578', 'dark'],
+        ['apioai-liquid-glass', 'Liquid Glass', '#557B79', 'light'],
         ['apioai-glassmorphism', 'Glassmorphism', '#E4B863', 'dark'],
         ['apioai-neumorphism', 'Neumorphism', '#6D5DFC', 'light']
     ]) {
@@ -292,8 +293,12 @@ function verifyAppearances() {
         assert.equal(win.apioaiAppearance.name, label);
         assert.equal(html.dataset.theme, mode);
         assert.equal(win.apioaiAppearance.get().color, color);
+        const textured = ['apioai-liquid-glass', 'apioai-glassmorphism'].includes(design);
+        assert.equal(html.dataset.backdrop, textured ? 'optical' : undefined);
         const oldSize = saved.size;
-        win.apioaiAppearance.set('light', false, '#AA7733');
+        win.apioaiAppearance.set('light', false, '#AA7733', 'gradient');
+        assert.equal(html.dataset.backdrop, textured ? 'gradient' : undefined);
+        assert.equal(JSON.parse(saved.get(design + '.appearance')).backdrop, textured ? 'gradient' : undefined);
         assert.equal(saved.size, oldSize + (design === 'apioai-wrt-ui' ? 0 : 1));
         if (design !== 'apioai-wrt-ui') assert.ok(fs.existsSync(path.join(staticDir, design, 'theme.css')));
     }

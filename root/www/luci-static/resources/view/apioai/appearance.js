@@ -10,6 +10,10 @@ return view.extend({
             E('option', { value: 'light' }, ['浅色']),
             E('option', { value: 'dark' }, ['深色'])
         ]);
+        const background = E('select', { id: 'ag-backdrop' }, [
+            E('option', { value: 'optical' }, ['光学纹理']),
+            E('option', { value: 'gradient' }, ['柔和渐变'])
+        ]);
         const check = E('input', { id: 'ag-reduce', type: 'checkbox' });
         const picker = E('input', { id: 'ag-color', type: 'color' });
         const hex = E('input', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off',
@@ -21,6 +25,7 @@ return view.extend({
             const s = prefs.get();
             select.value = s.mode;
             check.checked = s.solid;
+            background.value = s.backdrop;
             picker.value = s.color;
             if (document.activeElement !== hex) {
                 hex.value = s.color;
@@ -38,7 +43,8 @@ return view.extend({
             if (valid) setColor('#' + value);
         });
         hex.addEventListener('blur', () => { if (error.hidden) hex.value = prefs.get().color; });
-        const change = () => prefs.set(select.value, check.checked);
+        const change = () => prefs.set(select.value, check.checked, undefined, background.value);
+        background.addEventListener('change', change);
         select.addEventListener('change', change);
         check.addEventListener('change', change);
         window.addEventListener('apioai-appearance', update);
@@ -46,13 +52,15 @@ return view.extend({
         const map = new form.Map('luci');
         const section = map.section(form.NamedSection, 'main', 'core');
         const design = section.option(form.ListValue, 'mediaurlbase', '界面风格');
-        design.value('/luci-static/apioai-wrt-ui', 'Liquid Glass');
+        design.value('/luci-static/apioai-wrt-ui', '甜梦');
+        design.value('/luci-static/apioai-liquid-glass', 'Liquid Glass');
         design.value('/luci-static/apioai-glassmorphism', 'Glassmorphism');
         design.value('/luci-static/apioai-neumorphism', 'Neumorphism');
         design.rmempty = false;
         const preferences = E('section', { class: 'ag-panel ag-glass' }, [
             E('div', { class: 'ag-card-head' }, [E('h2', {}, [prefs.name])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-look' }, ['外观模式']), select]),
+            ...(prefs.hasBackdrop ? [E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-backdrop' }, ['页面背景']), background])] : []),
             ...(prefs.name === 'Neumorphism' ? [] : [E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-reduce' }, ['降低透明度']), check])]),
             E('div', { class: 'ag-setting-row' }, [
                 E('label', { for: 'ag-color' }, ['主题配色']),

@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-apioai-wrt-ui
-PKG_VERSION:=1.4.19
+PKG_VERSION:=1.4.20
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only
 PKG_MAINTAINER:=mwyou
@@ -24,7 +24,7 @@ endef
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)
 	$(CP) ./root/. $(1)/
-	$(foreach design,apioai-glassmorphism apioai-neumorphism, \
+	$(foreach design,apioai-liquid-glass apioai-glassmorphism apioai-neumorphism, \
 		$(INSTALL_DIR) $(1)/usr/share/ucode/luci/template/themes/$(design); \
 		$(foreach tpl,header footer sysauth, \
 			$(LN) ../apioai-wrt-ui/$(tpl).ut $(1)/usr/share/ucode/luci/template/themes/$(design)/$(tpl).ut;))
@@ -51,10 +51,10 @@ define Package/$(PKG_NAME)/prerm
 /etc/init.d/apioai-traffic stop >/dev/null 2>&1 || true
 /etc/init.d/apioai-accelerators stop >/dev/null 2>&1 || true
 case "$$(uci -q get luci.main.mediaurlbase)" in
-/luci-static/apioai-wrt-ui|/luci-static/apioai-glassmorphism|/luci-static/apioai-neumorphism)
+/luci-static/apioai-wrt-ui|/luci-static/apioai-liquid-glass|/luci-static/apioai-glassmorphism|/luci-static/apioai-neumorphism)
 	for dir in /www/luci-static/bootstrap /www/luci-static/argon /www/luci-static/*; do
 		name=$${dir##*/}
-		case "$$name" in apioai-wrt-ui|apioai-glassmorphism|apioai-neumorphism) continue;; esac
+		case "$$name" in apioai-wrt-ui|apioai-liquid-glass|apioai-glassmorphism|apioai-neumorphism) continue;; esac
 		[ -f "/usr/share/ucode/luci/template/themes/$$name/header.ut" ] || continue
 		uci set "luci.main.mediaurlbase=/luci-static/$$name"
 		break
@@ -62,6 +62,7 @@ case "$$(uci -q get luci.main.mediaurlbase)" in
 	;;
 esac
 uci -q delete luci.themes.Apioai_Wrt_UI
+uci -q delete luci.themes.Sweet_Dream
 uci -q delete luci.themes.Liquid_Glass
 uci -q delete luci.themes.Glassmorphism
 uci -q delete luci.themes.Neumorphism

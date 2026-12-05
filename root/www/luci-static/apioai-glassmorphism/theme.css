@@ -30,11 +30,25 @@
         radial-gradient(ellipse at 90% 4%, color-mix(in srgb, var(--lamp) 33%, transparent), transparent 55%),
         linear-gradient(130deg, #dce6ed, #f3f1e9 62%, #dce8ee);
 }
-:root[data-design][data-solid='true'] { --glass: var(--glass-solid); }
+:root[data-design][data-theme][data-backdrop='optical'] {
+    --page-background: radial-gradient(ellipse at 90% 0, color-mix(in srgb, var(--lamp) 24%, transparent), transparent 43%),
+        linear-gradient(120deg, rgb(12 29 50 / 82%), rgb(17 39 65 / 77%) 58%, rgb(7 22 42 / 83%)),
+        url('../apioai-wrt-ui/optical-glass.webp');
+    --pane-blur: 16px;
+}
+:root[data-design][data-theme='light'][data-backdrop='optical'] {
+    --page-background: radial-gradient(ellipse at 88% 0, color-mix(in srgb, var(--lamp) 32%, transparent), transparent 52%),
+        linear-gradient(115deg, rgb(189 210 227 / 70%), rgb(236 232 216 / 60%) 63%, rgb(182 204 222 / 62%)),
+        url('../apioai-wrt-ui/optical-glass.webp');
+}
+[data-backdrop='optical'] :is(body.ag-native, body.ag-auth, .ag-heading)::before {
+    background-size: cover; background-position: center;
+}
+:root[data-design][data-solid='true'] { --glass: var(--glass-solid); --pane-filter: none; }
 .ag-glass, .ag-auth .ag-login, body.ag-native .ag-sidebar, :root[data-design] .ag-hero {
     background: var(--glass); border: 1px solid var(--rim);
     box-shadow: inset 0 1px 0 var(--top-glint), inset 0 -1px 0 var(--bottom-edge), var(--surface-shadow);
-    -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
+    -webkit-backdrop-filter: var(--pane-filter, blur(var(--pane-blur, 40px)) saturate(1.55)); backdrop-filter: var(--pane-filter, blur(var(--pane-blur, 40px)) saturate(1.55));
 }
 .ag-hero, .ag-panel, .ag-login { border-radius: 24px; }
 .ag-sidebar .ag-brand { padding-block: 4px 15px; border-bottom: 1px solid var(--border); }
@@ -67,8 +81,6 @@
     .ag-login > small { grid-area: design; align-self: end; color: var(--accent); }
     .ag-login form { grid-area: form; width: 100%; border-inline-start: 1px solid var(--border); padding-inline-start: 26px; }
 }
-[data-solid='true'] .ag-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    :root[data-design][data-theme] { --glass: var(--glass-solid); }
-    :root[data-design] .ag-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    :root[data-design][data-theme] { --glass: var(--glass-solid); --pane-filter: none; }
 }

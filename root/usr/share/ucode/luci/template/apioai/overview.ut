@@ -1,4 +1,4 @@
-{% if (theme in ['apioai-wrt-ui', 'apioai-glassmorphism', 'apioai-neumorphism']): %}
+{% if (theme in ['apioai-wrt-ui', 'apioai-liquid-glass', 'apioai-glassmorphism', 'apioai-neumorphism']): %}
     {% include('header') %}
     <div id="view"><div class="spinning">{{ _('Loading view…') }}</div></div>
     <script src="{{ resource }}/../apioai-wrt-ui/status-helpers.js?v=1"></script>

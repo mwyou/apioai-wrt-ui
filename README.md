@@ -1,10 +1,11 @@
 # apioai-wrt-ui
 
-适用于使用 ucode LuCI 的 OpenWrt 和 ImmortalWrt。一个安装包提供三套可分别选择的 LuCI 界面。三套界面共用网络接口、状态总览、插件功能和 APIOAI 标识。侧栏列出当前账号可访问的分组和二级入口，插件子页在右侧页签中切换。手机使用顶部导航。
+适用于使用 ucode LuCI 的 OpenWrt 和 ImmortalWrt。一个安装包提供四套可分别选择的 LuCI 界面。各套界面共用网络接口、状态总览、插件功能和 APIOAI 标识。侧栏列出当前账号可访问的分组和二级入口，插件子页在右侧页签中切换。手机使用顶部导航。
 
 | 界面风格 | 默认外观 |
 | --- | --- |
-| **Liquid Glass** | 原版樱花蜜桃粉、柔和渐变和玻璃卡片，沿用已有壁纸和浏览器偏好。 |
+| **甜梦 · Sweet Dream** | 原版樱花蜜桃粉、柔和渐变和玻璃卡片，沿用已有壁纸和浏览器偏好。 |
+| **Liquid Glass** | 海青与鼠尾草色、半透明导航与胶囊控件。曲面边缘折射背景，数字、表格和正文使用稳定纸面。 |
 | **Glassmorphism** | 深墨蓝背景、香槟金柔光、中性玻璃面板与高光边缘。桌面登录页将设备标识和表单并排。 |
 | **Neumorphism** | 灰蓝同色基底、左上柔光和紫罗兰强调色。卡片和按钮凸起，输入框与按下的控件内凹。 |
 
@@ -19,9 +20,7 @@ apk add --allow-untrusted /tmp/luci-theme-apioai-wrt-ui-*.apk
 opkg install /tmp/luci-theme-apioai-wrt-ui_*.ipk
 ```
 
-进入「系统 → 系统 → 语言和界面」，选择所需界面风格并保存应用。LuCI 原生列表使用 `Liquid_Glass`、`Glassmorphism` 和 `Neumorphism`。原有设备升级后仍使用之前选择的风格。也可以通过终端选择主题，另外两套对应的目录分别是 `/luci-static/apioai-glassmorphism` 和 `/luci-static/apioai-neumorphism`。
-
-使用这三套界面时，也可以直接在「系统 → 主题设置 → 界面风格」切换并「保存并应用」。此处显示完整英文名 **Liquid Glass**、**Glassmorphism** 和 **Neumorphism**。
+在「系统 → 主题设置 → 界面风格」选择 **甜梦**、**Liquid Glass**、**Glassmorphism** 或 **Neumorphism**，再点「保存并应用」。LuCI 原生的「系统 → 系统 → 语言和界面」使用注册名 `Sweet_Dream`、`Liquid_Glass`、`Glassmorphism`、`Neumorphism`。甜梦沿用原有目录、登录壁纸和浏览器偏好。下面的命令选择甜梦。
 
 ```sh
 uci set luci.main.mediaurlbase='/luci-static/apioai-wrt-ui'
@@ -30,7 +29,7 @@ uci commit luci
 
 ## 外观和数据
 
-「系统 → 主题设置」支持跟随系统、浅色、深色和自定义配色。每套外观分别保存其浏览器偏好。点「恢复默认」可恢复当前风格的强调色。两套玻璃风格支持降低透明度。Liquid Glass 可以使用 `/www/luci-static/apioai-wrt-ui/login-background.png` 作为登录壁纸。
+「系统 → 主题设置」支持跟随系统、浅色、深色和自定义配色。每套外观分别保存其浏览器偏好。点「恢复默认」可恢复当前风格的强调色。Liquid Glass 和 Glassmorphism 可在「页面背景」切换内置光学纹理与柔和渐变，分别记住选择。Liquid Glass 在支持的 Chromium 浏览器里用 SVG 位移滤镜折射控件下方的背景，其他浏览器使用轻磨砂效果。两者均支持降低透明度。甜梦可以使用 `/www/luci-static/apioai-wrt-ui/login-background.png` 作为登录壁纸。
 
 总览的存储寿命条随已用耐久度从绿渐变到黄、红。eMMC 的 A、B 两条分别显示芯片报告的磨损区间，实色到区间下限，斜纹延伸到上限。备用块单独显示正常、预警或紧急。支持 SMART 耐久度的硬盘按同一方向显示，厂商给出剩余百分比时也会保留原始读数。点击「检测」可重新读取，装有 mmc-utils 时会直接查询 eMMC 的 EXT_CSD。设备均无有效寿命读数时，整个区域和按钮自动隐藏。
 
