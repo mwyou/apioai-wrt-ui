@@ -3,7 +3,7 @@
     const svgNS = 'http://www.w3.org/2000/svg';
     const nativePanes = '.ag-view :is(.cbi-section, .panel):not(#cbi-network-interface, .ag-panel, .ag-panel *, .cbi-section *, .panel *, .modal *), #cbi-network-interface .cbi-section-table-row';
     const overlays = '.ag-login, #modal_overlay > .modal, .cbi-dropdown > ul, .ag-suggestions';
-    const navigationButtons = '#ag-nav a, .ag-heading button, .ag-heading a';
+    const navigationButtons = '#ag-nav a, .ag-heading :is(button,a,[data-indicator])';
     const surfaces = '.ag-frame-glass, .ag-window-rim, .ag-drop-demo, .ag-hero, .ag-panel.ag-glass, .ag-sidebar, .ag-round, .ag-segmented, input[type=search], ' + navigationButtons + ', ' + overlays + ', ' + nativePanes;
     const reduced = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     // An SVG filter on the backdrop is currently enabled only on Blink.
@@ -24,7 +24,7 @@
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(width * factor));
         canvas.height = Math.max(1, Math.round(height * factor));
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', {willReadFrequently: true});
         const pixels = ctx.createImageData(canvas.width, canvas.height);
         const offset = {};
         for (let y = 0; y < canvas.height; y++) {
@@ -47,6 +47,27 @@
         }
         ctx.putImageData(pixels, 0, 0);
         return canvas.toDataURL('image/png');
+    }
+
+    // Repeated menu shapes share both immutable height fields. Bound the cache when resizing or tuning a slider.
+    const maps = new Map();
+    let mapBytes = 0;
+    function sharedMap(key, width, height, radius, profile, relief) {
+        const hit = maps.get(key);
+        if (hit) {
+            maps.delete(key);
+            maps.set(key, hit);
+            return hit;
+        }
+        const uri = normalMap(width, height, radius, profile, relief);
+        maps.set(key, uri);
+        mapBytes += uri.length;
+        while (maps.size > 64 || mapBytes > 3 * 1024 * 1024) {
+            const oldest = maps.keys().next().value;
+            mapBytes -= maps.get(oldest).length;
+            maps.delete(oldest);
+        }
+        return uri;
     }
 
     const svg = svgNode('svg', { 'aria-hidden': 'true', focusable: 'false', width: 0, height: 0 });
@@ -132,8 +153,9 @@
         const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
             filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
         const profile = material.refractionProfile(width / 2, height / 2, bevel, prefs.refractionWidth);
+        const geometry = [width, height, radius, bevel, prefs.refractionWidth].join(',');
         const image = (amount, result) => svgNode('feImage', {
-            href: normalMap(width, height, radius, profile, amount), x: 0, y: 0, width, height, preserveAspectRatio: 'none', result
+            href: sharedMap(geometry + ',' + amount, width, height, radius, profile, amount), x: 0, y: 0, width, height, preserveAspectRatio: 'none', result
         });
         filter.append(image(0, relief ? 'smooth' : 'normals'));
         state.mix = null;
@@ -172,8 +194,8 @@
         const native = element.matches(nativePanes);
         element.toggleAttribute('data-water-native', native);
         element.dataset.waterLayer = layer;
-        active.set(element, { id: 'ag-liquid-' + ++count, size: '', group, layer, inView: !native || !visibility });
-        if (native && visibility) visibility.observe(element);
+        active.set(element, { id: 'ag-liquid-' + ++count, size: '', group, layer, inView: !visibility });
+        visibility?.observe(element);
         resize.observe(element);
     }
     document.querySelectorAll(surfaces).forEach(observe);

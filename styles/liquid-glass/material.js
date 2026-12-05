@@ -9,7 +9,7 @@
     const layers = {
         frame: {label:'右侧基板', tint:0, blur:2},
         navigation: {label:'边框、顶栏与侧栏', tint:.75, blur:4},
-        navButtons: {label:'导航按钮（顶栏与侧栏）', tint:1.25, blur:8},
+        navButtons: {label:'导航按钮（顶栏与侧栏）', tint:1.65, blur:12},
         cards: {label:'右侧内容卡片', tint:2, blur:12},
         controls: {label:'内容区浮动控件', tint:3, blur:16},
         dialogs: {label:'弹窗与弹出菜单', tint:4, blur:22}
@@ -50,18 +50,36 @@
             ...(id === 'frame' ? {refraction:0, relief:0, finish:'clear'} : null), ...settings.layers[id] };
     }
     const main = document.querySelector('#maincontent.ag-main');
-    if (main) {
+    const heading = main?.querySelector('.ag-heading');
+    const scrollport = heading?.nextElementSibling;
+    if (scrollport?.matches('.ag-content-scroll')) {
         const frame = document.createElement('div'), rim = document.createElement('div');
         frame.className = 'ag-frame-glass';
         rim.className = 'ag-window-rim';
         frame.setAttribute('aria-hidden', 'true');
         rim.setAttribute('aria-hidden', 'true');
         main.prepend(frame, rim);
-        const heading = main.querySelector('.ag-heading');
-        // The same measurement positions the base and cuts its rounded opening out of the surround.
-        const fit = () => main.style.setProperty('--window-heading-height', heading.getBoundingClientRect().height + 'px');
+        // Cut the entire opening in one path. Separate masks can leave seams at fractional zoom.
+        const fit = () => {
+            main.style.setProperty('--window-heading-height', heading.getBoundingClientRect().height + 'px');
+            const outer = rim.getBoundingClientRect(), inner = scrollport.getBoundingClientRect();
+            const x = inner.left - outer.left, y = inner.top - outer.top;
+            const right = inner.right - outer.left, bottom = inner.bottom - outer.top;
+            const r = Math.min(parseFloat(getComputedStyle(scrollport).borderTopLeftRadius), inner.width / 2, inner.height / 2);
+            const arc = 'a' + r + ' ' + r + ' 0 0 1 ';
+            const opening = [
+                'M', x+r, y, 'H', right-r, arc, r, r, 'V', bottom-r, arc, -r, r,
+                'H', x+r, arc, -r, -r, 'V', y+r, arc, r, -r, 'Z'
+            ].join(' ');
+            const bounds = '0 0 ' + outer.width + ' ' + outer.height;
+            const path = 'M0 0 H' + outer.width + ' V' + outer.height + ' H0 Z ' + opening;
+            const mask = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + bounds + '" preserveAspectRatio="none">' +
+                '<path fill-rule="evenodd" d="' + path + '"/></svg>';
+            rim.style.maskImage = 'url("data:image/svg+xml,' + encodeURIComponent(mask) + '")';
+        };
         fit();
-        new ResizeObserver(fit).observe(heading);
+        const resize = new ResizeObserver(fit);
+        for (const el of [heading, main, scrollport]) resize.observe(el);
     }
     function paint() {
         root.dataset.liquidFinish = settings.finish;
@@ -300,11 +318,11 @@
 
     // The neutral displacement field outside the contact disc leaves distant pixels in place.
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const navigation = '#ag-nav a, #ag-tabs :is(a,button)';
+    const navigation = '#ag-nav a, .ag-heading :is(a,button,[data-clickable=true])';
     const buttons = '.ag-round, .ag-primary, .ag-secondary, .ag-segmented button, button.btn, a.btn, .ag-material-choice button';
     const cards = '.ag-panel.ag-glass, .ag-hero.ag-glass, [data-water-native]';
     const svgNS = 'http://www.w3.org/2000/svg';
-    let press, sequence = 0, kernel, definitions;
+    let press, pending, sequence = 0, kernel, definitions;
 
     function svgNode(tag, attrs) {
         const node = document.createElementNS(svgNS, tag);
@@ -374,22 +392,25 @@
         }
         plane.style.backdropFilter = plane.style.webkitBackdropFilter = filter;
         const w = box.width, h = box.height, r = Math.min(parseFloat(style.borderTopLeftRadius) || 0, w / 2, h / 2);
-        let feather;
+        const bounds = { x: 0, y: 0, width: w + 2 * pad, height: h + 2 * pad };
+        const mask = svgNode('mask', { id: id + '-frost-mask', ...bounds, maskUnits: 'userSpaceOnUse',
+            maskContentUnits: 'userSpaceOnUse', 'mask-type': 'luminance' });
+        const polygon = svgNode('polygon', { fill: 'white' });
+        let edge;
         if (blur) {
             // Feather only the sampled backdrop. The moving border, glyphs and hit target stay sharp.
-            const bounds = { x: 0, y: 0, width: w + 2 * pad, height: h + 2 * pad };
-            const edge = svgNode('filter', { id: id + '-frost-edge', ...bounds, filterUnits: 'userSpaceOnUse' });
+            edge = svgNode('filter', { id: id + '-frost-edge', ...bounds, filterUnits: 'userSpaceOnUse' });
             const softness = Math.min(4, blur * .24);
             edge.append(svgNode('feMorphology', {operator: 'erode', radius: softness}),
                 svgNode('feGaussianBlur', {stdDeviation: softness}));
-            const mask = svgNode('mask', { id: id + '-frost-mask', ...bounds, maskUnits: 'userSpaceOnUse',
-                maskContentUnits: 'userSpaceOnUse', 'mask-type': 'alpha' });
-            const polygon = svgNode('polygon', { fill: 'white', filter: 'url(#' + edge.id + ')' });
-            mask.append(polygon);
-            definitions.append(edge, mask);
-            plane.style.maskImage = 'url("#' + mask.id + '")';
-            feather = {edge, mask, polygon};
+            polygon.setAttribute('filter', 'url(#' + edge.id + ')');
+            definitions.append(edge);
         }
+        // The host keeps its own backdrop. Only newly exposed glass needs an extra sample.
+        const originalBox = svgNode('rect', {x:pad, y:pad, width:w, height:h, rx:r, fill:'black'});
+        mask.append(polygon, originalBox);
+        definitions.append(mask);
+        plane.style.maskImage = 'url("#' + mask.id + '")';
         const points = [];
         function line(x, y) {
             const last = points.at(-1);
@@ -406,11 +427,11 @@
         corner(w-r, r, -Math.PI/2); corner(w-r, h-r, 0);
         corner(r, h-r, Math.PI/2); corner(r, r, Math.PI);
         line(points[0][0], points[0][1]);
-        host.setAttribute('data-drag-backdrop', '');
-        return {plane, optics, points, pad, feather};
+        return {plane, optics, points, pad, mask, edge, polygon};
     }
     function bendBackdrop(p) {
-        const {plane, points, pad, feather} = p.backdrop;
+        const {plane, points, pad, polygon} = p.backdrop;
+        plane.style.clipPath = 'circle(' + p.radius + 'px at ' + (pad+p.cx) + 'px ' + (pad+p.cy) + 'px)';
         const outline = points.map(([x,y]) => {
             let tx = x, ty = y;
             if (Math.hypot(x - p.cx, y - p.cy) < p.radius + Math.hypot(p.dx, p.dy)) {
@@ -423,8 +444,7 @@
             }
             return [(pad+tx).toFixed(2), (pad+ty).toFixed(2)];
         });
-        if (feather) feather.polygon.setAttribute('points', outline.map(point => point.join(',')).join(' '));
-        else plane.style.clipPath = 'polygon(' + outline.map(([x,y]) => x + 'px ' + y + 'px').join(',') + ')';
+        polygon.setAttribute('points', outline.map(point => point.join(',')).join(' '));
     }
     function mount(host, box, radius) {
         if (!definitions) {
@@ -465,11 +485,10 @@
         delete p.host.dataset.waterContact;
         p.filter.remove();
         if (p.backdrop) {
-            p.host.removeAttribute('data-drag-backdrop');
             p.backdrop.plane.remove();
             p.backdrop.optics?.remove();
-            p.backdrop.feather?.edge.remove();
-            p.backdrop.feather?.mask.remove();
+            p.backdrop.edge?.remove();
+            p.backdrop.mask.remove();
         }
         contacts.delete(p.host);
         if (p.stage) connectDrops(p.stage, settings.distance);
@@ -535,17 +554,29 @@
         if (e.target.closest('.ag-periods')) return;
         const host = e.target.closest('.ag-drop-demo,' + navigation + ',' + buttons + ',' + cards);
         if (!host || host.matches(':disabled') || (host.matches(cards) && e.target.closest('button,a,input,select,textarea,label,fieldset,.ag-material-preview,[contenteditable]'))) return;
-        begin(host, e.clientX, e.clientY, e.pointerId);
-        if (press?.stage) host.setPointerCapture(e.pointerId);
+        if (host.matches('.ag-drop-demo')) {
+            begin(host, e.clientX, e.clientY, e.pointerId);
+            if (press?.stage) host.setPointerCapture(e.pointerId);
+        } else {
+            pending = {host, id:e.pointerId, x:e.clientX, y:e.clientY};
+        }
     });
     document.addEventListener('pointermove', e => {
+        if (pending?.id === e.pointerId) {
+            if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 6) return;
+            const {host, x, y, id} = pending;
+            pending = null;
+            if (!host.isConnected || !(e.buttons & 1)) return;
+            begin(host, x, y, id);
+        }
         const p = press;
         if (!p || p.id !== e.pointerId) return;
         p.nextX = e.clientX; p.nextY = e.clientY;
         if (!p.frame) p.frame = requestAnimationFrame(t => position(p, t));
     }, { passive: true });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) document.addEventListener(type, e => {
-        if (press?.id === e.pointerId) release();
+        if (pending?.id === e.pointerId) pending = null;
+        if (press?.id === e.pointerId) release(e.type === 'pointerup');
     });
     document.addEventListener('keydown', e => {
         if (e.repeat || !e.target.matches?.('.ag-drop-demo') || ![' ', 'Enter'].includes(e.key)) return;
@@ -553,7 +584,7 @@
         begin(e.target, box.left + box.width / 2, box.top + box.height / 2, 'key');
     });
     document.addEventListener('keyup', () => { if (press?.id === 'key') release(); });
-    function stop() { press = null; for (const p of contacts.values()) clear(p); }
+    function stop() { pending = press = null; for (const p of contacts.values()) clear(p); }
     window.addEventListener('blur', stop);
     motion.addEventListener('change', () => { if (motion.matches) stop(); });
 })();
