@@ -41,7 +41,7 @@
         linear-gradient(115deg, rgb(189 210 227 / 70%), rgb(236 232 216 / 60%) 63%, rgb(182 204 222 / 62%)),
         url('optical-glass.webp');
 }
-[data-backdrop='optical'] :is(body.ag-native, body.ag-auth, .ag-heading)::before {
+[data-backdrop='optical'] :is(body.ag-native, body.ag-auth)::before {
     background-image: var(--page-background);
     background-size: cover; background-position: center;
 }

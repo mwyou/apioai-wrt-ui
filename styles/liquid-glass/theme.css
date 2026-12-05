@@ -36,7 +36,7 @@
 :root[data-design][data-backdrop='optical'] {
     --page-background: var(--scene-tint), url('optical-glass.webp');
 }
-body.ag-native::before, body.ag-auth::before, .ag-heading::before {
+body.ag-native::before, body.ag-auth::before {
     background-image: var(--page-background);
     background-size: cover; background-position: center;
 }
@@ -55,6 +55,10 @@ body.ag-native, body.ag-auth {
 }
 .ag-view :is(.ag-status-body, .cbi-section, .modal) .cbi-section {
     background: transparent; border: 0; border-radius: 0; box-shadow: none;
+}
+.ag-main > .ag-heading {
+    background: var(--sheen), var(--glass); box-shadow: var(--surface-shadow);
+    -webkit-backdrop-filter: blur(3px) saturate(1.12); backdrop-filter: blur(3px) saturate(1.12);
 }
 .ag-hero-content h2, .ag-brand b, .ag-card-head h2 { font-weight: 600; }
 .ag-card-head .ag-tile, .ag-interface-head .ag-icon { color: var(--accent); }
@@ -108,12 +112,12 @@ body.ag-native .ag-sidebar, .ag-auth .ag-login { border-radius: 28px; }
 :root[data-design][data-theme][data-solid=true] {
     --glass: var(--paper); --clear: var(--paper); --tinted: var(--paper); --select: var(--paper); --sheen: none;
 }
-:root[data-solid=true] :is(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal) {
+:root[data-solid=true] :is(.ag-heading.ag-glass, .ag-hero.ag-glass, .ag-panel.ag-glass, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal) {
     -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root[data-design][data-theme] { --glass: var(--paper); --clear: var(--paper); --tinted: var(--paper); --select: var(--paper); --sheen: none; }
-    :root[data-design] :is(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal) {
+    :root[data-design] :is(.ag-heading.ag-glass, .ag-hero.ag-glass, .ag-panel.ag-glass, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal) {
         -webkit-backdrop-filter: none; backdrop-filter: none;
     }
 }

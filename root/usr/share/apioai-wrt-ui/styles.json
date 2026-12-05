@@ -1,16 +1,16 @@
 {
-  "version": "1.5.4",
+  "version": "1.5.5",
   "packs": {
     "liquid-glass": {
-      "sha256": "fbecec438566b9863f15dcbe2e1977f1a2f88f0eb73691cfcafc8ff1cdc1a692",
+      "sha256": "3eb1f4021c6e494b3526ebdbe651bc422fdce3aaff152335ee02d00f08559d3f",
       "bytes": 102400
     },
     "glassmorphism": {
-      "sha256": "f3392d622be81d5959a4c45bd7276e67d187b67137dc8d3785b1828e2b6bed9a",
+      "sha256": "3be74ae6c4c5e5b1c6c31be9acd792638f92cda606e804fe3162ec2b16abf50a",
       "bytes": 92160
     },
     "neumorphism": {
-      "sha256": "9a1a421a7bfdca17879973fc7646e6ef0b1979656d5315d559dd50972277c6fa",
+      "sha256": "e5c27e1e7e3302403f5f4ab751981713fc968079f58bad7235579f0dbbc07cb6",
       "bytes": 10240
     }
   }

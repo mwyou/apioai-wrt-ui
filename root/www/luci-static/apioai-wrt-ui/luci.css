@@ -80,6 +80,22 @@ body.ag-native a:hover { text-decoration: none; }
 #ag-tabs .ag-page-tab { border: 0; font-family: inherit; }
 #ag-tabs .ag-page-tab[data-errors]::after { content: attr(data-errors); color: var(--alert); margin-inline-start: 4px; }
 .ag-heading .ag-tools { grid-area: 1 / 3; justify-self: end; }
+/* In optional styles the header is a sibling of the scrolling content. */
+.ag-main > .ag-heading {
+    position: relative; top: auto; margin: 2px 3px 8px 1px; padding: 4px clamp(10px, 1vw, 16px);
+    border-radius: 15px;
+}
+.ag-main > .ag-heading + .ag-content-scroll { scroll-padding-block-start: 6px; }
+.ag-main > .ag-heading .ag-heading-context { align-content: center; row-gap: 2px; }
+.ag-main > .ag-heading #ag-tabs { grid-area: 1 / 1; }
+.ag-main > .ag-heading #ag-heading-caption {
+    position: static; grid-area: 2 / 1; transform: none; align-self: start;
+    width: auto; max-width: 100%; overflow-wrap: anywhere;
+}
+.ag-main > .ag-heading .ag-round { width: 32px; height: 32px; }
+@media (pointer: coarse) {
+    .ag-main > .ag-heading .ag-round { width: 44px; height: 44px; }
+}
 @media (max-width: 720px) {
     .ag-heading { grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; }
     .ag-heading .ag-tools { grid-area: 1 / 2; }

@@ -28,7 +28,10 @@ body.ag-auth .ag-login, body.ag-native .ag-sidebar, :root[data-design] .ag-hero,
     -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .ag-native .cbi-section :is(.cbi-section, .panel) { box-shadow: none; }
-.ag-heading::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ag-main > .ag-heading {
+    background: var(--page); border: 0; box-shadow: var(--button-raised);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+}
 .ag-hero-content h2, .ag-card-head h2, .ag-heading h1, .ag-brand b { font-weight: 600; letter-spacing: -.02em; }
 .ag-card-head { margin-bottom: 6px; }
 .ag-nav-index { gap: 8px; }
