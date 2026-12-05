@@ -1,7 +1,10 @@
 #!/bin/sh
-uci -q delete luci.themes.Apioai_Wrt_UI
-uci set luci.themes.Sweet_Dream='/luci-static/apioai-wrt-ui'
-uci set luci.themes.Liquid_Glass='/luci-static/apioai-liquid-glass'
-uci set luci.themes.Glassmorphism='/luci-static/apioai-glassmorphism'
-uci set luci.themes.Neumorphism='/luci-static/apioai-neumorphism'
+for old in Apioai_Wrt_UI Sweet_Dream Liquid_Glass Glassmorphism Neumorphism; do
+    uci -q delete "luci.themes.$old"
+done
+case "$(uci -q get luci.main.mediaurlbase)" in
+    /luci-static/apioai-liquid-glass|/luci-static/apioai-glassmorphism|/luci-static/apioai-neumorphism)
+        uci set luci.main.mediaurlbase='/luci-static/apioai-wrt-ui' ;;
+esac
+uci set luci.themes.apioai_wrt_ui='/luci-static/apioai-wrt-ui'
 uci commit luci

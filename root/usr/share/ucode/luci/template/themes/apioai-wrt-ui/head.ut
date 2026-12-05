@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="{{ shared }}/icons.css?v=1.4.4">
 <link rel="stylesheet" href="{{ shared }}/glass.css?v=1.4.19">
 <link rel="stylesheet" href="{{ shared }}/luci.css?v=1.4.10">
-{% if (theme in ['apioai-liquid-glass', 'apioai-glassmorphism', 'apioai-neumorphism']): %}
-<link rel="stylesheet" href="{{ media }}/theme.css?v=1.4.20">
+{% if (style.path): %}
+<link rel="stylesheet" href="{{ shared }}/{{ style.path }}/theme.css">
+{% if (style.id == 'liquid-glass'): %}
+<script defer src="{{ shared }}/{{ style.path }}/optics.js"></script>
 {% endif %}
-{% if (theme == 'apioai-liquid-glass'): %}
-<script defer src="{{ media }}/optics.js?v=1.4.20"></script>
 {% endif %}
-<script src="{{ shared }}/appearance.js?v=1.4.20" data-design="{{ entityencode(theme, true) }}"></script>
+<script src="{{ shared }}/appearance.js?v=1.5.0" data-design="{{ entityencode(style.design, true) }}"></script>

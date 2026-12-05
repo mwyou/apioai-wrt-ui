@@ -26,8 +26,9 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check theme sources
         run: |
-          find root/www -name '*.js' -exec node --check {} \;
+          find root/www styles -name '*.js' -exec node --check {} \;
           node tests/portable.cjs
+          python3 scripts/style-packs.py "$RUNNER_TEMP/style-packs"
           test -s root/www/luci-static/apioai-wrt-ui/APIOAI-square.png
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             test "$GITHUB_REF_NAME" = "v$(sed -n 's/^PKG_VERSION:=//p' Makefile)"
@@ -59,6 +60,7 @@ jobs:
           mapfile -t packages < <(find bin -type f -name "luci-theme-apioai-wrt-ui*.$FORMAT")
           test "${#packages[@]}" = 1
           cp "${packages[0]}" "$GITHUB_WORKSPACE/dist/"
+          if [ "$FORMAT" = apk ]; then cp "$RUNNER_TEMP/style-packs/"*.tar "$GITHUB_WORKSPACE/dist/"; fi
       - uses: actions/upload-artifact@v7
         with:
           name: theme-${{ matrix.format }}
@@ -81,8 +83,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum *.apk *.ipk > SHA256SUMS
+          sha256sum *.apk *.ipk *.tar > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "apioai-wrt-ui $GITHUB_REF_NAME" \
-            --notes "安装包提供 Liquid Glass、Glassmorphism 和 Neumorphism 三套外观。在「系统 → 系统 → 语言和界面」选择。总览的 WAN 分组可自动识别出口运营商。25.12 使用 APK，24.10 使用 IPK。SHA256SUMS 用于校验下载。" \
-            *.apk *.ipk SHA256SUMS
+            --notes "安装包只内置梦幻。进入「系统 → 主题设置」下载、启用和卸载 Liquid Glass、Glassmorphism 或 Neumorphism。总览的 WAN 分组可自动识别出口运营商。25.12 使用 APK，24.10 使用 IPK。SHA256SUMS 用于校验下载。" \
+            *.apk *.ipk *.tar SHA256SUMS

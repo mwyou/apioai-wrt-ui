@@ -1,8 +1,62 @@
 'use strict';
 'require view';
-'require form';
+'require rpc';
+const listStyles = rpc.declare({ object: 'apioai.styles', method: 'list' });
+const canManage = rpc.declare({ object: 'session', method: 'access', params: ['scope', 'object', 'function'], expect: { access: false } });
+const commands = {};
+for (const method of ['install', 'activate', 'remove'])
+    commands[method] = rpc.declare({ object: 'apioai.styles', method, params: ['id'], timeout: 23000 });
+
+function styleManager(initial, writable) {
+    const list = E('div', { class: 'ag-style-list' });
+    const message = E('p', { class: 'ag-style-message', role: 'status' });
+    async function act(method, id) {
+        for (const button of list.querySelectorAll('button')) button.disabled = true;
+        message.textContent = { install: '正在下载并校验…', activate: '正在切换…', remove: '正在卸载…' }[method];
+        try {
+            const state = await commands[method](id);
+            if (state.error || !Array.isArray(state.items)) throw new Error(state.error || '未能读取风格状态。');
+            if (method === 'activate' || (method === 'install' && state.current === id)) { location.reload(); return; }
+            draw(state);
+            message.textContent = method === 'install' ? '下载完成，可以启用。' : '已卸载。';
+        } catch (error) {
+            message.textContent = error.message;
+            for (const button of list.querySelectorAll('button')) button.disabled = !writable;
+        }
+    }
+    function draw(state) {
+        list.replaceChildren();
+        for (const item of state.items) {
+            const current = item.id === state.current;
+            const actions = [];
+            function action(method, label) {
+                const button = E('button', { type: 'button', class: 'btn', 'data-action': method }, [label]);
+                button.disabled = !writable;
+                button.addEventListener('click', () => act(method, item.id));
+                actions.push(button);
+            }
+            if (!item.installed || item.update) action('install', item.installed ? '更新' : '下载');
+            if (item.installed && !current) action('activate', '启用');
+            if (item.installed && item.id !== 'dream' && !current) action('remove', '卸载');
+            const status = [current ? '使用中' : item.installed ? '已安装' : '待下载'];
+            if (item.id === 'dream') status.push('内置');
+            else if (!item.installed) status.push(Math.ceil(item.bytes / 1024) + ' KiB');
+            list.append(E('article', { class: 'ag-style-item', 'data-style': item.id, 'aria-current': String(current) }, [
+                E('div', { class: 'ag-style-swatch', 'aria-hidden': 'true' }), E('h3', {}, [item.name]),
+                E('small', {}, [status.join(' · ')]), E('div', { class: 'ag-style-actions' }, actions)
+            ]));
+        }
+    }
+    if (Array.isArray(initial?.items)) draw(initial);
+    else message.textContent = '无法读取风格列表，请刷新后重试。';
+    return E('section', { class: 'ag-panel ag-glass' }, [
+        E('div', { class: 'ag-card-head' }, [E('h2', {}, ['apioai-wrt-ui'])]), list, message
+    ]);
+}
 return view.extend({
-    async render() {
+    handleSaveApply: null, handleSave: null, handleReset: null,
+    load() { return Promise.all([listStyles().catch(() => null), canManage('ubus', 'apioai.styles', 'install').catch(() => false)]); },
+    render([catalog, writable]) {
         const prefs = window.apioaiAppearance;
         if (!prefs) return E('p', {}, ['请在 LuCI 的系统设置中选用 apioai-wrt-ui。']);
         const select = E('select', { id: 'ag-look' }, [
@@ -49,14 +103,6 @@ return view.extend({
         check.addEventListener('change', change);
         window.addEventListener('apioai-appearance', update);
         update();
-        const map = new form.Map('luci');
-        const section = map.section(form.NamedSection, 'main', 'core');
-        const design = section.option(form.ListValue, 'mediaurlbase', '界面风格');
-        design.value('/luci-static/apioai-wrt-ui', '甜梦');
-        design.value('/luci-static/apioai-liquid-glass', 'Liquid Glass');
-        design.value('/luci-static/apioai-glassmorphism', 'Glassmorphism');
-        design.value('/luci-static/apioai-neumorphism', 'Neumorphism');
-        design.rmempty = false;
         const preferences = E('section', { class: 'ag-panel ag-glass' }, [
             E('div', { class: 'ag-card-head' }, [E('h2', {}, [prefs.name])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-look' }, ['外观模式']), select]),
@@ -68,6 +114,6 @@ return view.extend({
             ]),
             E('p', { class: 'ag-note' }, ['外观偏好保存在当前浏览器。'])
         ]);
-        return E('div', {}, [await map.render(), preferences]);
+        return E('div', { class: 'ag-manager' }, [styleManager(catalog, writable), preferences]);
     }
 });

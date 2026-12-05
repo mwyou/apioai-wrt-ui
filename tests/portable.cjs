@@ -280,7 +280,7 @@ function verifyAppearances() {
     const source = fs.readFileSync(path.join(staticDir, 'apioai-wrt-ui/appearance.js'), 'utf8');
     const saved = new Map([['apioai-wrt-ui.appearance', JSON.stringify({mode:'dark', color:'#125578', solid:true})]]);
     for (const [design, label, color, mode] of [
-        ['apioai-wrt-ui', '甜梦', '#125578', 'dark'],
+        ['apioai-wrt-ui', '梦幻', '#125578', 'dark'],
         ['apioai-liquid-glass', 'Liquid Glass', '#557B79', 'light'],
         ['apioai-glassmorphism', 'Glassmorphism', '#E4B863', 'dark'],
         ['apioai-neumorphism', 'Neumorphism', '#6D5DFC', 'light']
@@ -300,9 +300,10 @@ function verifyAppearances() {
         assert.equal(html.dataset.backdrop, textured ? 'gradient' : undefined);
         assert.equal(JSON.parse(saved.get(design + '.appearance')).backdrop, textured ? 'gradient' : undefined);
         assert.equal(saved.size, oldSize + (design === 'apioai-wrt-ui' ? 0 : 1));
-        const menu = JSON.parse(fs.readFileSync(path.join(root, 'usr/share/luci/menu.d/zz-apioai-wrt-ui.json')));
-        assert.ok(menu['admin/system/apioai'].depends.uci.some(entry => entry.luci.main.mediaurlbase === '/luci-static/' + design));
-        if (design !== 'apioai-wrt-ui') assert.ok(fs.existsSync(path.join(staticDir, design, 'theme.css')));
+        if (design !== 'apioai-wrt-ui') {
+            assert.equal(fs.existsSync(path.join(staticDir, design, 'theme.css')), false);
+            assert.ok(fs.existsSync(path.join(root, '..', 'styles', design.slice(7), 'theme.css')));
+        }
     }
 }
 

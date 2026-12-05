@@ -1,0 +1,2 @@
+config appearance 'main'
+	option active 'dream'

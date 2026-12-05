@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-apioai-wrt-ui
-PKG_VERSION:=1.4.21
+PKG_VERSION:=1.5.0
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only
 PKG_MAINTAINER:=mwyou
@@ -21,17 +21,17 @@ endef
 define Build/Compile
 endef
 
+define Package/$(PKG_NAME)/conffiles
+/etc/config/apioai_style
+endef
+
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)
 	$(CP) ./root/. $(1)/
-	$(foreach design,apioai-liquid-glass apioai-glassmorphism apioai-neumorphism, \
-		$(INSTALL_DIR) $(1)/usr/share/ucode/luci/template/themes/$(design); \
-		$(foreach tpl,header footer sysauth, \
-			$(LN) ../apioai-wrt-ui/$(tpl).ut $(1)/usr/share/ucode/luci/template/themes/$(design)/$(tpl).ut;))
 	$(INSTALL_DIR) $(1)/etc/rc.d
 	$(LN) ../init.d/apioai-traffic $(1)/etc/rc.d/S98apioai-traffic
 	$(LN) ../init.d/apioai-accelerators $(1)/etc/rc.d/S98apioai-accelerators
-	chmod 0755 $(1)/etc/init.d/apioai-* $(1)/usr/libexec/apioai-traffic $(1)/etc/uci-defaults/90-apioai-wrt-ui $(1)/usr/libexec/rpcd/apioai.*
+	chmod 0755 $(1)/etc/init.d/apioai-* $(1)/usr/libexec/apioai-traffic $(1)/usr/libexec/apioai-style-install $(1)/etc/uci-defaults/90-apioai-wrt-ui $(1)/usr/libexec/rpcd/apioai.*
 endef
 
 define Package/$(PKG_NAME)/postinst
@@ -61,6 +61,7 @@ case "$$(uci -q get luci.main.mediaurlbase)" in
 	done
 	;;
 esac
+uci -q delete luci.themes.apioai_wrt_ui
 uci -q delete luci.themes.Apioai_Wrt_UI
 uci -q delete luci.themes.Sweet_Dream
 uci -q delete luci.themes.Liquid_Glass

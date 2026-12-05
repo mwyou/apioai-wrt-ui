@@ -31,7 +31,7 @@
     --page-background: radial-gradient(ellipse at 7% 5%, #36565a, transparent 58%), linear-gradient(130deg, #1f393b, var(--page) 63%, #223d3b);
 }
 :root[data-design][data-backdrop='optical'] {
-    --page-background: var(--scene-tint), url('../apioai-wrt-ui/optical-glass.webp');
+    --page-background: var(--scene-tint), url('optical-glass.webp');
 }
 body.ag-native::before, body.ag-auth::before, .ag-heading::before {
     background-size: cover; background-position: center;

@@ -3,10 +3,21 @@
     "description": "Read router dashboard statistics",
     "read": {
       "ubus": {
-        "apioai.emmc": ["health", "detect"],
-        "apioai.accelerators": ["usage"],
-        "apioai.network": ["devices", "history", "carrier"],
-        "luci-rpc": ["getNetworkDevices"],
+        "apioai.emmc": [
+          "health",
+          "detect"
+        ],
+        "apioai.accelerators": [
+          "usage"
+        ],
+        "apioai.network": [
+          "devices",
+          "history",
+          "carrier"
+        ],
+        "luci-rpc": [
+          "getNetworkDevices"
+        ],
         "system": [
           "board",
           "info"
@@ -17,6 +28,18 @@
         ],
         "network.interface": [
           "dump"
+        ],
+        "apioai.styles": [
+          "list"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "apioai.styles": [
+          "install",
+          "activate",
+          "remove"
         ]
       }
     }

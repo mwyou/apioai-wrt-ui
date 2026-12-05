@@ -1,0 +1,50 @@
+#!/usr/bin/ucode
+import * as fs from 'fs';
+import { cursor } from 'uci';
+import { active, installed, names, base } from 'apioai.styles';
+
+if (ARGV[0] == 'list') {
+    print({ list: {}, install: { id: 'str' }, activate: { id: 'str' }, remove: { id: 'str' } });
+    exit(0);
+}
+if (ARGV[0] != 'call') exit(1);
+function fail(message) { print({ error: message }); exit(0); }
+const catalog = json(fs.readfile('/usr/share/apioai-wrt-ui/styles.json'));
+function state() {
+    let items = [];
+    for (let id, name in names) {
+        let pack = catalog.packs[id], revision = installed(id);
+        push(items, { id, name, installed: id == 'dream' || !!revision, bytes: pack?.bytes || 0,
+            update: !!revision && revision != pack.sha256 });
+    }
+    return { current: active().id, items };
+}
+const method = ARGV[1];
+if (method == 'list') { print(state()); exit(0); }
+let args;
+try { args = json(fs.stdin.read('all')); } catch (e) { fail('无法读取风格名称。'); }
+const id = args?.id;
+if (type(id) != 'string' || !exists(names, id)) fail('未知风格。');
+const lock = fs.open('/var/lock/apioai-style.lock', 'a');
+if (!lock || !lock.lock('xn')) fail('另一个风格操作正在进行，请稍后重试。');
+
+if (method == 'activate') {
+    if (id != 'dream' && !installed(id)) fail('请先下载这个风格。');
+    let uci = cursor();
+    if (!uci.set('apioai_style', 'main', 'active', id) || !uci.commit('apioai_style')) fail('保存当前风格失败。');
+}
+else if (method == 'install' && exists(catalog.packs, id)) {
+    let pack = catalog.packs[id];
+    if (installed(id) != pack.sha256) {
+        let rc = system(['/usr/libexec/apioai-style-install', id, catalog.version, pack.sha256, '' + pack.bytes]);
+        if (rc == 2) fail('下载失败，请检查路由器能否连接 GitHub，然后重试。');
+        if (rc == 3) fail('下载文件校验失败，请重新下载。');
+        if (rc != 0 || installed(id) != pack.sha256) fail('安装未完成，请检查可用存储后重试。');
+    }
+}
+else if (method == 'remove' && exists(catalog.packs, id)) {
+    if (active().id == id) fail('请先启用另一种风格，再卸载这一套。');
+    if (system(['/bin/rm', '-rf', base + id])) fail('卸载失败，请重试。');
+}
+else fail('不支持这个操作。');
+print(state());

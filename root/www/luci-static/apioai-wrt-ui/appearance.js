@@ -1,7 +1,7 @@
 'use strict';
 (() => {
     const designs = {
-        'apioai-wrt-ui': { name: '甜梦', color: '#F4B9BD', mode: 'auto' },
+        'apioai-wrt-ui': { name: '梦幻', color: '#F4B9BD', mode: 'auto' },
         'apioai-liquid-glass': { name: 'Liquid Glass', color: '#557B79', mode: 'auto', backdrop: true },
         'apioai-glassmorphism': { name: 'Glassmorphism', color: '#E4B863', mode: 'dark', backdrop: true },
         'apioai-neumorphism': { name: 'Neumorphism', color: '#6D5DFC', mode: 'light' }

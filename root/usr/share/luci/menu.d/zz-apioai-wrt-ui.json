@@ -11,10 +11,16 @@
     }
   },
   "admin/status/oecdetails": {
-    "action": { "type": "alias", "path": "admin/status/overview" }
+    "action": {
+      "type": "alias",
+      "path": "admin/status/overview"
+    }
   },
   "admin/status/apioai-details": {
-    "action": { "type": "alias", "path": "admin/status/overview" }
+    "action": {
+      "type": "alias",
+      "path": "admin/status/overview"
+    }
   },
   "admin/system/apioai": {
     "title": "主题设置",
@@ -25,10 +31,13 @@
     },
     "depends": {
       "uci": [
-        { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-wrt-ui" } } },
-        { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-liquid-glass" } } },
-        { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-glassmorphism" } } },
-        { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-neumorphism" } } }
+        {
+          "luci": {
+            "main": {
+              "mediaurlbase": "/luci-static/apioai-wrt-ui"
+            }
+          }
+        }
       ]
     }
   }

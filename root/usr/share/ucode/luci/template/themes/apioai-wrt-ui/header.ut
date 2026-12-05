@@ -1,5 +1,7 @@
 {%
     import { getuid, getspnam } from 'luci.core';
+    import { active } from 'apioai.styles';
+    const style = active();
     const hostname = ubus.call('system', 'board')?.hostname || 'LuCI';
     const page = dispatched ?? node;
     let menu_title = page?.title || node?.title;
@@ -12,7 +14,7 @@
 %}
 <!doctype html>
 <html class="ag-admin" lang="{{ dispatcher.lang }}"><head>
-{% include('themes/apioai-wrt-ui/head', { hostname, title }) %}
+{% include('themes/apioai-wrt-ui/head', { hostname, title, style }) %}
 {% if (page?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ page.css }}">{% endif %}
 {% if (css): %}<style>{{ css }}</style>{% endif %}
 {% if (index(['openclash', 'easytier', 'dockerman', 'filebrowser', 'cloudflared'], ctx.request_path[2]) >= 0): %}

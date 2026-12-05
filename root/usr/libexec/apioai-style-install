@@ -1,0 +1,27 @@
+#!/bin/sh
+# The caller holds the style lock. Publish only a fully verified directory.
+set -eu
+id=$1 version=$2 digest=$3 size=$4
+case "$id" in liquid-glass|glassmorphism|neumorphism) ;; *) exit 1 ;; esac
+parent="/www/luci-static/apioai-wrt-ui/styles/$id"
+mkdir -p "$parent"
+stage=$(mktemp -d "$parent/.stage.XXXXXX")
+payload=$(mktemp /tmp/apioai-style.XXXXXX) || { rmdir "$stage"; exit 1; }
+trap 'rm -f "$payload"; rm -rf "$stage"' EXIT
+trap 'exit 1' HUP INT TERM
+url="https://github.com/mwyou/apioai-wrt-ui/releases/download/v$version/apioai-$id.tar"
+curl -qfLsS --proto '=https' --proto-redir '=https' --connect-timeout 4 --max-time 18 \
+    --max-filesize "$size" -o "$payload" "$url" || exit 2
+[ "$(wc -c < "$payload")" -eq "$size" ] || exit 3
+printf '%s  %s\n' "$digest" "$payload" | sha256sum -c - >/dev/null || exit 3
+mkdir "$stage/files"
+tar -xf "$payload" -C "$stage/files"
+chmod 755 "$stage/files"
+if [ ! -d "$parent/$digest" ]; then
+    mv "$stage/files" "$parent/$digest"
+else
+    # Repair a previously interrupted removal of the same revision.
+    for file in "$stage/files/"*; do mv -f "$file" "$parent/$digest/"; done
+fi
+printf '%s\n' "$digest" > "$stage/current"
+mv -f "$stage/current" "$parent/current"
