@@ -22,6 +22,14 @@
     --accent: color-mix(in srgb, var(--violet) 39%, #fff);
     --key: var(--accent); --mint: #94cfc4; --lilac: #c6b7f1; --alert: #ffadb8;
 }
+:root[data-design][data-theme][data-custom-base] {
+    --page: var(--neumo-base);
+    --ink: var(--neumo-foreground);
+    --muted: color-mix(in srgb, var(--ink) 90%, var(--page));
+    --faint: var(--muted);
+    --light-edge: color-mix(in srgb, var(--page) 62%, white);
+    --shade-edge: color-mix(in srgb, var(--page) 73%, black);
+}
 body.ag-auth .ag-login, body.ag-native .ag-sidebar, :root[data-design] .ag-hero, .ag-panel.ag-glass,
 .ag-native :is(.cbi-section, .panel), .ag-native #modal_overlay > .modal {
     background: var(--page); border: 0; border-radius: 24px; box-shadow: var(--raised);

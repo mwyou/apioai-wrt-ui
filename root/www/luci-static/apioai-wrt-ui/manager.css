@@ -13,10 +13,13 @@
 [data-style=neumorphism] .ag-style-swatch::after { content: ''; position: absolute; inset: 8px 16px; border-radius: 20px; background: #dce1eb; box-shadow: 3px 3px 6px #adb4c2, -3px -3px 6px white; }
 .ag-style-message { margin: 9px 0 0; }
 .ag-style-message:empty { display: none; }
-.ag-wallpaper-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px 8px; align-items: center; min-width: 0; }
-.ag-wallpaper-controls select { width: auto; max-width: 100%; }
-.ag-wallpaper-controls input[hidden], .ag-wallpaper-status:empty { display: none; }
-.ag-wallpaper-status { flex-basis: 100%; text-align: end; color: var(--muted); }
+.ag-wallpaper-controls, .ag-font-controls, .ag-local-font { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px 8px; align-items: center; min-width: 0; }
+:is(.ag-wallpaper-controls, .ag-font-controls) select { width: auto; max-width: 100%; }
+.ag-font-controls { max-width: min(72%, 26rem); }
+.ag-local-font { flex-basis: 100%; }
+.ag-local-font input { min-width: 6em; width: 12em; max-width: 100%; flex: 1; }
+:is(.ag-wallpaper-controls, .ag-font-controls) [hidden], .ag-wallpaper-status:empty, .ag-font-status:empty { display: none; }
+.ag-wallpaper-status, .ag-font-status { flex-basis: 100%; text-align: end; color: var(--muted); }
 .ag-opacity-controls { display: flex; align-items: center; gap: 8px; width: min(62%, 16rem); }
 .ag-opacity-controls input { width: 100%; min-width: 0; accent-color: var(--key); }
 .ag-opacity-controls output { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }

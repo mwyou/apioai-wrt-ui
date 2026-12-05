@@ -53,6 +53,91 @@ function styleManager(initial, writable) {
         E('div', { class: 'ag-card-head' }, [E('h2', {}, ['apioai-wrt-ui'])]), list, message
     ]);
 }
+function colorSetting(id, label, read, save) {
+    const picker = E('input', { id, type: 'color' });
+    const hex = E('input', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off',
+        'aria-label': '十六进制' + (label === '主题配色' ? '主题色' : label), 'aria-describedby': id + '-error', placeholder: '#RRGGBB' });
+    const error = E('small', { id: id + '-error', hidden: '', role: 'status' });
+    const reset = E('button', { type: 'button', class: 'btn' }, ['恢复默认']);
+    function update() {
+        const { value, fallback } = read();
+        picker.value = value;
+        error.textContent = '请输入六位十六进制颜色，例如 ' + fallback + '。';
+        if (document.activeElement !== hex) {
+            hex.value = value;
+            hex.removeAttribute('aria-invalid');
+            error.hidden = true;
+        }
+    }
+    picker.addEventListener('input', () => save(picker.value));
+    reset.addEventListener('click', () => save(read().fallback));
+    hex.addEventListener('input', () => {
+        const value = hex.value.trim().replace(/^#/, '');
+        const valid = /^[0-9a-f]{6}$/i.test(value);
+        hex.setAttribute('aria-invalid', String(!valid));
+        error.hidden = valid;
+        if (valid) save('#' + value);
+    });
+    hex.addEventListener('blur', () => { if (error.hidden) hex.value = read().value; });
+    update();
+    window.addEventListener('apioai-appearance', update);
+    return E('div', { class: 'ag-setting-row' }, [E('label', { for: id }, [label]),
+        E('div', { class: 'ag-color-controls' }, [picker, hex, reset, error])]);
+}
+
+function fontSetting(prefs) {
+    const imported = E('option', { value: 'file' });
+    const select = E('select', { id: 'ag-font' }, [
+        ...[['default', '风格默认'], ['system', '系统无衬线'], ['serif', '衬线'], ['local', '本机字体']].map(
+            ([value, label]) => E('option', { value }, [label])), imported
+    ]);
+    const choose = E('button', { type: 'button', class: 'btn' }, ['导入字体']);
+    const file = E('input', { type: 'file', accept: '.woff2,.woff,.ttf,.otf', hidden: '', 'aria-label': '字体文件' });
+    const name = E('input', { type: 'text', maxlength: 180, 'aria-label': '本机字体名称', placeholder: '本机字体名称' });
+    const apply = E('button', { type: 'button', class: 'btn' }, ['应用字体']);
+    const local = E('div', { class: 'ag-local-font' }, [name, apply]);
+    const status = E('small', { role: 'status', class: 'ag-font-status' });
+    let editing = false;
+    function update() {
+        const state = prefs.get();
+        select.value = editing ? 'local' : state.font;
+        imported.hidden = imported.disabled = !state.fileFont;
+        imported.textContent = state.fileFont || '已导入字体';
+        local.hidden = select.value !== 'local';
+        if (!editing && document.activeElement !== name) name.value = state.localFont;
+    }
+    async function change(kind, value) {
+        select.disabled = choose.disabled = apply.disabled = true;
+        status.textContent = '';
+        try {
+            await prefs.setFont(kind, value);
+            editing = false;
+        } catch (error) {
+            status.textContent = error.name === 'QuotaExceededError' ? '浏览器存储空间不足，请选择较小的字体。' : error.message;
+        } finally {
+            select.disabled = choose.disabled = apply.disabled = false;
+            update();
+        }
+    }
+    select.addEventListener('change', () => {
+        editing = select.value === 'local';
+        if (editing) { status.textContent = ''; update(); name.focus(); }
+        else change(select.value);
+    });
+    name.addEventListener('input', () => { editing = true; });
+    apply.addEventListener('click', () => change('local', name.value));
+    name.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); apply.click(); } });
+    choose.addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+        if (file.files[0]) await change('file', file.files[0]);
+        file.value = '';
+    });
+    update();
+    window.addEventListener('apioai-appearance', update);
+    return E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-font' }, ['界面字体']),
+        E('div', { class: 'ag-font-controls' }, [select, choose, file, local, status])]);
+}
+
 return view.extend({
     handleSaveApply: null, handleSave: null, handleReset: null,
     load() { return Promise.all([listStyles().catch(() => null), canManage('ubus', 'apioai.styles', 'install').catch(() => false)]); },
@@ -90,12 +175,6 @@ return view.extend({
         const opacity = E('input', { id: 'ag-transparency', type: 'range', min: 0, max: 100, step: 1 });
         const percent = E('output', { for: 'ag-transparency' });
         const check = E('input', { id: 'ag-reduce', type: 'checkbox' });
-        const picker = E('input', { id: 'ag-color', type: 'color' });
-        const hex = E('input', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off',
-            'aria-label': '十六进制主题色', 'aria-describedby': 'ag-color-error', placeholder: '#RRGGBB' });
-        const error = E('small', { id: 'ag-color-error', hidden: '', role: 'status' }, ['请输入六位十六进制颜色，例如 ' + prefs.defaultColor + '。']);
-        const reset = E('button', { type: 'button', class: 'btn' }, ['恢复默认']);
-        function setColor(color) { prefs.set(select.value, check.checked, color); }
         function update() {
             const s = prefs.get();
             select.value = s.mode;
@@ -106,23 +185,7 @@ return view.extend({
             opacity.value = s.solid ? 0 : s.transparency;
             percent.value = opacity.value + '%';
             opacity.setAttribute('aria-valuetext', percent.value);
-            picker.value = s.color;
-            if (document.activeElement !== hex) {
-                hex.value = s.color;
-                hex.removeAttribute('aria-invalid');
-                error.hidden = true;
-            }
         }
-        picker.addEventListener('input', () => setColor(picker.value));
-        reset.addEventListener('click', () => { hex.value = prefs.defaultColor; setColor(prefs.defaultColor); });
-        hex.addEventListener('input', () => {
-            const value = hex.value.trim().replace(/^#/, '');
-            const valid = /^[0-9a-f]{6}$/i.test(value);
-            hex.setAttribute('aria-invalid', String(!valid));
-            error.hidden = valid;
-            if (valid) setColor('#' + value);
-        });
-        hex.addEventListener('blur', () => { if (error.hidden) hex.value = prefs.get().color; });
         const change = () => prefs.set(select.value, check.checked, undefined, background.value);
         opacity.addEventListener('input', () => prefs.set(select.value, check.checked, undefined, undefined, opacity.valueAsNumber));
         background.addEventListener('change', () => { fileStatus.textContent = ''; change(); });
@@ -133,15 +196,15 @@ return view.extend({
         const preferences = E('section', { class: 'ag-panel ag-glass' }, [
             E('div', { class: 'ag-card-head' }, [E('h2', {}, [prefs.name])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-look' }, ['外观模式']), select]),
+            fontSetting(prefs),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-backdrop' }, ['页面背景']),
                 E('div', { class: 'ag-wallpaper-controls' }, [background, choose, file, fileStatus])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-transparency' }, ['面板透明度']),
                 E('div', { class: 'ag-opacity-controls' }, [opacity, percent])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-reduce' }, ['使用实色面板']), check]),
-            E('div', { class: 'ag-setting-row' }, [
-                E('label', { for: 'ag-color' }, ['主题配色']),
-                E('div', { class: 'ag-color-controls' }, [picker, hex, reset, error])
-            ]),
+            ...(prefs.hasBase ? [colorSetting('ag-base', '基底色', () => ({ value: prefs.get().base, fallback: prefs.get().defaultBase }), prefs.setBase)] : []),
+            colorSetting('ag-color', prefs.hasBase ? '强调色' : '主题配色',
+                () => ({ value: prefs.get().color, fallback: prefs.defaultColor }), value => prefs.set(select.value, check.checked, value)),
             E('p', { class: 'ag-note' }, ['外观偏好保存在当前浏览器。'])
         ]);
         const panels = [styleManager(catalog, writable), preferences];

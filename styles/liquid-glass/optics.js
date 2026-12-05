@@ -98,6 +98,7 @@
 
     const resize = new ResizeObserver(entries => { for (const { target } of entries) updateFilter(target); });
     function observe(element) {
+        if (element.matches('.ag-periods') && !element.hasAttribute('data-liquid-periods')) bindPeriods(element);
         if (!refracts || active.has(element)) return;
         let group = 'buttons';
         if (element.matches('.ag-drop-demo')) group = null;
@@ -128,44 +129,70 @@
     window.addEventListener('apioai-appearance', repaint);
     window.addEventListener('apioai-material', repaint);
 
-    // Slide along the existing range control. Keyboard activation remains native.
-    // A cancelled or vertical gesture leaves the selected period in place.
-    let drag;
-    document.addEventListener('pointerdown', e => {
-        const button = e.target.closest('.ag-periods button');
-        if (button && e.isPrimary && e.button === 0)
-            drag = { id: e.pointerId, group: button.parentElement, x: e.clientX, y: e.clientY };
-    });
-    document.addEventListener('pointermove', e => {
-        if (!drag || e.pointerId !== drag.id) return;
-        if (!drag.moved && Math.abs(e.clientY - drag.y) > Math.abs(e.clientX - drag.x) + 5) { drag = null; return; }
-        if (Math.abs(e.clientX - drag.x) < 6 && !drag.moved) return;
-        drag.moved = true;
-        const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.ag-periods button');
-        const next = drag.group.contains(target) ? target : null;
-        if (next === drag.target) return;
-        drag.target?.removeAttribute('data-drag-target');
-        drag.target = next;
-        drag.target?.setAttribute('data-drag-target', '');
-    });
-    function end(e) {
-        if (!drag || e.pointerId !== drag.id) return;
-        const { moved, target, group } = drag;
-        drag = null;
-        target?.removeAttribute('data-drag-target');
-        if (e.type !== 'pointerup' || !moved) return;
-        // Eat the subsequent native pointer click on the start button, including after touch capture.
-        const clicks = new AbortController();
-        const block = event => {
-            if (!event.detail || !group.contains(event.target)) return;
-            event.stopImmediatePropagation();
-            clicks.abort();
-        };
-        document.addEventListener('click', block, { capture: true, signal: clicks.signal });
-        document.addEventListener('pointerdown', () => clicks.abort(), { once: true, signal: clicks.signal });
-        setTimeout(() => clicks.abort(), 300);
-        target?.click();
+    function bindPeriods(group) {
+        const buttons = [...group.querySelectorAll('button')];
+        if (!buttons.length) return;
+        let drag, ignorePointerClick = false;
+        const selected = () => group.querySelector('[aria-pressed=true]') || buttons[0];
+        function position(left, width) {
+            group.style.setProperty('--period-left', left + 'px');
+            group.style.setProperty('--period-width', width + 'px');
+        }
+        function align() {
+            if (drag?.moved) return;
+            const button = selected();
+            position(button.offsetLeft, button.offsetWidth);
+        }
+        function slide(clientX) {
+            const stops = drag.stops;
+            const x = Math.min(stops.at(-1).center, Math.max(stops[0].center,
+                clientX - group.getBoundingClientRect().left - group.clientLeft - drag.grip));
+            const right = stops.findIndex(stop => stop.center >= x);
+            const a = stops[Math.max(0, right - 1)], b = stops[right];
+            const t = b === a ? 0 : (x - a.center) / (b.center - a.center);
+            const width = a.width + (b.width - a.width) * t;
+            position(x - width / 2, width);
+            return t < .5 ? a.button : b.button;
+        }
+        function finish(e) {
+            if (!drag || (e.pointerId != null && e.pointerId !== drag.id)) return;
+            const { button, id, moved } = drag;
+            const target = moved && e.type === 'pointerup' && slide(e.clientX);
+            drag = null;
+            group.removeAttribute('data-period-drag');
+            ignorePointerClick = moved || e.type !== 'pointerup';
+            if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
+            window.removeEventListener('blur', finish);
+            if (target && target !== selected()) target.click();
+            align();
+        }
+        group.setAttribute('data-liquid-periods', '');
+        align();
+        const resize = new ResizeObserver(align);
+        for (const button of buttons) resize.observe(button);
+        group.addEventListener('click', e => {
+            if (ignorePointerClick && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); }
+        }, true);
+        group.addEventListener('click', align);
+        group.addEventListener('pointerdown', e => {
+            const button = e.target.closest('button');
+            if (!button || !e.isPrimary || e.button !== 0 || drag) return;
+            ignorePointerClick = false;
+            const stops = buttons.map(button => ({ button, width: button.offsetWidth,
+                center: button.offsetLeft + button.offsetWidth / 2 })).sort((a, b) => a.center - b.center);
+            const rect = button.getBoundingClientRect();
+            drag = { id: e.pointerId, button, stops, start: e.clientX, grip: e.clientX - rect.left - rect.width / 2, moved: false };
+            button.setPointerCapture(e.pointerId);
+            window.addEventListener('blur', finish);
+        });
+        group.addEventListener('pointermove', e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            if (!drag.moved && Math.abs(e.clientX - drag.start) < 3) return;
+            drag.moved = true;
+            group.setAttribute('data-period-drag', '');
+            slide(e.clientX);
+        });
+        for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) group.addEventListener(event, finish);
+        group.addEventListener('keydown', e => { if (drag && e.key === 'Escape') finish(e); });
     }
-    document.addEventListener('pointerup', end);
-    document.addEventListener('pointercancel', end);
 })();

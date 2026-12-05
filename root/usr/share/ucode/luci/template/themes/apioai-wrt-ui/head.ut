@@ -6,7 +6,7 @@
 {% const shared = resource + '/../apioai-wrt-ui'; %}
 <link rel="icon" href="{{ shared }}/APIOAI-square.png" type="image/png">
 <link rel="stylesheet" href="{{ shared }}/icons.css?v=9474da0d045d">
-<link rel="stylesheet" href="{{ shared }}/glass.css?v=1.6.1">
+<link rel="stylesheet" href="{{ shared }}/glass.css?v=1.6.5">
 <link rel="stylesheet" href="{{ shared }}/luci.css?v=1.6.4">
 {% if (style.path): %}
 <link rel="stylesheet" href="{{ shared }}/{{ style.path }}/theme.css">
@@ -15,4 +15,4 @@
 <script defer src="{{ shared }}/{{ style.path }}/optics.js"></script>
 {% endif %}
 {% endif %}
-<script src="{{ shared }}/appearance.js?v=1.6.3" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"></script>
+<script src="{{ shared }}/appearance.js?v=1.6.5" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"></script>

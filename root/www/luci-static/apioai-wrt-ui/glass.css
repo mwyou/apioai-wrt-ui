@@ -653,6 +653,9 @@ body.ag-auth {
     background-color: var(--page);
 }
 html.ag-admin { height: 100%; overflow: hidden; }
+:root[data-user-font], :root[data-user-font] :is(body.ag-native, body.ag-auth) {
+    font-family: var(--apioai-font); font-synthesis: weight style;
+}
 body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 #maincontent.ag-main {
     display: flex;

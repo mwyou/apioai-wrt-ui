@@ -213,6 +213,82 @@
         kernel = canvas.toDataURL();
         return kernel;
     }
+    function frostedBackdrop(host, box, id) {
+        const style = getComputedStyle(host);
+        const native = style.backdropFilter || style.webkitBackdropFilter || '';
+        const blur = Number(native.match(/blur\(([\d.]+)px\)/)?.[1]);
+        if (settings.finish !== 'frost' || !blur || host.matches('.ag-drop-demo')) return null;
+        // Blink paints a native backdrop inside the original border box even when
+        // an SVG filter bends the foreground. Sample extra backdrop on all sides.
+        const pad = Math.ceil(blur * 3 + 32);
+        const plane = document.createElement('span');
+        plane.className = 'ag-drag-backdrop';
+        plane.setAttribute('aria-hidden', 'true');
+        plane.style.width = (box.width + 2 * pad) + 'px';
+        plane.style.height = (box.height + 2 * pad) + 'px';
+        plane.style.zIndex = style.zIndex;
+        host.before(plane);
+        const origin = plane.getBoundingClientRect();
+        plane.style.left = (box.left - origin.left - pad) + 'px';
+        plane.style.top = (box.top - origin.top - pad) + 'px';
+        let optics;
+        const reference = host.style.getPropertyValue('--liquid-filter').match(/#([\w-]+)/)?.[1];
+        const original = reference && document.getElementById(reference);
+        let filter = native.replace(/url\([^)]*\)\s*/g, '');
+        if (original) {
+            optics = original.cloneNode(true);
+            optics.id = id + '-backdrop';
+            optics.setAttribute('width', box.width + 2 * pad);
+            optics.setAttribute('height', box.height + 2 * pad);
+            const normals = optics.querySelector('feImage');
+            normals.setAttribute('x', pad);
+            normals.setAttribute('y', pad);
+            // Mid-grey keeps the newly exposed area outside the old normal map neutral.
+            const neutral = svgNode('feFlood', { 'flood-color': '#808080', result: 'neutral' });
+            const combined = svgNode('feMerge', { result: 'padded-normals' });
+            combined.append(svgNode('feMergeNode', { in: 'neutral' }), svgNode('feMergeNode', { in: 'normals' }));
+            normals.after(neutral, combined);
+            optics.querySelector('feDisplacementMap').setAttribute('in2', 'padded-normals');
+            definitions.append(optics);
+            filter = 'url("#' + optics.id + '") ' + filter;
+        }
+        plane.style.backdropFilter = plane.style.webkitBackdropFilter = filter;
+        const w = box.width, h = box.height, r = Math.min(parseFloat(style.borderTopLeftRadius) || 0, w / 2, h / 2);
+        const points = [];
+        function line(x, y) {
+            const last = points.at(-1);
+            const steps = last ? Math.ceil(Math.hypot(x - last[0], y - last[1]) / 6) : 1;
+            for (let i = 1; i <= steps; i++) points.push(last ? [last[0] + (x-last[0])*i/steps, last[1] + (y-last[1])*i/steps] : [x,y]);
+        }
+        function corner(x, y, angle) {
+            const steps = Math.max(1, Math.ceil(Math.PI * r / 6));
+            for (let i = 0; i <= steps; i++) {
+                const a = angle + Math.PI * i / (2 * steps);
+                line(x + r * Math.cos(a), y + r * Math.sin(a));
+            }
+        }
+        corner(w-r, r, -Math.PI/2); corner(w-r, h-r, 0);
+        corner(r, h-r, Math.PI/2); corner(r, r, Math.PI);
+        line(points[0][0], points[0][1]);
+        host.setAttribute('data-drag-backdrop', '');
+        return {plane, optics, points, pad};
+    }
+    function bendBackdrop(p) {
+        const {plane, points, pad} = p.backdrop;
+        const outline = points.map(([x,y]) => {
+            let tx = x, ty = y;
+            if (Math.hypot(x - p.cx, y - p.cy) < p.radius + Math.hypot(p.dx, p.dy)) {
+                for (let i = 0; i < 10; i++) {
+                    const nx = (tx - p.cx) / p.radius, ny = (ty - p.cy) / p.radius;
+                    const w = Math.max(0, 1 - nx*nx - ny*ny) ** 2;
+                    tx = x + (p.dx - p.indent*nx) * w;
+                    ty = y + (p.dy - p.indent*ny) * w;
+                }
+            }
+            return (pad+tx).toFixed(2) + 'px ' + (pad+ty).toFixed(2) + 'px';
+        });
+        plane.style.clipPath = 'polygon(' + outline.join(',') + ')';
+    }
     function mount(host, box, radius) {
         if (!definitions) {
             const svg = svgNode('svg', { width: 0, height: 0, 'aria-hidden': true, focusable: false });
@@ -230,9 +306,10 @@
         const glint = svgNode('feColorMatrix', { in: 'contact', type: 'matrix', result: 'glint' });
         filter.append(image, field, warp, glint, svgNode('feComposite', { in: 'glint', in2: 'bent', operator: 'atop', ...bounds }));
         definitions.append(filter);
+        const backdrop = frostedBackdrop(host, box, id);
         host.dataset.waterContact = id;
         host.style.setProperty('--contact-filter', 'url("#' + id + '")');
-        return { filter, image, field, glint };
+        return { filter, image, field, glint, backdrop };
     }
     function draw(p) {
         const { radius, dx, dy, indent, cx, cy } = p;
@@ -242,6 +319,7 @@
         p.field.setAttribute('values', [a,0,bx,0,.5, 0,a,by,0,.5, 0,0,0,0,.5, 0,0,0,0,1].join(' '));
         const light = Math.abs(indent) / radius * .85;
         p.glint.setAttribute('values', [0,0,0,0,1, 0,0,0,0,1, 0,0,0,0,1, -light,-light,1.25*light,0,0].join(' '));
+        if (p.backdrop) bendBackdrop(p);
         if (p.stage) connectDrops(p.stage, settings.distance);
     }
     function clear(p) {
@@ -249,6 +327,11 @@
         p.host.style.removeProperty('--contact-filter');
         delete p.host.dataset.waterContact;
         p.filter.remove();
+        if (p.backdrop) {
+            p.host.removeAttribute('data-drag-backdrop');
+            p.backdrop.plane.remove();
+            p.backdrop.optics?.remove();
+        }
         contacts.delete(p.host);
         if (p.stage) connectDrops(p.stage, settings.distance);
     }
@@ -308,6 +391,7 @@
     }
     document.addEventListener('pointerdown', e => {
         if (!e.isPrimary || e.button !== 0 || !(e.target instanceof Element)) return;
+        if (e.target.closest('.ag-periods')) return;
         const host = e.target.closest('.ag-drop-demo,' + navigation + ',' + buttons + ',' + cards);
         if (!host || host.matches(':disabled') || (host.matches(cards) && e.target.closest('button,a,input,select,textarea,label,fieldset,.ag-material-preview,[contenteditable]'))) return;
         begin(host, e.clientX, e.clientY, e.pointerId);
