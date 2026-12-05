@@ -93,7 +93,10 @@ body.ag-native a:hover { text-decoration: none; }
     /* Give box shadows room inside the scrollport without narrowing its cards. */
     margin-inline: calc(0px - var(--shadow-gutter));
     padding-inline: calc(1px + var(--shadow-gutter)) calc(3px + var(--shadow-gutter));
-    padding-block: 10px max(10px, var(--shadow-gutter));
+    margin-block-start: 10px;
+    border-start-start-radius: calc(var(--shadow-gutter) + 14px);
+    border-start-end-radius: calc(var(--shadow-gutter) + 14px);
+    padding-block: 0 max(10px, var(--shadow-gutter));
     scroll-padding-block-start: 10px;
 }
 .ag-main > .ag-heading .ag-heading-context { align-content: center; row-gap: 2px; }

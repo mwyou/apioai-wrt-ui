@@ -35,8 +35,8 @@
                 const i = 4 * (y * canvas.width + x);
                 let offsetX = 0, offsetY = 0;
                 if (depth < bevel) {
-                    const sine = 1 - Math.max(0, depth) / bevel;
-                    const bend = Math.sin(Math.asin(sine) - Math.asin(sine / 1.46));
+                    const u = 1 - Math.max(0, depth) / bevel;
+                    const bend = u * u * (3 - 2 * u);
                     const nx = corner > 0 ? Math.max(0, dx) / corner : Number(dx >= dy);
                     const ny = corner > 0 ? Math.max(0, dy) / corner : Number(dy > dx);
                     offsetX = Math.sign(cx) * nx * bend;
@@ -65,7 +65,7 @@
         if (!state) return;
         const width = element.offsetWidth, height = element.offsetHeight;
         const prefs = window.apioaiLiquidMaterial?.get();
-        const strength = (prefs?.refraction ?? 62) / 62;
+        const strength = (prefs?.refraction ?? 62) / 100;
         if (!width || !height || !strength || (state.group && prefs && !prefs.components.includes(state.group)) ||
             document.documentElement.dataset.solid === 'true' || reduced.matches) {
             element.style.removeProperty('--liquid-filter');
@@ -85,7 +85,8 @@
         const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
             filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
         const map = normalMap(width, height, radius, bevel);
-        state.scale = (pane ? 2.5 : 1.9) * bevel;
+        // At full strength the inward offset changes by less than one pixel per pixel.
+        state.scale = (pane ? 1.12 : 1.02) * bevel;
         state.map = svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R', yChannelSelector: 'G', scale: state.scale * strength });
         filter.append(svgNode('feImage', { href: map, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: 'normals' }), state.map);
         if (state.filter) state.filter.replaceWith(filter);

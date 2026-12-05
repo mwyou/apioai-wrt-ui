@@ -149,8 +149,10 @@ apioai-liquid-settings:empty { display: none; }
     font-weight: 650; touch-action: none; user-select: none; cursor: grab;
 }
 .ag-drop-demo:active { cursor: grabbing; }
-.ag-drop-bridge { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ag-drop-bridge path { fill: rgb(211 246 249 / 69%); }
+.ag-drop-scene, .ag-drop-surface { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ag-drop-demo { width: min(60%, 175px); margin-inline-end: min(29%, 100px); }
+.ag-drop-satellite { padding: 0; }
+[data-liquid-contrast='true'] :is(.ag-drop-scene,.ag-drop-surface) { filter: contrast(1.28) saturate(1.25); }
 .ag-drop-satellite {
     position: absolute; width: clamp(26px, 2.5vw, 36px); aspect-ratio: 1; border-radius: 50%; touch-action: none; cursor: grab;
     border: 1px solid #efffffbd; background: radial-gradient(ellipse at 30% 21%, #fff 0%, #e7ffff8a 14%, #bce1e427 52%, #5591a15c 79%, #e8ffff80);
@@ -158,8 +160,8 @@ apioai-liquid-settings:empty { display: none; }
     -webkit-backdrop-filter: blur(var(--water-control-blur)) saturate(1.2); backdrop-filter: blur(var(--water-control-blur)) saturate(1.2);
 }
 .ag-drop-satellite:active { cursor: grabbing; }
-.ag-drop-demo[data-shape='circle'] { width: 90px; height: 90px; }
-.ag-drop-demo[data-shape='panel'] { width: min(70%, 195px); height: 88px; border-radius: var(--water-radius); }
+.ag-drop-demo[data-shape='circle'] { width: min(36%, 124px); height: auto; aspect-ratio: 1; }
+.ag-drop-demo[data-shape='panel'] { width: min(62%, 195px); height: 88px; border-radius: var(--water-radius); }
 [data-liquid-round='false'] .ag-drop-demo[data-shape='capsule'] { border-radius: 14px; }
 .ag-drop-demo {
     background: radial-gradient(ellipse at 32% 15%, #fff9, transparent 39%),
@@ -212,6 +214,10 @@ apioai-liquid-settings:empty { display: none; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :is(.ag-drop-demo, .ag-drop-satellite) { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
     .ag-drop-label { color: var(--ink); }
+}
+.ag-native .ag-drop-stage[data-fusion=ready] :is(.ag-drop-demo, .ag-drop-satellite) {
+    border-color: transparent; box-shadow: none; background: transparent;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 @media (prefers-reduced-motion: reduce) {
     [data-liquid-components~='sliders'] .ag-native input[type=range]:active::-webkit-slider-thumb { transform: none; }

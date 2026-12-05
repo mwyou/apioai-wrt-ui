@@ -1,16 +1,17 @@
 'use strict';
 (() => {
     const root = document.documentElement;
+    const fusionURL = new URL('fusion.js', document.currentScript.src);
     const storageKey = 'apioai-liquid-glass.material';
     const groups = { navigation: '导航', buttons: '按钮', cards: '卡片', sliders: '滑块' };
-    const defaults = { finish: 'clear', refraction: 62, elasticity: 70, distance: 38, rounded: true, contrast: false,
-        clearText: true, shape: 'capsule', components: Object.keys(groups) };
+    const defaults = { finish: 'clear', refraction: 62, elasticity: 70, distance: 68, rounded: true, contrast: false,
+        clearText: true, shape: 'circle', components: Object.keys(groups) };
     function normalize(raw) {
         const val = raw && typeof raw === 'object' ? raw : {};
         const percent = key => Number.isFinite(val[key]) ? Math.min(100, Math.max(0, Math.round(val[key]))) : defaults[key];
         return { finish: val.finish === 'frost' ? 'frost' : 'clear', refraction: percent('refraction'),
             elasticity: percent('elasticity'), distance: percent('distance'), rounded: val.rounded !== false, contrast: val.contrast === true,
-            clearText: val.clearText !== false, shape: ['circle', 'capsule', 'panel'].includes(val.shape) ? val.shape : 'capsule',
+            clearText: val.clearText !== false, shape: ['circle', 'capsule', 'panel'].includes(val.shape) ? val.shape : defaults.shape,
             components: Array.isArray(val.components) ? Object.keys(groups).filter(k => val.components.includes(k)) : Object.keys(groups) };
     }
     let stored;
@@ -35,42 +36,19 @@
     paint();
     const contacts = new Map();
 
-    // Join the two silhouettes only while they are close enough for a liquid neck.
     function connectDrops(stage, distance) {
         const main = stage.querySelector('.ag-drop-demo'), satellite = stage.querySelector('.ag-drop-satellite');
-        const path = stage.querySelector('.ag-drop-bridge path'), radius = satellite.offsetWidth / 2;
-        const restEdge = main.offsetLeft + main.offsetWidth, restY = main.offsetTop + main.offsetHeight / 2;
-        const start = restEdge - radius, end = Math.min(stage.clientWidth - radius - 5, restEdge + radius + 52);
-        const cx = start + (end - start) * distance / 100, sy = restY + radius * .28;
-        let edge = restEdge, cy = restY;
-        const p = contacts.get(main);
-        if (p) {
-            // Invert the sampling displacement at the attachment on the main drop.
-            for (let i = 0; i < 4; i++) {
-                const nx = (edge - main.offsetLeft - p.cx) / p.radius, ny = (cy - main.offsetTop - p.cy) / p.radius;
-                const w = Math.max(0, 1 - nx * nx - ny * ny) ** 2;
-                edge = restEdge + (p.dx - p.indent * nx) * w;
-                cy = restY + (p.dy - p.indent * ny) * w;
-            }
-        }
-        satellite.style.left = (cx - radius) + 'px';
-        satellite.style.top = (sy - radius) + 'px';
-        satellite.style.opacity = Math.min(1, distance / 18);
-        const gap = cx - radius - edge;
-        const reach = Math.max(1, Math.min(radius * 1.65, (end - radius - edge) * .82));
-        const tension = Math.max(0, Math.min(1, 1 - gap / reach));
-        if (tension === 0 || distance === 0) path.removeAttribute('d');
-        else {
-            const x1 = edge - 5, x2 = cx - radius * .72, middle = (x1 + x2) / 2;
-            const a = radius * .93 * tension, b = radius * .64 * tension, waist = radius * .36 * tension * tension;
-            const y = (cy + sy) / 2;
-            const left = (x1 + middle) / 2, right = (x2 + middle) / 2;
-            path.setAttribute('d', [
-                ['M', x1, cy-a], ['C', left, cy-a, left, y-waist, middle, y-waist],
-                ['C', right, y-waist, right, sy-b, x2, sy-b], ['L', x2, sy+b],
-                ['C', right, sy+b, right, y+waist, middle, y+waist], ['C', left, y+waist, left, cy+a, x1, cy+a], ['Z']
-            ].map(segment => segment.join(' ')).join(' '));
-        }
+        const halfW = main.offsetWidth / 2, halfH = main.offsetHeight / 2;
+        const x = main.offsetLeft + halfW, y = main.offsetTop + halfH;
+        const orbR = Math.min(halfH * .64, stage.clientWidth * .09);
+        const start = x + halfW - orbR - 5;
+        const end = Math.min(stage.clientWidth - orbR - 7, x + halfW + orbR * 3);
+        const orbX = start + (end - start) * distance / 100;
+        satellite.style.width = 2 * orbR + 'px';
+        satellite.style.left = (orbX - orbR) + 'px';
+        satellite.style.top = (y - orbR) + 'px';
+        const radius = Math.min(halfW, halfH, parseFloat(getComputedStyle(main).borderTopLeftRadius));
+        stage.dropSurface?.render({x, y, halfW, halfH, radius, orbX, orbR}, settings, contacts.get(main));
         return { start, end };
     }
 
@@ -79,6 +57,8 @@
         connectedCallback() {
             if (this.firstElementChild) {
                 this.dropObserver?.observe(this.querySelector('.ag-drop-stage'));
+                window.addEventListener('apioai-appearance', this.repaint);
+                this.repaint();
                 return;
             }
             this.innerHTML = `
@@ -88,11 +68,12 @@
                   <div class="ag-material-layout">
                     <div class="ag-material-preview">
                       <div class="ag-drop-stage">
-                        <svg class="ag-drop-bridge" aria-hidden="true"><path></path></svg>
+                        <canvas class="ag-drop-scene" aria-hidden="true"></canvas>
+                        <canvas class="ag-drop-surface" aria-hidden="true"></canvas>
                         <button class="ag-drop-demo" type="button" aria-label="试按水滴玻璃" aria-describedby="ag-drop-instructions">
                           <span class="ag-drop-label">试按</span>
                         </button>
-                        <span class="ag-drop-satellite" aria-hidden="true"></span>
+                        <button class="ag-drop-satellite" type="button" aria-label="移动小水滴" aria-describedby="ag-drop-instructions"></button>
                       </div>
                       <div class="ag-material-choice" data-choice="shape" role="group" aria-label="预览形状">
                         <button type="button" value="circle">圆形</button><button type="button" value="capsule">胶囊</button><button type="button" value="panel">面板</button>
@@ -127,6 +108,12 @@
             }
             const stage = this.querySelector('.ag-drop-stage');
             const redrawDrops = () => connectDrops(stage, settings.distance);
+            this.repaint = redrawDrops;
+            window.addEventListener('apioai-appearance', redrawDrops);
+            import(fusionURL.href).then(({ default: DropSurface }) => {
+                stage.dropSurface = new DropSurface(stage);
+                if (this.isConnected) redrawDrops();
+            }).catch(() => {});
             this.dropObserver = new ResizeObserver(redrawDrops);
             this.dropObserver.observe(stage);
             const draw = () => {
@@ -144,6 +131,13 @@
                 redrawDrops();
             };
             const droplet = stage.querySelector('.ag-drop-satellite');
+            droplet.addEventListener('keydown', e => {
+                const steps = { ArrowLeft: -2, ArrowRight: 2, Home: -100, End: 100 };
+                if (!Object.hasOwn(steps, e.key)) return;
+                e.preventDefault();
+                save({ distance: settings.distance + steps[e.key] });
+                draw();
+            });
             let dragging;
             droplet.addEventListener('pointerdown', e => {
                 if (!e.isPrimary || e.button !== 0) return;
@@ -181,7 +175,10 @@
             });
             draw();
         }
-        disconnectedCallback() { this.dropObserver?.disconnect(); }
+        disconnectedCallback() {
+            this.dropObserver?.disconnect();
+            window.removeEventListener('apioai-appearance', this.repaint);
+        }
     }
     customElements.define('apioai-liquid-settings', MaterialSettings);
 
@@ -281,8 +278,11 @@
         function settle(now) {
             const t = Math.max(0, (now - start) / duration);
             if (t >= 1 || !p.host.isConnected) { clear(p); return; }
-            const k = (1 - t) ** 2 * Math.exp(-2.2 * t) * Math.cos(7.8 * t);
-            for (const key of ['dx', 'dy', 'indent']) p[key] = initial[key] * k;
+            const envelope = (1 - t) ** 2 * Math.exp(-2.2 * t);
+            const recoil = envelope * Math.cos(7.8 * t);
+            p.dx = initial.dx * recoil;
+            p.dy = initial.dy * recoil;
+            p.indent = initial.indent * envelope;
             draw(p);
             p.frame = requestAnimationFrame(settle);
         }
