@@ -53,24 +53,27 @@ function styleManager(initial, writable) {
         E('div', { class: 'ag-card-head' }, [E('h2', {}, ['apioai-wrt-ui'])]), list, message
     ]);
 }
-function colorSetting(id, label, read, save) {
+function colorSetting(id, label, read, save, resetValue = () => save(read().fallback)) {
     const picker = E('input', { id, type: 'color' });
     const hex = E('input', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off',
         'aria-label': '十六进制' + (label === '主题配色' ? '主题色' : label), 'aria-describedby': id + '-error', placeholder: '#RRGGBB' });
     const error = E('small', { id: id + '-error', hidden: '', role: 'status' });
     const reset = E('button', { type: 'button', class: 'btn' }, ['恢复默认']);
+    let lastTheme;
     function update() {
         const { value, fallback } = read();
+        const theme = document.documentElement.dataset.theme;
         picker.value = value;
         error.textContent = '请输入六位十六进制颜色，例如 ' + fallback + '。';
-        if (document.activeElement !== hex) {
+        if (document.activeElement !== hex || theme !== lastTheme) {
             hex.value = value;
             hex.removeAttribute('aria-invalid');
             error.hidden = true;
         }
+        lastTheme = theme;
     }
     picker.addEventListener('input', () => save(picker.value));
-    reset.addEventListener('click', () => save(read().fallback));
+    reset.addEventListener('click', resetValue);
     hex.addEventListener('input', () => {
         const value = hex.value.trim().replace(/^#/, '');
         const valid = /^[0-9a-f]{6}$/i.test(value);
@@ -81,6 +84,7 @@ function colorSetting(id, label, read, save) {
     hex.addEventListener('blur', () => { if (error.hidden) hex.value = read().value; });
     update();
     window.addEventListener('apioai-appearance', update);
+    if (id === 'ag-font-color') window.addEventListener('apioai-material', update);
     return E('div', { class: 'ag-setting-row' }, [E('label', { for: id }, [label]),
         E('div', { class: 'ag-color-controls' }, [picker, hex, reset, error])]);
 }
@@ -88,7 +92,7 @@ function colorSetting(id, label, read, save) {
 function fontSetting(prefs) {
     const imported = E('option', { value: 'file' });
     const select = E('select', { id: 'ag-font' }, [
-        ...[['default', '风格默认'], ['system', '系统无衬线'], ['serif', '衬线'], ['local', '本机字体']].map(
+        ...[['default', '思源黑体（主题默认）'], ['pingfang', '苹方（本机优先）'], ['system', '系统无衬线'], ['serif', '衬线'], ['local', '本机字体']].map(
             ([value, label]) => E('option', { value }, [label])), imported
     ]);
     const choose = E('button', { type: 'button', class: 'btn' }, ['导入字体']);
@@ -175,9 +179,16 @@ return view.extend({
         const opacity = E('input', { id: 'ag-transparency', type: 'range', min: 0, max: 100, step: 1 });
         const percent = E('output', { for: 'ag-transparency' });
         const check = E('input', { id: 'ag-reduce', type: 'checkbox' });
+        const weight = E('select', { id: 'ag-font-weight' }, [
+            E('option', { value: 'theme' }, ['跟随主题']),
+            E('option', { value: 'normal' }, ['常规']),
+            E('option', { value: 'bold' }, ['加粗'])
+        ]);
+        weight.addEventListener('change', () => prefs.setWeight(weight.value));
         function update() {
             const s = prefs.get();
             select.value = s.mode;
+            weight.value = s.weight;
             check.checked = s.solid;
             custom.hidden = custom.disabled = !s.hasWallpaper;
             background.value = s.backdrop;
@@ -197,6 +208,8 @@ return view.extend({
             E('div', { class: 'ag-card-head' }, [E('h2', {}, [prefs.name])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-look' }, ['外观模式']), select]),
             fontSetting(prefs),
+            colorSetting('ag-font-color', '字体颜色', prefs.textPalette, prefs.setTextColor, () => prefs.setTextColor(null)),
+            E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-font-weight' }, ['字体粗细']), weight]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-backdrop' }, ['页面背景']),
                 E('div', { class: 'ag-wallpaper-controls' }, [background, choose, file, fileStatus])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-transparency' }, ['面板透明度']),

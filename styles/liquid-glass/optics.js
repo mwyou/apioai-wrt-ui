@@ -1,7 +1,7 @@
 'use strict';
 (() => {
     const svgNS = 'http://www.w3.org/2000/svg';
-    const surfaces = '.ag-drop-demo, .ag-hero, .ag-traffic, .ag-ports, .ag-main > .ag-heading, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
+    const surfaces = '.ag-drop-demo, .ag-hero, .ag-panel.ag-glass, .ag-main > .ag-heading, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
     const reduced = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     // An SVG filter on the backdrop is currently enabled only on Blink.
     const blink = navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium') ??
@@ -16,8 +16,7 @@
     }
 
     // Encode horizontal and vertical offsets in R and G. Mid-grey samples the original pixel.
-    // Only the rounded perimeter has a sloped normal; the flat centre samples straight through.
-    function normalMap(width, height, radius, bevel) {
+    function normalMap(width, height, radius, profile) {
         const factor = Math.min(1, 480 / Math.max(width, height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(width * factor));
@@ -33,14 +32,16 @@
                 const corner = Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
                 const depth = radius - corner - Math.min(Math.max(dx, dy), 0);
                 const i = 4 * (y * canvas.width + x);
-                let offsetX = 0, offsetY = 0;
-                if (depth < bevel) {
-                    const u = 1 - Math.max(0, depth) / bevel;
-                    const bend = u * u * (3 - 2 * u);
+                const face = profile.face(depth);
+                let offsetX = face * (.20 + .76 * cx / (width / 2));
+                let offsetY = face * (-.12 + .76 * cy / (height / 2));
+                if (depth < profile.rim) {
+                    const u = 1 - Math.max(0, depth) / profile.rim;
+                    const bend = profile.edgeMix * (.72 * u + .28 * u * u * (3 - 2 * u));
                     const nx = corner > 0 ? Math.max(0, dx) / corner : Number(dx >= dy);
                     const ny = corner > 0 ? Math.max(0, dy) / corner : Number(dy > dx);
-                    offsetX = Math.sign(cx) * nx * bend;
-                    offsetY = Math.sign(cy) * ny * bend;
+                    offsetX += Math.sign(cx) * nx * bend;
+                    offsetY += Math.sign(cy) * ny * bend;
                 }
                 pixels.data[i] = 128 - 127 * offsetX;
                 pixels.data[i + 1] = 128 - 127 * offsetY;
@@ -56,7 +57,47 @@
     svg.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden';
     const defs = svgNode('defs', {});
     svg.append(defs);
-    if (refracts) document.body.append(svg);
+    if (refracts) {
+        // Tone-map the backdrop itself. Bright sky in light mode and deep shadows in
+        // dark mode stay close to their original values. No wallpaper sampling on scroll.
+        for (const mode of ['light', 'dark', 'custom']) {
+            const id = 'ag-glass-reading-' + mode;
+            const filter = svgNode('filter', { id, x: 0, y: 0, width: '100%', height: '100%', 'color-interpolation-filters': 'linearRGB' });
+            // Alpha is the relative luminance underneath this pixel. Mix a neutral
+            // veil only where that luminance competes with the foreground.
+            const luminance = svgNode('feColorMatrix', { type: 'luminanceToAlpha' });
+            const transfer = svgNode('feComponentTransfer', { result: 'opacity' });
+            const curve = svgNode('feFuncA', { type: 'table' }), flood = svgNode('feFlood', {});
+            let previous;
+            function tune() {
+                const root = document.documentElement, custom = mode === 'custom';
+                const light = custom ? root.dataset.textBackdrop === 'light' : mode === 'light';
+                const limit = custom ? root.style.getPropertyValue('--apioai-reading-limit') : '';
+                if (custom && !limit) return;
+                const key = [light, limit].join(',');
+                if (key === previous) return;
+                previous = key;
+                const alpha = Array.from({length:65}, (_, i) => {
+                    const l = i / 64;
+                    const target = custom ? Number(limit) : light ? .34 + .30 * l : .065 + .066 * l;
+                    const opacity = light ? (target - l) / Math.max(.001, 1 - l) : 1 - target / Math.max(.001, l);
+                    return Math.max(0, opacity).toFixed(4);
+                });
+                curve.setAttribute('tableValues', alpha.join(' '));
+                flood.setAttribute('flood-color', light ? 'white' : 'black');
+            }
+            tune();
+            if (mode === 'custom') window.addEventListener('apioai-appearance', tune);
+            transfer.append(curve);
+            filter.append(luminance, transfer, flood,
+                svgNode('feComposite', { in2: 'opacity', operator: 'in', result: 'veil' }),
+                svgNode('feComposite', { in: 'veil', in2: 'SourceGraphic', operator: 'atop' }));
+            defs.append(filter);
+            document.documentElement.style.setProperty('--reading-' + mode, 'url("#' + id + '")');
+        }
+        document.body.append(svg);
+        document.documentElement.setAttribute('data-reading-filter', '');
+    }
     const active = new Map();
     let count = 0;
 
@@ -65,8 +106,8 @@
         if (!state) return;
         const width = element.offsetWidth, height = element.offsetHeight;
         const prefs = window.apioaiLiquidMaterial?.get();
-        const strength = (prefs?.refraction ?? 62) / 100;
-        if (!width || !height || !strength || (state.group && prefs && !prefs.components.includes(state.group)) ||
+        const strength = (prefs?.refraction ?? 85) / 100;
+        if (!width || !height || !prefs || !strength || (state.group && !prefs.components.includes(state.group)) ||
             document.documentElement.dataset.solid === 'true' || reduced.matches) {
             element.style.removeProperty('--liquid-filter');
             state.filter?.remove();
@@ -75,18 +116,18 @@
             return;
         }
         const radius = Math.min(width / 2, height / 2, parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0);
-        const size = [width, height, radius].join(',');
+        const size = [width, height, radius, prefs.refractionWidth].join(',');
         if (state.size === size) {
             state.map.setAttribute('scale', state.scale * strength);
             return;
         }
         const pane = state.group === 'cards' || element.matches('.ag-drop-demo');
-        const bevel = Math.max(2, Math.min(pane ? 23 : 18, radius || 8, width / 4, height / 4));
+        const bevel = Math.max(2, Math.min(pane ? 19 : 15, radius || 8, width / 4, height / 4));
         const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
             filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
-        const map = normalMap(width, height, radius, bevel);
-        // At full strength the inward offset changes by less than one pixel per pixel.
-        state.scale = (pane ? 1.12 : 1.02) * bevel;
+        const profile = window.apioaiLiquidMaterial.refractionProfile(Math.min(width, height) / 2, bevel);
+        const map = normalMap(width, height, radius, profile);
+        state.scale = 2 * profile.amplitude;
         state.map = svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R', yChannelSelector: 'G', scale: state.scale * strength });
         filter.append(svgNode('feImage', { href: map, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: 'normals' }), state.map);
         if (state.filter) state.filter.replaceWith(filter);

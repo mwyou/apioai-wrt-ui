@@ -1,3 +1,10 @@
+@font-face {
+    font-family: 'Source Han Sans CN';
+    src: url('fonts/source-han-sans-cn-2.005.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 250 900;
+    font-display: swap;
+}
 :root {
     color-scheme: light;
     --ink: #302935;
@@ -30,7 +37,8 @@
     --selected-tint: #fae8eb;
     --alert: #a23852;
     --gutter: clamp(14px, 1.45vw, 22px);
-    font-family: Inter, 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+    --ui-font: 'Source Han Sans CN', 'PingFang SC', 'Microsoft YaHei UI', system-ui, sans-serif;
+    font-family: var(--ui-font);
     font-synthesis: none;
     -webkit-font-smoothing: antialiased;
 }
@@ -643,18 +651,24 @@ input:focus-visible,
 body.ag-native,
 body.ag-auth {
     isolation: isolate;
-    font:
-        14px/1.5 Inter,
-        'Segoe UI',
-        'Microsoft YaHei UI',
-        'PingFang SC',
-        sans-serif;
+    font: 14px/1.5 var(--ui-font);
     color: var(--ink);
     background-color: var(--page);
 }
 html.ag-admin { height: 100%; overflow: hidden; }
 :root[data-user-font], :root[data-user-font] :is(body.ag-native, body.ag-auth) {
     font-family: var(--apioai-font); font-synthesis: weight style;
+}
+:root[data-text-backdrop] :is(body.ag-native, body.ag-auth) {
+    --ink: var(--apioai-ink); --muted: var(--apioai-ink); --faint: var(--apioai-ink);
+}
+:root[data-text-weight=normal] { --apioai-weight: 400; }
+:root[data-text-weight=bold] { --apioai-weight: 700; }
+:root[data-text-weight] :is(body.ag-native, body.ag-auth),
+:root[data-text-weight] :is(.ag-native, .ag-auth) :is(h1, h2, h3, h4, h5, h6, p, a, label, button, input, select,
+    option, textarea, legend, output, small, b, strong, em, dt, dd, th, td, span, .th, .td, .btn, .cbi-value-title):not(:where(
+    .ag-icon, [class^="icon-"], pre *, code *, kbd *, .xterm *, .CodeMirror *, .monaco-editor *)) {
+    font-weight: var(--apioai-weight) !important;
 }
 body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 #maincontent.ag-main {

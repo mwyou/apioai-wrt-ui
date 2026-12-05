@@ -1,7 +1,7 @@
 /* Keep the wallpaper continuous behind the flat face and turn the light at its rim. */
 :root[data-design][data-theme] {
     --water-pane-blur: 0px; --water-control-blur: 0px; --water-radius: 23px;
-    --water-refraction: .62; --water-elasticity: .7;
+    --water-refraction: .85; --water-elasticity: .7;
     --page: #e3eeeb; --ink: #14282b; --muted: #2d4648; --faint: #345153;
     --scene: #25414a; --mist: #e4efeb; --paper: #fcfcfa;
     --sage: var(--user-color, #557b79);
@@ -17,8 +17,8 @@
     --clear: rgb(238 249 247 / 6%); --tinted: rgb(239 247 245 / 86%);
     --glint: rgb(255 255 255 / 94%); --lip: rgb(49 83 85 / 35%);
     --sheen: linear-gradient(128deg, rgb(255 255 255 / 10%), transparent 16% 88%, rgb(210 248 251 / 6%));
-    --surface-shadow: inset 1px 1px 1px var(--glint), inset -1px -1px 1px var(--lip), 0 5px 16px -9px rgb(28 61 65 / 42%);
-    --floating-shadow: inset 0 1px 0 var(--glint), inset 0 -1px 0 var(--lip), 0 8px 24px rgb(19 37 41 / 12%);
+    --surface-shadow: inset 0 1px 1px #fff5, inset 0 -1px 1.5px #183d443d, 0 1px 3px #102c321c, 0 7px 20px -12px #102c3257;
+    --floating-shadow: inset 0 1px 1px #fff5, inset 0 -1px 1px var(--lip), 0 2px 5px -2px #102c3233, 0 8px 20px -10px #102c3242;
     --scene-tint: linear-gradient(116deg, rgb(229 245 243 / 32%), rgb(236 249 247 / 25%) 55%, rgb(221 239 242 / 32%));
     --page-background: radial-gradient(ellipse at 12% 6%, #9acbc3, transparent 49%), radial-gradient(ellipse at 95% 78%, #a1c9df, transparent 55%), linear-gradient(135deg, #c1d8e6 16%, #f3e5cd 56%, #bdddd1);
 }
@@ -45,9 +45,6 @@ body.ag-native::before, body.ag-auth::before {
     background-image: var(--page-background);
     background-size: cover; background-position: center;
 }
-body.ag-native, body.ag-auth {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
-}
 /* Forms can contain positioned menus. Leave their stacking and containing blocks intact. */
 :root[data-design] .ag-hero, .ag-panel.ag-glass, .ag-view :is(.cbi-section, .panel) {
     background: var(--sheen), var(--glass);
@@ -55,27 +52,37 @@ body.ag-native, body.ag-auth {
     border-radius: var(--water-radius); box-shadow: var(--surface-shadow);
 }
 .ag-hero.ag-glass, .ag-panel.ag-glass {
-    -webkit-backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(1.12);
-    backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(1.12);
+    --liquid-filter: saturate(1);
+    -webkit-backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(1.12) var(--reading-filter, brightness(1));
+    backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(1.12) var(--reading-filter, brightness(1));
 }
 .ag-view :is(.ag-status-body, .cbi-section, .modal) .cbi-section {
     background: transparent; border: 0; border-radius: 0; box-shadow: none;
 }
 .ag-main > .ag-heading {
     background: var(--sheen), var(--glass); box-shadow: var(--surface-shadow);
-    -webkit-backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(1.12);
-    backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(1.12);
+    -webkit-backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(1.12) var(--reading-filter, brightness(1));
+    backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(1.12) var(--reading-filter, brightness(1));
 }
 .ag-hero-content h2, .ag-brand b, .ag-card-head h2 { font-weight: 600; }
+[data-liquid-text=true] :is(.ag-nav-scroll li > a, .ag-nav-index a, .ag-setting-row > label,
+    .ag-rates small, .ag-periods button, .ag-hero-facts small, .ag-resource-list span, .ag-interface-facts dt, .ag-note) {
+    font-weight: 550;
+}
 .ag-card-head .ag-tile, .ag-interface-head .ag-icon { color: var(--accent); }
 body.ag-native .ag-sidebar, .ag-auth .ag-login, .ag-round, .ag-native #ag-tabs:not([hidden]):not(:empty),
 .ag-native .ag-segmented, .ag-native input[type=search], .ag-native #modal_overlay > .modal {
+    --liquid-filter: saturate(1);
     background-color: var(--clear); background-image: none; color: var(--ink);
     border: 1px solid var(--rim); box-shadow: var(--floating-shadow);
     -webkit-backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-control-blur)) saturate(1.12);
     backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-control-blur)) saturate(1.12);
 }
 body.ag-native .ag-sidebar, .ag-auth .ag-login { border-radius: 28px; }
+body.ag-native .ag-sidebar {
+    -webkit-backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-control-blur)) saturate(1.12) var(--reading-filter, brightness(1));
+    backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-control-blur)) saturate(1.12) var(--reading-filter, brightness(1));
+}
 .ag-auth .ag-login, .ag-native #modal_overlay > .modal { background-color: var(--tinted); }
 .ag-round, #ag-tabs, .ag-segmented, .ag-native input[type=search], .ag-primary { border-radius: 999px; }
 .ag-round { width: 44px; height: 44px; }
@@ -142,11 +149,59 @@ body.ag-native .ag-sidebar, .ag-auth .ag-login { border-radius: 28px; }
 [data-liquid-round='false'] :is(.ag-sidebar.ag-glass, .ag-heading.ag-glass, #ag-tabs, .ag-segmented) { border-radius: 11px; }
 [data-liquid-contrast='true'] :is(body.ag-native, body.ag-auth)::before,
 [data-liquid-contrast='true'] .ag-drop-stage::before { filter: contrast(1.28) saturate(1.25); }
-[data-liquid-text='true'] :is(.ag-heading-title, .ag-card-head h2, .ag-drop-label, .ag-brand b) {
-    text-shadow: 0 1px 2px color-mix(in srgb, var(--paper) 60%, transparent);
+/* The picture stays exposed between surfaces. Keep fine labels on a readable
+   luminance range, including on a user wallpaper at 100% transparency. */
+:root[data-liquid-text=true][data-theme=light] {
+    --ink: #0d2023; --muted: #233739; --faint: #263b3d;
+    --accent: color-mix(in srgb, var(--sage) 25%, #11282b);
+    --reading-filter: var(--reading-light, brightness(1)); --reading-veil: rgb(248 251 250 / 66%);
 }
-[data-backdrop='alpine'][data-liquid-text='true'] :is(.ag-sidebar nav, .ag-card-head, .ag-hero, .ag-rates, .ag-material-panel label) {
-    text-shadow: 0 1px 2px color-mix(in srgb, var(--paper) 80%, transparent);
+:root[data-liquid-text=true][data-theme=dark] {
+    --ink: #f4fbfa; --muted: #e2eeec; --faint: #dce9e7;
+    --accent: color-mix(in srgb, var(--sage) 20%, #effdf9);
+    --reading-filter: var(--reading-dark, brightness(1)); --reading-veil: rgb(14 27 30 / 70%);
+}
+:root[data-liquid-text=true][data-theme][data-text-backdrop] {
+    --reading-filter: var(--reading-custom, brightness(1)); --reading-veil: var(--apioai-reading-veil);
+}
+:root[data-liquid-text=true][data-text-backdrop] :is(input:not([type]), input[type=text], input[type=password],
+    input[type=search], input[type=email], input[type=number], input[type=url], select, textarea, .cbi-dropdown) {
+    --control: var(--apioai-field); --paper: var(--apioai-field); --select: var(--apioai-field);
+    --glass-solid: var(--apioai-field); background-color: var(--apioai-field);
+}
+:root[data-liquid-text=true][data-text-backdrop] :is(.ag-nav-group h2, .ag-nav-single h2) { color: var(--ink); }
+:root[data-liquid-text=true][data-text-backdrop][data-solid=true] :is(.ag-glass, #modal_overlay > .modal) {
+    --paper: var(--apioai-field); --glass: var(--apioai-field); --clear: var(--apioai-field);
+}
+@media not (prefers-reduced-transparency: reduce) {
+    @media not (prefers-contrast: more) {
+        :root[data-liquid-text=true][data-solid=false]:not([data-reading-filter]) :is(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-main > .ag-heading, .ag-sidebar.ag-glass),
+        :root[data-liquid-text=true][data-solid=false] .ag-view :is(.cbi-section, .panel):not(#cbi-network-interface, .ag-panel, .ag-panel *, .cbi-section *, .panel *),
+        :root[data-liquid-text=true][data-solid=false] #cbi-network-interface .cbi-section-table-row {
+            background-image: var(--sheen), linear-gradient(var(--reading-veil), var(--reading-veil));
+        }
+        :root[data-liquid-text=true][data-solid=false] :is(.ag-login.ag-glass, #modal_overlay > .modal) {
+            background-color: color-mix(in srgb, var(--paper) 88%, transparent);
+        }
+    }
+}
+/* One reflection follows the rounded perimeter. Its luminous and shaded arcs
+   remain visible against opposite backgrounds without covering the glass face. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+    @supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+        :where(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-sidebar.ag-glass, .ag-login.ag-glass) { position: relative; }
+        :root[data-solid=false] :is(.ag-hero.ag-glass, .ag-panel.ag-glass, body.ag-native .ag-sidebar, .ag-main > .ag-heading, .ag-login.ag-glass) {
+            border-color: transparent;
+        }
+        :root[data-solid=false] :is(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-sidebar.ag-glass, .ag-main > .ag-heading, .ag-login.ag-glass)::after {
+            content: ''; display: block; pointer-events: none; position: absolute; inset: 0;
+            padding: 1px; border-radius: inherit;
+            background: conic-gradient(from -42deg, #fffffff0, #ffffff4d 48deg, #263f4740 92deg,
+                #12343e73 145deg, #ffffffa6 181deg, #ffffff26 227deg, #15333b66 275deg, #ffffff4d 322deg, #fffffff0);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+        }
+    }
 }
 apioai-liquid-settings { display: block; min-width: 0; }
 apioai-liquid-settings:empty { display: none; }

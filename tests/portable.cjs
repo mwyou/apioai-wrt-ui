@@ -327,6 +327,8 @@ function verifyAppearances() {
         assert.equal(win.apioaiAppearance.get().transparency, 100);
         assert.equal(win.apioaiAppearance.get().backdrop, 'gradient', 'Only a saved image can be selected');
         assert.equal(saved.size, oldSize + (design === 'apioai-wrt-ui' ? 0 : 1));
+        win.apioaiAppearance.setFont('pingfang');
+        assert.equal(JSON.parse(saved.get(design + '.appearance')).font, 'pingfang');
         if (design !== 'apioai-wrt-ui') {
             assert.equal(fs.existsSync(path.join(staticDir, design, 'theme.css')), false);
             assert.ok(fs.existsSync(path.join(root, '..', 'styles', design.slice(7), 'theme.css')));

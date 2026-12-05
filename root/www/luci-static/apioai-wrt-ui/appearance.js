@@ -32,22 +32,42 @@
     let color = validColor(settings.color) ? settings.color.toUpperCase() : defaultColor;
     const baseDefaults = design === 'apioai-neumorphism' ? { light: '#E0E5EC', dark: '#303943' } : null;
     const bases = {};
+    const textColors = {};
     for (const theme of ['light', 'dark']) {
         if (baseDefaults && validColor(settings.bases?.[theme])) bases[theme] = settings.bases[theme].toUpperCase();
+        if (validColor(settings.textColors?.[theme])) textColors[theme] = settings.textColors[theme].toUpperCase();
     }
+    const weights = ['theme', 'normal', 'bold'];
+    let weight = weights.includes(settings.weight) ? settings.weight : 'theme';
     const scheme = () => (mode === 'auto' ? system.matches : mode === 'dark') ? 'dark' : 'light';
-    const fontStacks = { default: '', system: 'system-ui, sans-serif', serif: 'ui-serif, Georgia, "Songti SC", SimSun, serif' };
+    const fontStacks = { default: '', pingfang: '"PingFang SC", system-ui, "Microsoft YaHei UI", sans-serif',
+        system: 'system-ui, sans-serif', serif: 'ui-serif, Georgia, "Songti SC", SimSun, serif' };
     const cleanName = value => typeof value === 'string' && value.length <= 180 && !/[\x00-\x1f\x7f]/.test(value) ? value.trim() : '';
     let localFont = cleanName(settings.localFont), fileFont = cleanName(settings.fileFont);
     let font = settings.font === 'local' && localFont ? 'local' : settings.font === 'file' && fileFont ? 'file'
         : Object.hasOwn(fontStacks, settings.font) ? settings.font : 'default';
     let face, fontRevision = 0;
-    function foreground(hex) {
+    function luminance(hex) {
         const [r, g, b] = hex.slice(1).match(/../g).map(c => {
             const v = parseInt(c, 16) / 255;
             return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
         });
-        return r * .2126 + g * .7152 + b * .0722 >= .179 ? '#000' : '#fff';
+        return r * .2126 + g * .7152 + b * .0722;
+    }
+    // Read the active stylesheet's default, including accent mixes and custom Neumorphism bases.
+    // Text overrides live on body so the original palette is always available on html.
+    let swatch;
+    function textPalette() {
+        const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+        let fallback = ink.toUpperCase();
+        if (!validColor(ink)) {
+            swatch ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            swatch.fillStyle = ink;
+            swatch.fillRect(0, 0, 1, 1);
+            fallback = '#' + [...swatch.getImageData(0, 0, 1, 1).data].slice(0, 3)
+                .map(c => c.toString(16).padStart(2, '0')).join('').toUpperCase();
+        }
+        return { value: textColors[scheme()] || fallback, fallback };
     }
     function paint() {
         const root = document.documentElement;
@@ -63,7 +83,7 @@
         root.toggleAttribute('data-custom-base', !!base);
         if (base) {
             root.style.setProperty('--neumo-base', base);
-            root.style.setProperty('--neumo-foreground', foreground(base));
+            root.style.setProperty('--neumo-foreground', luminance(base) >= .179 ? '#000' : '#fff');
         } else {
             root.style.removeProperty('--neumo-base');
             root.style.removeProperty('--neumo-foreground');
@@ -73,6 +93,27 @@
         root.toggleAttribute('data-user-font', !!family);
         if (family) root.style.setProperty('--apioai-font', family);
         else root.style.removeProperty('--apioai-font');
+        if (weight === 'theme') delete root.dataset.textWeight;
+        else root.dataset.textWeight = weight;
+        const ink = textColors[scheme()];
+        if (ink) {
+            const level = luminance(ink), lightBackdrop = level < .179;
+            root.dataset.textBackdrop = lightBackdrop ? 'light' : 'dark';
+            root.style.setProperty('--apioai-ink', ink);
+            // Leave headroom for the tint and reflection composited above the reading filter.
+            const limit = lightBackdrop ? Math.min(1, 5.5 * (level + .05) - .05) : Math.max(0, (level + .05) / 5.5 - .05);
+            const srgb = limit <= .0031308 ? 12.92 * limit : 1.055 * limit ** (1 / 2.4) - .055;
+            root.style.setProperty('--apioai-reading-limit', limit);
+            root.style.setProperty('--apioai-reading-veil', lightBackdrop ? 'rgb(255 255 255 / ' + srgb + ')' : 'rgb(0 0 0 / ' + (1 - srgb) + ')');
+            const field = lightBackdrop ? Math.max(241, Math.ceil(255 * srgb)) : Math.min(39, Math.floor(255 * srgb));
+            root.style.setProperty('--apioai-field', 'rgb(' + [field, field, field].join(' ') + ')');
+        } else {
+            delete root.dataset.textBackdrop;
+            root.style.removeProperty('--apioai-ink');
+            root.style.removeProperty('--apioai-reading-limit');
+            root.style.removeProperty('--apioai-reading-veil');
+            root.style.removeProperty('--apioai-field');
+        }
         root.dataset.solid = String(solid);
         root.toggleAttribute('data-custom-color', color !== defaultColor);
         if (color === defaultColor) root.style.removeProperty('--user-color');
@@ -82,7 +123,7 @@
     function persist() {
         try {
             localStorage.setItem(key, JSON.stringify({ mode, solid, color, transparency, hasWallpaper, font, localFont, fileFont,
-                bases: baseDefaults ? bases : undefined,
+                bases: baseDefaults ? bases : undefined, textColors, weight,
                 backdrop: hasBackdrop || backdrop === 'custom' ? backdrop : undefined }));
         } catch (_) {}
         paint();
@@ -167,7 +208,18 @@
     }
     window.apioaiAppearance = {
         name: designs[design].name,
-        defaultColor, hasBackdrop, hasLandscape, setWallpaper, setFont, hasBase: !!baseDefaults,
+        defaultColor, hasBackdrop, hasLandscape, setWallpaper, setFont, textPalette, hasBase: !!baseDefaults,
+        setTextColor(value) {
+            if (value === null) delete textColors[scheme()];
+            else if (validColor(value)) textColors[scheme()] = value.toUpperCase();
+            else return;
+            persist();
+        },
+        setWeight(value) {
+            if (!weights.includes(value)) return;
+            weight = value;
+            persist();
+        },
         setBase(value) {
             if (!baseDefaults || !validColor(value)) return;
             const theme = scheme();
@@ -181,7 +233,7 @@
                 'apioai-glassmorphism': dark ? 92 : 53, 'apioai-neumorphism': 0 };
             const defaultBase = baseDefaults?.[scheme()];
             return { mode, solid, color, backdrop, hasWallpaper, transparency: transparency ?? natural[design],
-                defaultBase, base: bases[scheme()] || defaultBase, font, localFont, fileFont };
+                defaultBase, base: bases[scheme()] || defaultBase, font, localFont, fileFont, weight };
         },
         set(next, reduced, chosen, background, percent) {
             if (options.includes(next)) mode = next;

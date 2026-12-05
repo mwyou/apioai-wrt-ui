@@ -4,12 +4,12 @@
     const fusionURL = new URL('fusion.js', document.currentScript.src);
     const storageKey = 'apioai-liquid-glass.material';
     const groups = { navigation: '导航', buttons: '按钮', cards: '卡片', sliders: '滑块' };
-    const defaults = { finish: 'clear', refraction: 62, elasticity: 70, distance: 68, rounded: true, contrast: false,
+    const defaults = { finish: 'clear', refraction: 85, refractionWidth: 20, elasticity: 70, distance: 68, rounded: true, contrast: false,
         clearText: true, shape: 'circle', components: Object.keys(groups) };
     function normalize(raw) {
         const val = raw && typeof raw === 'object' ? raw : {};
         const percent = key => Number.isFinite(val[key]) ? Math.min(100, Math.max(0, Math.round(val[key]))) : defaults[key];
-        return { finish: val.finish === 'frost' ? 'frost' : 'clear', refraction: percent('refraction'),
+        return { finish: val.finish === 'frost' ? 'frost' : 'clear', refraction: percent('refraction'), refractionWidth: percent('refractionWidth'),
             elasticity: percent('elasticity'), distance: percent('distance'), rounded: val.rounded !== false, contrast: val.contrast === true,
             clearText: val.clearText !== false, shape: ['circle', 'capsule', 'panel'].includes(val.shape) ? val.shape : defaults.shape,
             components: Array.isArray(val.components) ? Object.keys(groups).filter(k => val.components.includes(k)) : Object.keys(groups) };
@@ -32,7 +32,21 @@
         try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch (_) {}
         paint();
     }
-    window.apioaiLiquidMaterial = { get: () => ({ ...settings, components: [...settings.components] }) };
+    // Both the SVG backdrop and the canvas preview sample the same flat, continuous lens.
+    function refractionProfile(half, nominalRim) {
+        const width = settings.refractionWidth / 100;
+        const rim = Math.min(half, 2 + (nominalRim - 2) * Math.min(1, width / .2));
+        const reach = Math.max(rim, 1.7 * half * width ** 1.4);
+        const mix = width * width;
+        return {
+            rim, edgeMix: 1 - mix, amplitude: Math.min(32, Math.max(.82 * rim, half * .24 * width)),
+            face(depth) {
+                const t = Math.min(1, Math.max(0, (reach - depth) / (.4 * reach)));
+                return mix * t * t * (3 - 2 * t);
+            }
+        };
+    }
+    window.apioaiLiquidMaterial = { get: () => ({ ...settings, components: [...settings.components] }), refractionProfile };
     paint();
     const contacts = new Map();
 
@@ -85,6 +99,8 @@
                         <button type="button" value="clear">清透</button><button type="button" value="frost">磨砂</button></div></div>
                       <div class="ag-setting-row"><label for="ag-water-refraction">折射强度</label><div class="ag-material-range">
                         <input id="ag-water-refraction" data-range="refraction" type="range" min="0" max="100"><output for="ag-water-refraction"></output></div></div>
+                      <div class="ag-setting-row"><label for="ag-water-width">折射宽度</label><div class="ag-material-range">
+                        <input id="ag-water-width" data-range="refractionWidth" type="range" min="0" max="100"><output for="ag-water-width"></output></div></div>
                       <div class="ag-setting-row"><label for="ag-water-elasticity">弹性反馈</label><div class="ag-material-range">
                         <input id="ag-water-elasticity" data-range="elasticity" type="range" min="0" max="100"><output for="ag-water-elasticity"></output></div></div>
                       <div class="ag-setting-row"><label for="ag-water-distance">水滴间距</label><div class="ag-material-range">
@@ -213,11 +229,11 @@
         kernel = canvas.toDataURL();
         return kernel;
     }
-    function frostedBackdrop(host, box, id) {
+    function draggedBackdrop(host, box, id) {
         const style = getComputedStyle(host);
         const native = style.backdropFilter || style.webkitBackdropFilter || '';
-        const blur = Number(native.match(/blur\(([\d.]+)px\)/)?.[1]);
-        if (settings.finish !== 'frost' || !blur || host.matches('.ag-drop-demo')) return null;
+        const blur = Number(native.match(/blur\(([\d.]+)px\)/)?.[1] || 0);
+        if (host.matches('.ag-drop-demo') || (!blur && !native.includes('#ag-glass-reading-'))) return null;
         // Blink paints a native backdrop inside the original border box even when
         // an SVG filter bends the foreground. Sample extra backdrop on all sides.
         const pad = Math.ceil(blur * 3 + 32);
@@ -234,7 +250,8 @@
         let optics;
         const reference = host.style.getPropertyValue('--liquid-filter').match(/#([\w-]+)/)?.[1];
         const original = reference && document.getElementById(reference);
-        let filter = native.replace(/url\([^)]*\)\s*/g, '');
+        // Keep the reading filter on the pulled-out part as well.
+        let filter = native;
         if (original) {
             optics = original.cloneNode(true);
             optics.id = id + '-backdrop';
@@ -250,7 +267,8 @@
             normals.after(neutral, combined);
             optics.querySelector('feDisplacementMap').setAttribute('in2', 'padded-normals');
             definitions.append(optics);
-            filter = 'url("#' + optics.id + '") ' + filter;
+            filter = native.replace(/url\([^)]*\)/g, url => url.match(/#([\w-]+)/)?.[1] === reference
+                ? 'url("#' + optics.id + '")' : url);
         }
         plane.style.backdropFilter = plane.style.webkitBackdropFilter = filter;
         const w = box.width, h = box.height, r = Math.min(parseFloat(style.borderTopLeftRadius) || 0, w / 2, h / 2);
@@ -306,7 +324,7 @@
         const glint = svgNode('feColorMatrix', { in: 'contact', type: 'matrix', result: 'glint' });
         filter.append(image, field, warp, glint, svgNode('feComposite', { in: 'glint', in2: 'bent', operator: 'atop', ...bounds }));
         definitions.append(filter);
-        const backdrop = frostedBackdrop(host, box, id);
+        const backdrop = draggedBackdrop(host, box, id);
         host.dataset.waterContact = id;
         host.style.setProperty('--contact-filter', 'url("#' + id + '")');
         return { filter, image, field, glint, backdrop };
