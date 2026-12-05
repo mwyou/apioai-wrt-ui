@@ -20,6 +20,16 @@
 .ag-local-font input { min-width: 6em; width: 12em; max-width: 100%; flex: 1; }
 :is(.ag-wallpaper-controls, .ag-font-controls) [hidden], .ag-wallpaper-status:empty, .ag-font-status:empty { display: none; }
 .ag-wallpaper-status, .ag-font-status { flex-basis: 100%; text-align: end; color: var(--muted); }
+.ag-wallpaper-library { min-width: 0; padding-bottom: 12px; }
+.ag-wallpaper-library h3 { margin: 9px 0 3px; font-size: 15px; }
+.ag-wallpaper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); gap: 9px; margin-top: 9px; }
+.ag-wallpaper-item { min-width: 0; }
+.ag-wallpaper-item > .btn { margin-top: 4px; padding: 1px 7px; min-height: 25px; font-size: 12px; }
+.ag-wallpaper-tile { display: grid; width: 100%; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--well); color: var(--ink); text-align: start; }
+.ag-wallpaper-tile[aria-pressed=true] { border-color: var(--key); box-shadow: inset 0 0 0 1px var(--key); }
+.ag-wallpaper-tile img { width: 100%; height: 64px; object-fit: cover; border-radius: 8px; }
+.ag-wallpaper-tile span { padding-inline: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ag-opacity-controls { display: flex; align-items: center; gap: 8px; width: min(62%, 16rem); }
 .ag-opacity-controls input { width: 100%; min-width: 0; accent-color: var(--key); }
 .ag-opacity-controls output { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }

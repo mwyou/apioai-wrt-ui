@@ -1,5 +1,5 @@
 {% include('header') %}
-<link rel="stylesheet" href="{{ resource }}/../apioai-wrt-ui/manager.css?v=1.6.5">
+<link rel="stylesheet" href="{{ resource }}/../apioai-wrt-ui/manager.css?v=1.6.7">
 <div id="view"><div class="spinning">{{ _('Loading view…') }}</div></div>
-<script>L.require('ui').then(ui => apioaiLoad('1.6.6', () => ui.instantiateView('apioai/appearance')));</script>
+<script>L.require('ui').then(ui => apioaiLoad('1.6.7', () => ui.instantiateView('apioai/appearance')));</script>
 {% include('footer') %}

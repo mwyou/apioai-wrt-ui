@@ -3,7 +3,11 @@
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
 <title>{{ entityencode(title || 'LuCI', true) }} · {{ entityencode(hostname, true) }}</title>
-{% const shared = resource + '/../apioai-wrt-ui'; %}
+{%
+    import { selection } from 'apioai.wallpapers';
+    const shared = resource + '/../apioai-wrt-ui';
+    const wallpaper = selection(style.id);
+%}
 <link rel="icon" href="{{ shared }}/APIOAI-square.png" type="image/png">
 <link rel="stylesheet" href="{{ shared }}/icons.css?v=9474da0d045d">
 <link rel="stylesheet" href="{{ shared }}/glass.css?v=1.6.6">
@@ -15,4 +19,5 @@
 <script defer src="{{ shared }}/{{ style.path }}/optics.js"></script>
 {% endif %}
 {% endif %}
-<script src="{{ shared }}/appearance.js?v=1.6.6" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"></script>
+<script src="{{ shared }}/appearance.js?v=1.6.7" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"
+    data-choice="{{ entityencode(wallpaper.choice || '', true) }}"{% if (wallpaper.image): %} data-wallpaper="{{ dispatcher.build_url('apioai-wallpaper') }}?id={{ entityencode(wallpaper.choice, true) }}"{% endif %}></script>

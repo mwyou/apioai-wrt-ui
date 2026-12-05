@@ -19,13 +19,13 @@
     const options = ['auto', 'light', 'dark'];
     let mode = options.includes(settings.mode) ? settings.mode : designs[design].mode;
     const hasBackdrop = designs[design].backdrop === true;
+    const wallpaperStyle = design === 'apioai-wrt-ui' ? 'dream' : design.slice(7);
+    const hasGallery = wallpaperStyle !== 'neumorphism';
+    let sharedChoice = hasGallery ? document.currentScript?.dataset.choice || '' : '';
     const hasLandscape = design === 'apioai-liquid-glass' && document.currentScript?.dataset.landscape === '1';
     const defaultBackdrop = hasLandscape ? 'alpine' : hasBackdrop ? 'optical' : 'gradient';
-    let backdrop = settings.backdrop === 'custom' && settings.hasWallpaper ? 'custom'
-        : settings.backdrop === 'gradient' ? 'gradient'
-        : settings.backdrop === 'optical' && hasBackdrop ? 'optical' : defaultBackdrop;
-    let hasWallpaper = settings.hasWallpaper === true;
-    let wallpaperURL;
+    let wallpaperURL = hasGallery ? document.currentScript?.dataset.wallpaper : '';
+    let backdrop = wallpaperURL ? 'custom' : sharedChoice || defaultBackdrop;
     let transparency = Number.isInteger(settings.transparency) && settings.transparency >= 0 && settings.transparency <= 100
         ? settings.transparency : null;
     let solid = settings.solid === true;
@@ -122,9 +122,9 @@
     }
     function persist() {
         try {
-            localStorage.setItem(key, JSON.stringify({ mode, solid, color, transparency, hasWallpaper, font, localFont, fileFont,
+            localStorage.setItem(key, JSON.stringify({ mode, solid, color, transparency, font, localFont, fileFont,
                 bases: baseDefaults ? bases : undefined, textColors, weight,
-                backdrop: hasBackdrop || backdrop === 'custom' ? backdrop : undefined }));
+                hasWallpaper: settings.hasWallpaper, backdrop: settings.backdrop }));
         } catch (_) {}
         paint();
     }
@@ -144,21 +144,9 @@
             };
         });
     }
-    function useImage(blob) {
-        if (wallpaperURL) URL.revokeObjectURL(wallpaperURL);
-        wallpaperURL = URL.createObjectURL(blob);
-    }
-    let imageRevision = 0;
-    if (hasWallpaper) assetStore(design).then(blob => {
-        if (wallpaperURL) return;
-        if (blob) useImage(blob);
-        else { hasWallpaper = false; if (backdrop === 'custom') backdrop = defaultBackdrop; }
-        paint();
-    }).catch(() => {});
-    async function setWallpaper(file) {
+    async function prepareWallpaper(file) {
         if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type))
             throw new Error('请选择 JPG、PNG、WebP 或 AVIF 图片。');
-        const revision = ++imageRevision;
         const url = URL.createObjectURL(file);
         try {
             const image = new Image();
@@ -171,13 +159,8 @@
             canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .88));
             if (!blob) throw new Error();
-            if (revision !== imageRevision) return;
-            await assetStore(design, blob);
-            if (revision !== imageRevision) return;
-            useImage(blob);
-            hasWallpaper = true;
-            backdrop = 'custom';
-            persist();
+            if (blob.type !== 'image/webp') throw new Error('此浏览器无法生成 WebP 壁纸。');
+            return blob;
         } finally { URL.revokeObjectURL(url); }
     }
     async function setFont(kind, value) {
@@ -208,7 +191,27 @@
     }
     window.apioaiAppearance = {
         name: designs[design].name,
-        defaultColor, hasBackdrop, hasLandscape, setWallpaper, setFont, textPalette, hasBase: !!baseDefaults,
+        defaultColor, hasBackdrop, hasLandscape, hasGallery, wallpaperStyle, prepareWallpaper, setFont, textPalette, hasBase: !!baseDefaults,
+        applyWallpaper(choice, url) {
+            if (!hasGallery) return;
+            sharedChoice = choice;
+            wallpaperURL = url || '';
+            backdrop = wallpaperURL ? 'custom' : choice || defaultBackdrop;
+            paint();
+        },
+        async oldWallpapers() {
+            const result = [];
+            for (const [key, info] of Object.entries(designs)) {
+                const old = await assetStore(key);
+                if (!old) continue;
+                let saved;
+                try { saved = JSON.parse(localStorage.getItem(key + '.appearance')); } catch (_) {}
+                result.push({ key, blob: old, name: info.name + ' · 旧壁纸',
+                    style: key === 'apioai-wrt-ui' || key === 'apioai-neumorphism' ? 'dream' : key.slice(7),
+                    used: key !== 'apioai-neumorphism' && saved?.backdrop === 'custom' });
+            }
+            return result;
+        },
         setTextColor(value) {
             if (value === null) delete textColors[scheme()];
             else if (validColor(value)) textColors[scheme()] = value.toUpperCase();
@@ -232,14 +235,14 @@
             const natural = { 'apioai-wrt-ui': color !== defaultColor ? 22 : dark ? 23 : 34, 'apioai-liquid-glass': hasLandscape ? (dark ? 92 : 96) : (dark ? 67 : 79),
                 'apioai-glassmorphism': dark ? 92 : 53, 'apioai-neumorphism': 0 };
             const defaultBase = baseDefaults?.[scheme()];
-            return { mode, solid, color, backdrop, hasWallpaper, transparency: transparency ?? natural[design],
+            return { mode, solid, color, backdrop, sharedChoice, hasWallpaper: !!wallpaperURL, transparency: transparency ?? natural[design],
                 defaultBase, base: bases[scheme()] || defaultBase, font, localFont, fileFont, weight };
         },
         set(next, reduced, chosen, background, percent) {
             if (options.includes(next)) mode = next;
             solid = reduced === true;
             if (background === 'gradient' || (hasBackdrop && background === 'optical') ||
-                (hasLandscape && background === 'alpine') || (hasWallpaper && background === 'custom'))
+                (hasLandscape && background === 'alpine') || (wallpaperURL && background === 'custom'))
                 backdrop = background;
             if (Number.isFinite(percent)) transparency = Math.max(0, Math.min(100, Math.round(percent)));
             if (validColor(chosen)) color = chosen.toUpperCase();

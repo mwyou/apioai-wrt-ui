@@ -318,7 +318,8 @@ function verifyAppearances() {
         const oldSize = saved.size;
         win.apioaiAppearance.set('light', false, '#AA7733', 'gradient');
         assert.equal(html.dataset.backdrop, textured ? 'gradient' : undefined);
-        assert.equal(JSON.parse(saved.get(design + '.appearance')).backdrop, textured ? 'gradient' : undefined);
+        assert.equal(JSON.parse(saved.get(design + '.appearance')).backdrop, undefined, 'New gallery selections belong to the router');
+        assert.equal(win.apioaiAppearance.hasGallery, design !== 'apioai-neumorphism');
         win.apioaiAppearance.set('light', false, undefined, undefined, 78);
         win.apioaiAppearance.set('dark', true);
         assert.equal(win.apioaiAppearance.get().transparency, 78);

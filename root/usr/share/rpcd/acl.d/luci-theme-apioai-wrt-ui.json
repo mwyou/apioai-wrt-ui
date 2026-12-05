@@ -35,6 +35,7 @@
       }
     },
     "write": {
+      "apioai-wallpapers": {"library": ["manage"]},
       "ubus": {
         "apioai.styles": [
           "install",

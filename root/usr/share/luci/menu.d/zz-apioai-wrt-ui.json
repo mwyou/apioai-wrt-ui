@@ -22,6 +22,21 @@
       "path": "admin/status/overview"
     }
   },
+  "admin/apioai-wallpapers/list": {
+    "action": {"type": "function", "module": "luci.controller.apioai_wallpapers", "function": "list"},
+    "depends": {"acl": ["luci-theme-apioai-wrt-ui"]}
+  },
+  "admin/apioai-wallpapers/image": {
+    "action": {"type": "function", "module": "luci.controller.apioai_wallpapers", "function": "thumbnail"},
+    "depends": {"acl": ["luci-theme-apioai-wrt-ui"]}
+  },
+  "admin/apioai-wallpapers/change": {
+    "action": {"type": "function", "module": "luci.controller.apioai_wallpapers", "function": "change", "post": true},
+    "depends": {"acl": ["luci-theme-apioai-wrt-ui"]}
+  },
+  "apioai-wallpaper": {
+    "action": {"type": "function", "module": "luci.controller.apioai_wallpapers", "function": "current"}
+  },
   "admin/system/apioai": {
     "title": "主题设置",
     "order": 75,
