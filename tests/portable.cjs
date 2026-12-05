@@ -300,6 +300,8 @@ function verifyAppearances() {
         assert.equal(html.dataset.backdrop, textured ? 'gradient' : undefined);
         assert.equal(JSON.parse(saved.get(design + '.appearance')).backdrop, textured ? 'gradient' : undefined);
         assert.equal(saved.size, oldSize + (design === 'apioai-wrt-ui' ? 0 : 1));
+        const menu = JSON.parse(fs.readFileSync(path.join(root, 'usr/share/luci/menu.d/zz-apioai-wrt-ui.json')));
+        assert.ok(menu['admin/system/apioai'].depends.uci.some(entry => entry.luci.main.mediaurlbase === '/luci-static/' + design));
         if (design !== 'apioai-wrt-ui') assert.ok(fs.existsSync(path.join(staticDir, design, 'theme.css')));
     }
 }

@@ -26,6 +26,7 @@
     "depends": {
       "uci": [
         { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-wrt-ui" } } },
+        { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-liquid-glass" } } },
         { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-glassmorphism" } } },
         { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-neumorphism" } } }
       ]
