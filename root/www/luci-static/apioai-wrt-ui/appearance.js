@@ -19,9 +19,11 @@
     const options = ['auto', 'light', 'dark'];
     let mode = options.includes(settings.mode) ? settings.mode : designs[design].mode;
     const hasBackdrop = designs[design].backdrop === true;
-    const defaultBackdrop = hasBackdrop ? 'optical' : 'gradient';
+    const hasLandscape = design === 'apioai-liquid-glass' && document.currentScript?.dataset.landscape === '1';
+    const defaultBackdrop = hasLandscape ? 'alpine' : hasBackdrop ? 'optical' : 'gradient';
     let backdrop = settings.backdrop === 'custom' && settings.hasWallpaper ? 'custom'
-        : settings.backdrop === 'gradient' ? 'gradient' : defaultBackdrop;
+        : settings.backdrop === 'gradient' ? 'gradient'
+        : settings.backdrop === 'optical' && hasBackdrop ? 'optical' : defaultBackdrop;
     let hasWallpaper = settings.hasWallpaper === true;
     let wallpaperURL;
     let transparency = Number.isInteger(settings.transparency) && settings.transparency >= 0 && settings.transparency <= 100
@@ -106,17 +108,18 @@
     }
     window.apioaiAppearance = {
         name: designs[design].name,
-        defaultColor, hasBackdrop, setWallpaper,
+        defaultColor, hasBackdrop, hasLandscape, setWallpaper,
         get() {
             const dark = document.documentElement.dataset.theme === 'dark';
-            const natural = { 'apioai-wrt-ui': color !== defaultColor ? 22 : dark ? 23 : 34, 'apioai-liquid-glass': dark ? 67 : 79,
+            const natural = { 'apioai-wrt-ui': color !== defaultColor ? 22 : dark ? 23 : 34, 'apioai-liquid-glass': hasLandscape ? (dark ? 92 : 96) : (dark ? 67 : 79),
                 'apioai-glassmorphism': dark ? 92 : 53, 'apioai-neumorphism': 0 };
             return { mode, solid, color, backdrop, hasWallpaper, transparency: transparency ?? natural[design] };
         },
         set(next, reduced, chosen, background, percent) {
             if (options.includes(next)) mode = next;
             solid = reduced === true;
-            if (background === 'gradient' || (hasBackdrop && background === 'optical') || (hasWallpaper && background === 'custom'))
+            if (background === 'gradient' || (hasBackdrop && background === 'optical') ||
+                (hasLandscape && background === 'alpine') || (hasWallpaper && background === 'custom'))
                 backdrop = background;
             if (Number.isFinite(percent)) transparency = Math.max(0, Math.min(100, Math.round(percent)));
             if (validColor(chosen)) color = chosen.toUpperCase();

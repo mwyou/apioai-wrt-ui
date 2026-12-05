@@ -69,7 +69,7 @@ export default class DropSurface {
         const radius2 = orbR * 2, blend = orbR * 1.85;
         const root = document.documentElement, dark = root.dataset.theme === 'dark';
         const solid = root.dataset.solid === 'true' || matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)').matches;
-        const fill = solid ? 1 : (100 - (window.apioaiAppearance?.get().transparency ?? 79)) / 100;
+        const fill = solid ? 1 : (100 - (window.apioaiAppearance?.get().transparency ?? 96)) / 100;
         const tint = dark ? [25,44,48] : [237,250,250];
         const contactX = contact ? x - halfW + contact.cx : 0, contactY = contact ? y - halfH + contact.cy : 0;
         function field(px, py) {
@@ -92,7 +92,7 @@ export default class DropSurface {
         const y1 = Math.min(height, Math.ceil((y + Math.max(halfH, orbR) + pad) * ratio));
         if (x1 <= x0 || y1 <= y0) return;
         const pixels = ctx.createImageData(x1 - x0, y1 - y0), data = pixels.data;
-        const bevel = Math.min(16, radius2 * .28), strength = prefs.refraction / 100;
+        const bevel = Math.min(22, radius2 * .32), strength = prefs.refraction / 100;
         const glass = this.glassPixels;
         for (let row = y0, i = 0; row < y1; row++) for (let col = x0; col < x1; col++, i += 4) {
             const px = (col + .5) / ratio, py = (row + .5) / ratio;
@@ -107,9 +107,10 @@ export default class DropSurface {
                 ny = (field(px, py + .5) - field(px, py - .5));
                 const u = clamp(1 + d / bevel, 0, 1);
                 const facing = -.55 * nx - .83 * ny;
-                rim = (Math.exp(-Math.max(0, -d) * 1.45) * (.45 + .40 * facing) +
-                    u * u * (.08 + .16 * facing)) * (1 - fill * .55);
-                shift = .48 * bevel * strength * u * u * (3 - 2 * u);
+                const innerLight = Math.exp(-((u - .57) ** 2) / .06) * Math.max(0, facing) ** 2;
+                rim = (Math.exp(-Math.max(0, -d) * 1.35) * (.52 + .40 * facing) +
+                    u * u * (.06 + .20 * facing) + .23 * innerLight) * (1 - fill * .55);
+                shift = .58 * bevel * strength * u * u * (3 - 2 * u);
             }
             let tx = px - nx * shift, ty = py - ny * shift;
             if (contact) {

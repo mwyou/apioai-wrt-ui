@@ -307,13 +307,14 @@ function verifyAppearances() {
         const html = {dataset:{}, style:{setProperty(){},removeProperty(){}}, toggleAttribute(){}};
         const win = { dispatchEvent(){} };
         new Function('document','window','localStorage','matchMedia',source)(
-            { currentScript:{dataset:{design}}, documentElement:html }, win,
+            { currentScript:{dataset:{design,landscape:design === 'apioai-liquid-glass' ? '1' : '0'}}, documentElement:html }, win,
             {getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}, ()=>({matches:false,addEventListener(){}}));
         assert.equal(win.apioaiAppearance.name, label);
         assert.equal(html.dataset.theme, mode);
         assert.equal(win.apioaiAppearance.get().color, color);
         const textured = ['apioai-liquid-glass', 'apioai-glassmorphism'].includes(design);
-        assert.equal(html.dataset.backdrop, textured ? 'optical' : undefined);
+        assert.equal(html.dataset.backdrop, design === 'apioai-liquid-glass' ? 'alpine' : textured ? 'optical' : undefined);
+        if (design === 'apioai-liquid-glass') assert.equal(win.apioaiAppearance.get().transparency, 96);
         const oldSize = saved.size;
         win.apioaiAppearance.set('light', false, '#AA7733', 'gradient');
         assert.equal(html.dataset.backdrop, textured ? 'gradient' : undefined);

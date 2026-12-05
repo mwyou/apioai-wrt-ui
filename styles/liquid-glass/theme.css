@@ -1,6 +1,6 @@
 /* Keep the wallpaper continuous behind the flat face and turn the light at its rim. */
 :root[data-design][data-theme] {
-    --water-pane-blur: 2px; --water-control-blur: 1px; --water-radius: 23px;
+    --water-pane-blur: 0px; --water-control-blur: 0px; --water-radius: 23px;
     --water-refraction: .62; --water-elasticity: .7;
     --page: #e3eeeb; --ink: #14282b; --muted: #2d4648; --faint: #345153;
     --scene: #25414a; --mist: #e4efeb; --paper: #fcfcfa;
@@ -10,16 +10,16 @@
     --focus: var(--accent); --rose: var(--sage); --on-rose: #fff;
     --border: rgb(38 75 77 / 23%); --rim: rgb(248 255 255 / 83%);
     --well: rgb(43 76 77 / 12%); --selected-tint: color-mix(in srgb, var(--sage) 18%, var(--paper));
-    --glass: rgb(240 251 250 / 21%); --glass-solid: var(--paper); --select: rgb(246 253 252 / 68%);
+    --glass: rgb(240 251 250 / 4%); --glass-solid: var(--paper); --select: rgb(246 253 252 / 68%);
     --mint: #31665b; --mint-bg: #deede6; --lilac: #496783; --lilac-bg: #e5edf3; --alert: #a13c44;
     --chart-grid: rgb(65 87 76 / 15%); --chart-fill: color-mix(in srgb, var(--key) 16%, transparent);
     --primary: var(--accent); --dark-primary: #a8ccc3;
-    --clear: rgb(238 249 247 / 24%); --tinted: rgb(239 247 245 / 86%);
+    --clear: rgb(238 249 247 / 6%); --tinted: rgb(239 247 245 / 86%);
     --glint: rgb(255 255 255 / 94%); --lip: rgb(49 83 85 / 35%);
-    --sheen: linear-gradient(128deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 4%) 29%, transparent 56%, rgb(210 248 251 / 12%));
+    --sheen: linear-gradient(128deg, rgb(255 255 255 / 10%), transparent 16% 88%, rgb(210 248 251 / 6%));
     --surface-shadow: inset 1px 1px 1px var(--glint), inset -1px -1px 1px var(--lip), 0 5px 16px -9px rgb(28 61 65 / 42%);
     --floating-shadow: inset 0 1px 0 var(--glint), inset 0 -1px 0 var(--lip), 0 8px 24px rgb(19 37 41 / 12%);
-    --scene-tint: linear-gradient(116deg, rgb(161 217 209 / 60%), rgb(186 219 235 / 47%) 35%, rgb(242 226 190 / 49%) 61%, rgb(152 203 216 / 55%) 87%);
+    --scene-tint: linear-gradient(116deg, rgb(229 245 243 / 32%), rgb(236 249 247 / 25%) 55%, rgb(221 239 242 / 32%));
     --page-background: radial-gradient(ellipse at 12% 6%, #9acbc3, transparent 49%), radial-gradient(ellipse at 95% 78%, #a1c9df, transparent 55%), linear-gradient(135deg, #c1d8e6 16%, #f3e5cd 56%, #bdddd1);
 }
 :root[data-design][data-theme='dark'] {
@@ -27,16 +27,19 @@
     --key: color-mix(in srgb, var(--sage) 48%, #edfff5); --accent: var(--key); --on-rose: #132522;
     --rose: var(--key); --well: rgb(186 229 228 / 16%); --selected-tint: #334b45;
     --border: rgb(202 228 212 / 18%); --rim: rgb(231 247 241 / 26%);
-    --glass: rgb(11 32 38 / 33%); --select: rgb(34 55 60 / 75%);
-    --clear: rgb(12 37 43 / 30%); --tinted: rgb(25 45 50 / 91%);
+    --glass: rgb(11 32 38 / 8%); --select: rgb(34 55 60 / 75%);
+    --clear: rgb(12 37 43 / 9%); --tinted: rgb(25 45 50 / 91%);
     --glint: rgb(228 251 255 / 55%); --lip: rgb(0 14 19 / 60%);
-    --sheen: linear-gradient(128deg, rgb(189 235 247 / 12%), transparent 32% 60%, rgb(94 180 191 / 8%));
+    --sheen: linear-gradient(128deg, rgb(189 235 247 / 9%), transparent 17% 90%, rgb(94 180 191 / 6%));
     --mint: #abdaca; --mint-bg: #2a4741; --lilac: #b0c9de; --lilac-bg: #32434e; --alert: #ffb4b1;
-    --scene-tint: linear-gradient(114deg, rgb(9 32 42 / 78%), rgb(21 53 62 / 72%) 37%, rgb(52 51 50 / 74%) 61%, rgb(13 48 59 / 78%));
+    --scene-tint: linear-gradient(114deg, rgb(9 26 36 / 65%), rgb(12 30 38 / 53%) 55%, rgb(9 26 35 / 62%));
     --page-background: radial-gradient(ellipse at 7% 5%, #36565a, transparent 58%), linear-gradient(130deg, #1f393b, var(--page) 63%, #223d3b);
 }
 :root[data-design][data-backdrop='optical'] {
     --page-background: var(--scene-tint), url('optical-glass.webp');
+}
+:root[data-design][data-backdrop='alpine'] {
+    --page-background: var(--scene-tint), url('alpine-lake.webp');
 }
 body.ag-native::before, body.ag-auth::before {
     background-image: var(--page-background);
@@ -128,6 +131,9 @@ body.ag-native .ag-sidebar, .ag-auth .ag-login { border-radius: 28px; }
 [data-liquid-text='true'] :is(.ag-heading-title, .ag-card-head h2, .ag-drop-label, .ag-brand b) {
     text-shadow: 0 1px 2px color-mix(in srgb, var(--paper) 60%, transparent);
 }
+[data-backdrop='alpine'][data-liquid-text='true'] :is(.ag-sidebar nav, .ag-card-head, .ag-hero, .ag-rates, .ag-material-panel label) {
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--paper) 80%, transparent);
+}
 apioai-liquid-settings { display: block; min-width: 0; }
 apioai-liquid-settings:empty { display: none; }
 .ag-material-panel .ag-card-head { justify-content: space-between; }
@@ -142,6 +148,7 @@ apioai-liquid-settings:empty { display: none; }
     background: linear-gradient(130deg, rgb(102 190 191 / 23%), transparent 65%), url('optical-glass.webp') center 48% / cover;
 }
 :root[data-backdrop='custom'] .ag-drop-stage::before { background: var(--apioai-wallpaper) center / cover; }
+:root[data-backdrop='alpine'] .ag-drop-stage::before { background: url('alpine-lake.webp') center / cover; }
 :root[data-backdrop='gradient'] .ag-drop-stage::before { background: var(--page-background); }
 .ag-drop-demo {
     position: relative; display: grid; place-items: center; width: min(66%, 175px); height: 68px;

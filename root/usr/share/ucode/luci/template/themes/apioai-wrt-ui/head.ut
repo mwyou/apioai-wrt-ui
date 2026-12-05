@@ -15,4 +15,4 @@
 <script defer src="{{ shared }}/{{ style.path }}/optics.js"></script>
 {% endif %}
 {% endif %}
-<script src="{{ shared }}/appearance.js?v=1.6.1" data-design="{{ entityencode(style.design, true) }}"></script>
+<script src="{{ shared }}/appearance.js?v=1.6.3" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"></script>

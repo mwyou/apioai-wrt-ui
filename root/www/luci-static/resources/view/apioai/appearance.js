@@ -66,6 +66,7 @@ return view.extend({
         ]);
         const custom = E('option', { value: 'custom' }, ['我的壁纸']);
         const background = E('select', { id: 'ag-backdrop' }, [
+            ...(prefs.hasLandscape ? [E('option', { value: 'alpine' }, ['雪山湖泊'])] : []),
             ...(prefs.hasBackdrop ? [E('option', { value: 'optical' }, ['光学纹理'])] : []),
             E('option', { value: 'gradient' }, [prefs.hasBackdrop ? '柔和渐变' : '默认背景']), custom
         ]);

@@ -20,5 +20,6 @@ export function active() {
     let revision = installed(id);
     if (!revision) return { id: 'dream', name: names.dream, design: 'apioai-wrt-ui' };
     return { id, name: names[id], design: 'apioai-' + id, path: 'styles/' + id + '/' + revision,
-        material: id == 'liquid-glass' && fs.access(base + id + '/' + revision + '/material.js') };
+        material: id == 'liquid-glass' && fs.access(base + id + '/' + revision + '/material.js'),
+        landscape: id == 'liquid-glass' && fs.access(base + id + '/' + revision + '/alpine-lake.webp') };
 };

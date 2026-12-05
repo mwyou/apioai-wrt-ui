@@ -50,6 +50,16 @@ opkg install /tmp/luci-theme-apioai-wrt-ui_*.ipk
 
 启用 Liquid Glass 后，「系统 → 主题设置 → 水滴玻璃」可试按和拖动圆形、胶囊或面板。拖近小水滴，两滴共用一条连续的外轮廓。拉开时中间逐渐收细，最终形成两滴。拖动边缘只拉伸接触处，松手后沿屏幕平面回弹。清透与磨砂、折射强度、回弹力度、圆角、背景对比和文字清晰度均可调。导航、按钮、卡片和滑块可分别启用效果。设置保存在当前浏览器。系统启用「减弱动态效果」时，控件保持静止。交互参考 [StyleKit 的 Liquid Glass 演示](https://www.stylekit.top/styles/liquid-glass/showcase)。
 
+Liquid Glass 的默认壁纸「雪山湖泊」随风格包下载。「清透」的浅色默认透明度为 96%，深色为 92%，中央保持清晰。选择「磨砂」可柔化背景的细节。选过其他壁纸的浏览器可以在「页面背景」切换到「雪山湖泊」。
+
+<details><summary>雪山湖泊壁纸的生成记录</summary>
+
+项目使用内置 ImageGen 生成 [alpine-lake.webp](styles/liquid-glass/alpine-lake.webp)，提示词如下。
+
+> Photorealistic-natural. Wide 16:9 desktop wallpaper, a clear alpine glacial lake in early morning. Jagged pale limestone and a few snow ribbons reflected in crisp, fine teal ripples, diagonal shoreline, clear blue sky. Natural daylight, medium-light exposure, subtle cyan and jade with deep slate accents. Fine spatial detail in the middle for transparent glass UI to refract. Edge-to-edge landscape photograph with no people, text, frames, graphics or UI.
+
+</details>
+
 ## 加入固件
 
 在 OpenWrt 或 ImmortalWrt 源码／SDK 中，将仓库克隆到 `package/luci-theme-apioai-wrt-ui`，准备好 LuCI feed 后编译。
