@@ -214,10 +214,11 @@ async function verifyCarrier() {
         '\nreturn { carrierStatus, carrierName };')(rpc, { now: () => now });
     for (const [organization, expected] of [
         ['China Mobile Communications Group', '中国移动'], ['CHINANET Guangdong province network', '中国电信'],
-        ['China United Network Communications', '中国联通'], ['China Broadnet', '中国广电'], ['Example Transit', 'Example Transit']
+        ['China United Network Communications', '中国联通'], ['China Broadnet', '中国广电'], ['Example Transit', 'Example Transit'],
+        ['移动', '中国移动'], ['联通', '中国联通'], ['电信', '中国电信'], ['广电', '中国广电']
     ]) assert.equal(carrierName({ organization }), expected);
     assert.equal(carrierName({ asn: 64512 }), 'AS64512');
-    const value = {}, update = carrierStatus(value);
+    const value = { dataset: {} }, update = carrierStatus(value);
     update(null);
     assert.equal(value.textContent, '无上联');
     assert.equal(pending.length, 0);
@@ -231,6 +232,7 @@ async function verifyCarrier() {
     pending[0].resolve({organization: 'Earlier carrier'});
     await phone;
     assert.equal(value.textContent, '中国电信');
+    assert.equal(value.dataset.carrier, 'telecom');
     assert.match(value.title, /AS4134/);
     now += 15 * 60_000 - 1;
     update('wired', 400);
@@ -240,6 +242,7 @@ async function verifyCarrier() {
     pending[2].reject(new Error('offline'));
     await expired;
     assert.equal(value.textContent, '暂未识别');
+    assert.equal(value.dataset.carrier, undefined);
     now += 2 * 60_000 - 1;
     update('wired', 500);
     assert.equal(pending.length, 3);
@@ -248,6 +251,7 @@ async function verifyCarrier() {
     pending[3].resolve({asn: 64513});
     await retry;
     assert.equal(value.textContent, 'AS64513');
+    assert.equal(value.dataset.carrier, 'other');
     const reconnected = update('wired', 2);
     assert.equal(pending.length, 5);
     update(null);

@@ -1114,6 +1114,20 @@ html body.ag-auth.ag-wallpaper::before {
 }
 .ag-emmc [role=status]:not(:empty) { display: block; margin-top: 3px; }
 .ag-interface-facts dd { margin: 0; color: var(--ink); text-align: end; overflow-wrap: anywhere; }
+.ag-carrier[data-carrier]::before {
+    content: ''; display: inline-block; width: 16px; height: 16px; margin-inline-end: 4px;
+    vertical-align: -.23em; background: var(--carrier-mark) center / contain no-repeat;
+}
+.ag-carrier[data-carrier=mobile] { --carrier-mark: url('carriers/mobile.ico'); }
+.ag-carrier[data-carrier=unicom] { --carrier-mark: url('carriers/unicom.ico'); }
+.ag-carrier[data-carrier=telecom] { --carrier-mark: url('carriers/telecom.ico'); }
+.ag-carrier[data-carrier=broadnet] { --carrier-mark: url('carriers/broadnet.png'); }
+.ag-carrier[data-carrier=other]::before {
+    content: '\f3ef'; background: none; font: normal 16px/1 OECIcons; color: var(--muted);
+}
+@container (min-width: 40rem) and (max-width: 50rem) {
+    .ag-interface-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'facts'; }
+}
 .ag-port-dialog .ag-port-facts dd { min-width: 0; overflow-wrap: anywhere; }
 @container (max-width: 40rem) {
     .ag-interface-head {

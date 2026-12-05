@@ -1,12 +1,14 @@
 'use strict';
 (() => {
     const svgNS = 'http://www.w3.org/2000/svg';
-    const surfaces = '.ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
+    const rails = '#ag-tabs, .ag-periods';
+    const surfaces = '.ag-hero, .ag-traffic, .ag-ports, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
     const reduced = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     // An SVG filter on the backdrop is currently enabled only on Blink.
     const blink = navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium') ??
         /(?:Chrome|Chromium)\/\d+/.test(navigator.userAgent);
-    if (!blink || !window.ResizeObserver || !CSS.supports('backdrop-filter', 'url("#liquid")')) return;
+    if (!window.ResizeObserver) return;
+    const refracts = blink && CSS.supports('backdrop-filter', 'url("#liquid")');
 
     function svgNode(name, attrs) {
         const node = document.createElementNS(svgNS, name);
@@ -55,7 +57,7 @@
     svg.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden';
     const defs = svgNode('defs', {});
     svg.append(defs);
-    document.body.append(svg);
+    if (refracts) document.body.append(svg);
     const active = new Map();
     let count = 0;
 
@@ -73,13 +75,14 @@
         const radius = Math.min(width / 2, height / 2, parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0);
         const size = [width, height, radius].join(',');
         if (state.size === size) return;
-        const bevel = Math.max(2, Math.min(18, radius || 8, width / 4, height / 4));
+        const pane = element.matches('.ag-hero, .ag-traffic, .ag-ports');
+        const bevel = Math.max(2, Math.min(pane ? 23 : 18, radius || 8, width / 4, height / 4));
         const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
             filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
         const map = normalMap(width, height, radius, bevel);
         filter.append(
             svgNode('feImage', { href: map, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: 'normals' }),
-            svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R', yChannelSelector: 'G', scale: 1.9 * bevel })
+            svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R', yChannelSelector: 'G', scale: (pane ? 2.5 : 1.9) * bevel })
         );
         if (state.filter) state.filter.replaceWith(filter);
         else defs.append(filter);
@@ -88,10 +91,38 @@
         element.style.setProperty('--liquid-filter', 'url("#' + state.id + '")');
     }
 
-    const resize = new ResizeObserver(entries => entries.forEach(entry => updateFilter(entry.target)));
+    // offsetLeft is in the scrollable rail's coordinates, even when a narrow
+    // screen has scrolled the selected link into view. A pseudo-element keeps
+    // the LuCI menu's child order and its native buttons and links intact.
+    function placeLens(rail) {
+        const target = rail.querySelector(':scope > [data-drag-target]') ||
+            rail.querySelector(':scope > :is([aria-pressed=true], [aria-current=page]):not([hidden])');
+        if (!target?.offsetWidth) {
+            rail.removeAttribute('data-lens');
+            return;
+        }
+        rail.style.setProperty('--lens-x', target.offsetLeft + 'px');
+        rail.style.setProperty('--lens-width', target.offsetWidth + 'px');
+        rail.setAttribute('data-lens', '');
+    }
+
+    const resize = new ResizeObserver(entries => {
+        for (const { target } of entries) {
+            if (refracts) updateFilter(target);
+            if (target.matches(rails)) placeLens(target);
+        }
+    });
     function observe(element) {
         if (active.has(element)) return;
-        active.set(element, { id: 'ag-liquid-' + ++count, size: '' });
+        const isRail = element.matches(rails);
+        if (!refracts && !isRail) return;
+        const state = { id: 'ag-liquid-' + ++count, size: '' };
+        if (isRail) {
+            state.selection = new MutationObserver(() => placeLens(element));
+            state.selection.observe(element, { childList: true, subtree: true, attributes: true,
+                attributeFilter: ['aria-current', 'aria-pressed', 'data-drag-target', 'hidden'] });
+        }
+        active.set(element, state);
         resize.observe(element);
     }
     document.querySelectorAll(surfaces).forEach(observe);
@@ -107,11 +138,12 @@
         }
         for (const [node, state] of active) if (!node.isConnected) {
             resize.unobserve(node);
+            state.selection?.disconnect();
             state.filter?.remove();
             active.delete(node);
         }
     }).observe(document.body, { subtree: true, childList: true });
-    const repaint = () => active.forEach((_, el) => updateFilter(el));
+    const repaint = () => { if (refracts) active.forEach((_, el) => updateFilter(el)); };
     reduced.addEventListener('change', repaint);
     window.addEventListener('apioai-appearance', repaint);
 
@@ -129,8 +161,10 @@
         if (Math.abs(e.clientX - drag.x) < 6 && !drag.moved) return;
         drag.moved = true;
         const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.ag-periods button');
+        const next = drag.group.contains(target) ? target : null;
+        if (next === drag.target) return;
         drag.target?.removeAttribute('data-drag-target');
-        drag.target = drag.group.contains(target) ? target : null;
+        drag.target = next;
         drag.target?.setAttribute('data-drag-target', '');
     });
     function end(e) {
@@ -140,9 +174,15 @@
         target?.removeAttribute('data-drag-target');
         if (e.type !== 'pointerup' || !moved) return;
         // Eat the subsequent native pointer click on the start button, including after touch capture.
-        const block = event => { if (event.detail && group.contains(event.target)) event.stopImmediatePropagation(); };
-        document.addEventListener('click', block, true);
-        setTimeout(() => document.removeEventListener('click', block, true), 300);
+        const clicks = new AbortController();
+        const block = event => {
+            if (!event.detail || !group.contains(event.target)) return;
+            event.stopImmediatePropagation();
+            clicks.abort();
+        };
+        document.addEventListener('click', block, { capture: true, signal: clicks.signal });
+        document.addEventListener('pointerdown', () => clicks.abort(), { once: true, signal: clicks.signal });
+        setTimeout(() => clicks.abort(), 300);
         target?.click();
     }
     document.addEventListener('pointerup', end);

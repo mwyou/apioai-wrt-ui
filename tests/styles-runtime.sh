@@ -24,6 +24,8 @@ for file in root/usr/share/ucode/luci/template/themes/apioai-wrt-ui/*.ut root/us
     chroot "$guest" ucode -T -c -o /tmp/template.ucb "/${file#root/}"
 done
 rpc() { printf '{"id":"%s"}' "${2:-dream}" | chroot "$guest" ucode /usr/libexec/rpcd/apioai.styles call "$1"; }
+chroot "$guest" ucode /usr/libexec/rpcd/apioai.network list | jq -e 'has("carrier")'
+chroot "$guest" ucode /usr/libexec/rpcd/apioai.network call carrier | jq -e '. == {}'
 rpc list | jq -e '.current=="dream" and ([.items[]|select(.installed)|.id]==["dream"])'
 rpc activate liquid-glass | jq -e '.error'
 rpc install missing | jq -e '.error'

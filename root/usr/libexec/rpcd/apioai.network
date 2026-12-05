@@ -1,5 +1,6 @@
 #!/usr/bin/ucode
 import * as fs from 'fs';
+import { lookup } from 'apioai.carrier';
 
 if (ARGV[0] == 'list') {
     print('{"devices":{},"history":{"source":"str"},"carrier":{}}\n');
@@ -29,29 +30,7 @@ if (ARGV[1] == 'devices') {
     print({ devices });
 }
 else if (ARGV[1] == 'carrier') {
-    // Query from the router, including when the WAN got a private address.
-    // Only the network owner and ASN are returned to the dashboard.
-    let result = {};
-    let pipe = fs.popen('/usr/bin/curl -qfs --connect-timeout 2 --max-time 4 --max-filesize 8192 -A apioai-wrt-ui https://api.ip.sb/geoip', 'r');
-    if (pipe) {
-        let body = pipe.read(8193);
-        if (pipe.close() === 0 && body && length(body) <= 8192) {
-            try {
-                let data = json(body);
-                if (type(data) == 'object') {
-                    for (let name in [data.isp, data.asn_organization, data.organization]) {
-                        if (type(name) == 'string' && length(name) <= 200 && length(trim(name))) {
-                            result.organization = trim(name);
-                            break;
-                        }
-                    }
-                    if (type(data.asn) == 'int' && data.asn > 0 && data.asn <= 4294967295)
-                        result.asn = data.asn;
-                }
-            } catch (e) { /* An invalid response is reported as unavailable. */ }
-        }
-    }
-    print(result);
+    print(lookup());
 }
 else if (ARGV[1] == 'history') {
     let source = json(fs.stdin.read('all')).source;

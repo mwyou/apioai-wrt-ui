@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-apioai-wrt-ui
-PKG_VERSION:=1.5.2
+PKG_VERSION:=1.5.3
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only
 PKG_MAINTAINER:=mwyou
@@ -14,7 +14,7 @@ define Package/$(PKG_NAME)
   SUBMENU:=4. Themes
   TITLE:=APIOAI LuCI themes
   URL:=https://github.com/mwyou/apioai-wrt-ui
-  DEPENDS:=+luci-base +luci-mod-status +rpcd-mod-file +curl +ca-bundle
+  DEPENDS:=+luci-base +luci-mod-status +rpcd-mod-file +ucode-mod-socket +curl +ca-bundle
   PKGARCH:=all
 endef
 

@@ -99,17 +99,18 @@ function topology(net, hardware, inventory, zones, pools, hasMode, mode) {
 function carrierName(info) {
     const name = info?.organization?.trim();
     if (name) {
-        if (/中国移动|中國移動|\bchina\s*mobile\b|\bcmnet\b/i.test(name)) return '中国移动';
-        if (/中国电信|中國電信|\bchina\s*telecom\b|\bchinanet\b/i.test(name)) return '中国电信';
-        if (/中国联通|中國聯通|\bchina\s*unicom\b|\bchina united network communications\b/i.test(name)) return '中国联通';
-        if (/中国广电|中國廣電|\bchina (?:broadnet|broadcasting network)\b/i.test(name)) return '中国广电';
+        if (/^移动$|中国移动|中國移動|\bchina\s*mobile\b|\bcmnet\b/i.test(name)) return '中国移动';
+        if (/^电信$|中国电信|中國電信|\bchina\s*telecom\b|\bchinanet\b/i.test(name)) return '中国电信';
+        if (/^联通$|中国联通|中國聯通|\bchina\s*unicom\b|\bchina united network communications\b/i.test(name)) return '中国联通';
+        if (/^广电$|中国广电|中國廣電|\bchina (?:broadnet|broadcasting network)\b/i.test(name)) return '中国广电';
         return name;
     }
     return info?.asn > 0 ? 'AS' + info.asn : '';
 }
 
 function carrierStatus(value) {
-    const source = '由路由器查询 IP.SB。使用代理时可能显示代理出口。';
+    const source = '通过当前 WAN 直连识别出口运营商。';
+    const marks = { '中国移动': 'mobile', '中国联通': 'unicom', '中国电信': 'telecom', '中国广电': 'broadnet' };
     let key, lastUptime, generation = 0, nextLookup = 0;
     return function update(uplinkKey, uptime) {
         const changed = key !== uplinkKey || (uptime != null && lastUptime != null && uptime < lastUptime);
@@ -119,17 +120,21 @@ function carrierStatus(value) {
         const current = ++generation;
         nextLookup = Infinity;
         if (!key) {
+            delete value.dataset.carrier;
             value.textContent = '无上联';
             value.title = '未检测到活动的默认路由';
             return;
         }
         if (changed) {
+            delete value.dataset.carrier;
             value.textContent = '检测中…';
             value.title = source;
         }
         return lookupCarrier().catch(() => null).then(info => {
             if (current !== generation) return;
             const name = carrierName(info);
+            if (name) value.dataset.carrier = Object.hasOwn(marks, name) ? marks[name] : 'other';
+            else delete value.dataset.carrier;
             value.textContent = name || '暂未识别';
             value.title = [info?.organization, info?.asn ? 'AS' + info.asn : null, source].filter(Boolean).join(' · ');
             nextLookup = Date.now() + (name ? 15 : 2) * 60 * 1000;
