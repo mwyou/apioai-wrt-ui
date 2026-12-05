@@ -13,7 +13,7 @@ export default class DropSurface {
         const css = getComputedStyle(stage, '::before');
         const source = css.backgroundImage.match(/url\("([^"]+)"\)/)?.[1] || '';
         const dark = root.dataset.theme === 'dark';
-        const mode = [source, dark, prefs.finish, prefs.contrast, width, height].join('|');
+        const mode = [source, dark, prefs.finish, prefs.blur, prefs.contrast, width, height].join('|');
         if (mode === this.sceneKey) return;
         this.sceneKey = mode;
         if (source !== this.source) {
@@ -49,7 +49,7 @@ export default class DropSurface {
             const frost = document.createElement('canvas');
             frost.width = width; frost.height = height;
             const blur = frost.getContext('2d', { willReadFrequently: true });
-            blur.filter = 'blur(8px)';
+            blur.filter = 'blur(' + prefs.blur * width / stage.clientWidth + 'px)';
             blur.drawImage(this.scene, 0, 0);
             this.glassPixels = blur.getImageData(0, 0, width, height).data;
         } else this.glassPixels = this.backgroundPixels;
@@ -69,7 +69,7 @@ export default class DropSurface {
         const radius2 = orbR * 2, blend = orbR * 1.85;
         const root = document.documentElement, dark = root.dataset.theme === 'dark';
         const solid = root.dataset.solid === 'true' || matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)').matches;
-        const fill = solid ? 1 : (100 - (window.apioaiAppearance?.get().transparency ?? 96)) / 100;
+        const fill = solid ? 1 : (100 - prefs.transparency) / 100;
         const tint = dark ? [25,44,48] : [237,250,250];
         const contactX = contact ? x - halfW + contact.cx : 0, contactY = contact ? y - halfH + contact.cy : 0;
         function field(px, py) {
@@ -95,7 +95,7 @@ export default class DropSurface {
         const bevel = Math.min(22, radius2 * .32), relief = prefs.relief / 100;
         const right = Math.max(x + halfW, orbX + orbR);
         const lensLeft = x - halfW;
-        const profile = window.apioaiLiquidMaterial.refractionProfile((right - lensLeft) / 2, halfH, bevel);
+        const profile = window.apioaiLiquidMaterial.refractionProfile((right - lensLeft) / 2, halfH, bevel, prefs.refractionWidth);
         const scale = solid ? 0 : profile.amplitude * prefs.refraction / 100;
         const offset = {};
         const glass = this.glassPixels;

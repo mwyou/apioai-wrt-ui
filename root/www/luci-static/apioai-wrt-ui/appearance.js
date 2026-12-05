@@ -55,7 +55,7 @@
         return r * .2126 + g * .7152 + b * .0722;
     }
     // Read the active stylesheet's default, including accent mixes and custom Neumorphism bases.
-    // Text overrides live on body so the original palette is always available on html.
+    // The theme palette stays available even while a custom glyph colour is active.
     let swatch;
     function textPalette() {
         const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
@@ -80,9 +80,9 @@
         if (transparency !== null) root.style.setProperty('--pane-fill', (100 - transparency) + '%');
         root.dataset.theme = scheme();
         if (design === 'apioai-liquid-glass') {
-            // Fade the optical coatings over the last few points of transparency.
-            const naturalFill = root.dataset.theme === 'dark' ? 8 : 4;
-            const gain = transparency === null || solid ? 1 : Math.min(1, (100 - transparency) / naturalFill);
+            // The slider is shared across light and dark. Preserve reading contrast in both
+            // at 96%, then fade the coating to zero at full transmission.
+            const gain = transparency === null || solid ? 1 : Math.min(1, (100 - transparency) / 4);
             root.style.setProperty('--water-finish-weight', gain);
             root.toggleAttribute('data-glass-clear', gain === 0);
         }
@@ -103,24 +103,9 @@
         if (weight === 'theme') delete root.dataset.textWeight;
         else root.dataset.textWeight = weight;
         const ink = textColors[scheme()];
-        if (ink) {
-            const level = luminance(ink), lightBackdrop = level < .179;
-            root.dataset.textBackdrop = lightBackdrop ? 'light' : 'dark';
-            root.style.setProperty('--apioai-ink', ink);
-            // Leave headroom for the tint and reflection composited above the reading filter.
-            const limit = lightBackdrop ? Math.min(1, 5.5 * (level + .05) - .05) : Math.max(0, (level + .05) / 5.5 - .05);
-            const srgb = limit <= .0031308 ? 12.92 * limit : 1.055 * limit ** (1 / 2.4) - .055;
-            root.style.setProperty('--apioai-reading-limit', limit);
-            root.style.setProperty('--apioai-reading-veil', lightBackdrop ? 'rgb(255 255 255 / ' + srgb + ')' : 'rgb(0 0 0 / ' + (1 - srgb) + ')');
-            const field = lightBackdrop ? Math.max(241, Math.ceil(255 * srgb)) : Math.min(39, Math.floor(255 * srgb));
-            root.style.setProperty('--apioai-field', 'rgb(' + [field, field, field].join(' ') + ')');
-        } else {
-            delete root.dataset.textBackdrop;
-            root.style.removeProperty('--apioai-ink');
-            root.style.removeProperty('--apioai-reading-limit');
-            root.style.removeProperty('--apioai-reading-veil');
-            root.style.removeProperty('--apioai-field');
-        }
+        root.toggleAttribute('data-text-color', !!ink);
+        if (ink) root.style.setProperty('--apioai-ink', ink);
+        else root.style.removeProperty('--apioai-ink');
         root.dataset.solid = String(solid);
         root.toggleAttribute('data-custom-color', color !== defaultColor);
         if (color === defaultColor) root.style.removeProperty('--user-color');

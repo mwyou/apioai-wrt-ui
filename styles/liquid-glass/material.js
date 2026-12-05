@@ -5,14 +5,35 @@
     const storageKey = 'apioai-liquid-glass.material';
     const opaqueMedia = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     const groups = { navigation: '导航', buttons: '按钮', cards: '卡片', sliders: '滑块' };
+    // Tint is a multiplier of the global fill. A fully transparent global still reaches every layer.
+    const layers = {
+        frame: {label:'右侧基板', tint:0, blur:2},
+        navigation: {label:'顶栏与侧栏', tint:.75, blur:4},
+        navButtons: {label:'导航按钮（顶栏与侧栏）', tint:1.25, blur:8},
+        cards: {label:'右侧内容卡片', tint:2, blur:12},
+        controls: {label:'内容区浮动控件', tint:3, blur:16},
+        dialogs: {label:'弹窗与弹出菜单', tint:4, blur:22}
+    };
     const maxRefraction = 300;
-    const defaults = { finish: 'clear', refraction: 85, refractionWidth: 20, relief: 0, elasticity: 70, distance: 68, rounded: true, contrast: false,
+    const limits = { transparency: 100, blur: 32, refraction: maxRefraction, refractionWidth: 100, relief: 100, elasticity: 100 };
+    const defaults = { finish: 'layered', refraction: 85, refractionWidth: 20, relief: 0, elasticity: 70, distance: 68, rounded: true, contrast: false,
         clearText: true, shape: 'circle', components: Object.keys(groups) };
     function normalize(raw) {
         const val = raw && typeof raw === 'object' ? raw : {};
         const percent = (key, max = 100) => Number.isFinite(val[key]) ? Math.min(max, Math.max(0, Math.round(val[key]))) : defaults[key];
-        return { finish: val.finish === 'frost' ? 'frost' : 'clear', refraction: percent('refraction', maxRefraction),
+        const overrides = {};
+        for (const id of Object.keys(layers)) {
+            const fields = val.layers?.[id];
+            if (!fields || typeof fields !== 'object') continue;
+            const layer = {};
+            for (const [key, max] of Object.entries(limits))
+                if (Number.isFinite(fields[key])) layer[key] = Math.max(0, Math.min(max, Math.round(fields[key])));
+            if (['frost', 'clear'].includes(fields.finish)) layer.finish = fields.finish;
+            if (Object.keys(layer).length) overrides[id] = layer;
+        }
+        return { finish: ['clear','frost'].includes(val.finish) ? val.finish : 'layered', refraction: percent('refraction', maxRefraction),
             refractionWidth: percent('refractionWidth'), relief: percent('relief'),
+            layers: overrides, editing: Object.hasOwn(layers, val.editing) ? val.editing : 'all',
             elasticity: percent('elasticity'), distance: percent('distance'), rounded: val.rounded !== false, contrast: val.contrast === true,
             clearText: val.clearText !== false, shape: ['circle', 'capsule', 'panel'].includes(val.shape) ? val.shape : defaults.shape,
             components: Array.isArray(val.components) ? Object.keys(groups).filter(k => val.components.includes(k)) : Object.keys(groups) };
@@ -20,6 +41,21 @@
     let stored;
     try { stored = JSON.parse(localStorage.getItem(storageKey)); } catch (_) {}
     let settings = normalize(stored);
+    function forLayer(id) {
+        const depth = layers[id] || layers.cards;
+        const global = window.apioaiAppearance?.get().transparency ?? 96;
+        const transparency = Math.max(0, Math.round(100 - (100 - global) * depth.tint));
+        const finish = settings.finish === 'layered' ? (id === 'frame' ? 'clear' : 'frost') : settings.finish;
+        return { ...settings, transparency, finish, blur: depth.blur,
+            ...(id === 'frame' ? {refraction:0, relief:0, finish:'clear'} : null), ...settings.layers[id] };
+    }
+    const main = document.querySelector('#maincontent.ag-main');
+    if (main) {
+        const frame = document.createElement('div');
+        frame.className = 'ag-frame-glass';
+        frame.setAttribute('aria-hidden', 'true');
+        main.prepend(frame);
+    }
     function paint() {
         root.dataset.liquidFinish = settings.finish;
         root.dataset.liquidRound = String(settings.rounded);
@@ -35,10 +71,15 @@
         try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch (_) {}
         paint();
     }
+    function edit(key, value) {
+        const id = settings.editing;
+        if (id === 'all' || !(key === 'finish' || Object.hasOwn(limits, key))) return save({[key]: value});
+        save({layers: {...settings.layers, [id]: {...settings.layers[id], [key]: value}}});
+    }
     // Coordinates are CSS pixels from the top left of the lens, independent of its position on screen.
-    function refractionProfile(halfW, halfH, nominalRim) {
+    function refractionProfile(halfW, halfH, nominalRim, widthPercent = settings.refractionWidth) {
         const half = Math.min(halfW, halfH);
-        const width = settings.refractionWidth / 100;
+        const width = widthPercent / 100;
         const rim = Math.min(half, 2 + (nominalRim - 2) * Math.min(1, width / .2));
         const reach = Math.max(rim, 1.7 * half * width ** 1.4);
         const mix = width * width;
@@ -67,7 +108,7 @@
             }
         };
     }
-    window.apioaiLiquidMaterial = { get: () => ({ ...settings, components: [...settings.components] }), refractionProfile };
+    window.apioaiLiquidMaterial = { get: () => ({ ...settings, components: [...settings.components] }), forLayer, refractionProfile };
     paint();
     const contacts = new Map();
 
@@ -83,7 +124,7 @@
         satellite.style.left = (orbX - orbR) + 'px';
         satellite.style.top = (y - orbR) + 'px';
         const radius = Math.min(halfW, halfH, parseFloat(getComputedStyle(main).borderTopLeftRadius));
-        stage.dropSurface?.render({x, y, halfW, halfH, radius, orbX, orbR}, settings, contacts.get(main));
+        stage.dropSurface?.render({x, y, halfW, halfH, radius, orbX, orbR}, forLayer(settings.editing), contacts.get(main));
         return { start, end };
     }
 
@@ -117,8 +158,14 @@
                       <p class="ag-note" id="ag-drop-instructions">拖动试样的边缘，松手看它回弹。把小水滴拉近，两滴会连在一起。</p>
                     </div>
                     <div class="ag-material-controls">
+                      <div class="ag-setting-row"><label for="ag-water-layer">调整图层</label><select id="ag-water-layer">
+                        <option value="all">全局</option>${Object.entries(layers).map(([id, layer]) => '<option value="' + id + '">' + layer.label + '</option>').join('')}</select></div>
+                      <div class="ag-setting-row" data-layer-only hidden><label for="ag-layer-transparency">本层透明度</label><div class="ag-material-range">
+                        <input id="ag-layer-transparency" data-range="transparency" type="range" min="0" max="100"><output for="ag-layer-transparency"></output></div></div>
                       <div class="ag-setting-row"><span>材质</span><div class="ag-material-choice" data-choice="finish" role="group" aria-label="材质">
-                        <button type="button" value="clear">清透</button><button type="button" value="frost">磨砂</button></div></div>
+                        <button type="button" value="layered">按层级</button><button type="button" value="clear">清透</button><button type="button" value="frost">磨砂</button></div></div>
+                      <div class="ag-setting-row" data-layer-only hidden><label for="ag-layer-blur">磨砂半径</label><div class="ag-material-range">
+                        <input id="ag-layer-blur" data-range="blur" type="range" min="0" max="32"><output for="ag-layer-blur"></output></div></div>
                       <div class="ag-setting-row"><label for="ag-water-refraction">折射强度</label><div class="ag-material-range">
                         <input id="ag-water-refraction" data-range="refraction" type="range" min="0" max="${maxRefraction}"><output for="ag-water-refraction"></output></div></div>
                       <div class="ag-setting-row"><label for="ag-water-width">折射宽度</label><div class="ag-material-range">
@@ -149,9 +196,6 @@
             }
             const stage = this.querySelector('.ag-drop-stage');
             const redrawDrops = () => connectDrops(stage, settings.distance);
-            this.repaint = redrawDrops;
-            window.addEventListener('apioai-appearance', redrawDrops);
-            opaqueMedia.addEventListener('change', redrawDrops);
             import(fusionURL.href).then(({ default: DropSurface }) => {
                 stage.dropSurface = new DropSurface(stage);
                 if (this.isConnected) redrawDrops();
@@ -159,19 +203,33 @@
             this.dropObserver = new ResizeObserver(redrawDrops);
             this.dropObserver.observe(stage);
             const draw = () => {
+                const material = forLayer(settings.editing);
+                this.querySelector('#ag-water-layer').value = settings.editing;
+                this.querySelectorAll('[data-layer-only]').forEach(row => { row.hidden = settings.editing === 'all'; });
+                this.querySelector('[value=layered]').hidden = settings.editing !== 'all';
+                this.querySelector('#ag-layer-blur').disabled = material.finish === 'clear';
+                this.querySelector('[data-reset]').textContent = settings.editing === 'all' ? '恢复默认' : '恢复本层默认';
+                this.querySelector('#ag-water-elasticity').closest('.ag-setting-row').hidden = settings.editing === 'frame';
+                for (const shared of this.querySelectorAll('.ag-material-checks')) shared.hidden = settings.editing !== 'all';
                 this.querySelector('.ag-drop-demo').dataset.shape = settings.shape;
-                this.querySelectorAll('[data-choice] button').forEach(b =>
-                    b.setAttribute('aria-pressed', String(settings[b.parentElement.dataset.choice] === b.value)));
+                this.querySelectorAll('[data-choice] button').forEach(b => {
+                    const values = settings.editing === 'all' ? settings : material;
+                    b.setAttribute('aria-pressed', String(values[b.parentElement.dataset.choice] === b.value));
+                });
                 this.querySelectorAll('[data-range]').forEach(input => {
-                    const value = settings[input.dataset.range];
+                    const value = material[input.dataset.range];
                     input.value = value;
-                    input.setAttribute('aria-valuetext', value + '%');
-                    input.nextElementSibling.value = value + '%';
+                    const unit = input.dataset.range === 'blur' ? ' px' : '%';
+                    input.setAttribute('aria-valuetext', value + unit);
+                    input.nextElementSibling.value = value + unit;
                 });
                 this.querySelectorAll('[data-flag]').forEach(c => { c.checked = settings[c.dataset.flag]; });
                 this.querySelectorAll('[data-component]').forEach(c => { c.checked = settings.components.includes(c.dataset.component); });
                 redrawDrops();
             };
+            this.repaint = draw;
+            window.addEventListener('apioai-appearance', draw);
+            opaqueMedia.addEventListener('change', draw);
             const droplet = stage.querySelector('.ag-drop-satellite');
             droplet.addEventListener('keydown', e => {
                 const steps = { ArrowLeft: -2, ArrowRight: 2, Home: -100, End: 100 };
@@ -203,13 +261,21 @@
             });
             this.addEventListener('click', event => {
                 const button = event.target.closest('button');
-                if (button?.hasAttribute('data-reset')) save(defaults);
-                else if (button?.parentElement.dataset.choice) save({ [button.parentElement.dataset.choice]: button.value });
+                if (button?.hasAttribute('data-reset')) {
+                    if (settings.editing === 'all') save(defaults);
+                    else {
+                        const overrides = {...settings.layers};
+                        delete overrides[settings.editing];
+                        save({layers:overrides});
+                    }
+                }
+                else if (button?.parentElement.dataset.choice) edit(button.parentElement.dataset.choice, button.value);
                 else return;
                 draw();
             });
             this.addEventListener('input', ({ target }) => {
-                if (target.dataset.range) save({ [target.dataset.range]: target.valueAsNumber });
+                if (target.id === 'ag-water-layer') save({editing: target.value});
+                else if (target.dataset.range) edit(target.dataset.range, target.valueAsNumber);
                 else if (target.dataset.flag) save({ [target.dataset.flag]: target.checked });
                 else if (target.dataset.component) save({ components: [...this.querySelectorAll('[data-component]:checked')].map(c => c.dataset.component) });
                 else return;
@@ -229,7 +295,7 @@
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const navigation = '#ag-nav a, #ag-tabs :is(a,button)';
     const buttons = '.ag-round, .ag-primary, .ag-secondary, .ag-segmented button, button.btn, a.btn, .ag-material-choice button';
-    const cards = '.ag-panel.ag-glass, .ag-hero.ag-glass';
+    const cards = '.ag-panel.ag-glass, .ag-hero.ag-glass, [data-water-native]';
     const svgNS = 'http://www.w3.org/2000/svg';
     let press, sequence = 0, kernel, definitions;
 
@@ -301,6 +367,22 @@
         }
         plane.style.backdropFilter = plane.style.webkitBackdropFilter = filter;
         const w = box.width, h = box.height, r = Math.min(parseFloat(style.borderTopLeftRadius) || 0, w / 2, h / 2);
+        let feather;
+        if (blur) {
+            // Feather only the sampled backdrop. The moving border, glyphs and hit target stay sharp.
+            const bounds = { x: 0, y: 0, width: w + 2 * pad, height: h + 2 * pad };
+            const edge = svgNode('filter', { id: id + '-frost-edge', ...bounds, filterUnits: 'userSpaceOnUse' });
+            const softness = Math.min(4, blur * .24);
+            edge.append(svgNode('feMorphology', {operator: 'erode', radius: softness}),
+                svgNode('feGaussianBlur', {stdDeviation: softness}));
+            const mask = svgNode('mask', { id: id + '-frost-mask', ...bounds, maskUnits: 'userSpaceOnUse',
+                maskContentUnits: 'userSpaceOnUse', 'mask-type': 'alpha' });
+            const polygon = svgNode('polygon', { fill: 'white', filter: 'url(#' + edge.id + ')' });
+            mask.append(polygon);
+            definitions.append(edge, mask);
+            plane.style.maskImage = 'url("#' + mask.id + '")';
+            feather = {edge, mask, polygon};
+        }
         const points = [];
         function line(x, y) {
             const last = points.at(-1);
@@ -318,10 +400,10 @@
         corner(r, h-r, Math.PI/2); corner(r, r, Math.PI);
         line(points[0][0], points[0][1]);
         host.setAttribute('data-drag-backdrop', '');
-        return {plane, optics, points, pad};
+        return {plane, optics, points, pad, feather};
     }
     function bendBackdrop(p) {
-        const {plane, points, pad} = p.backdrop;
+        const {plane, points, pad, feather} = p.backdrop;
         const outline = points.map(([x,y]) => {
             let tx = x, ty = y;
             if (Math.hypot(x - p.cx, y - p.cy) < p.radius + Math.hypot(p.dx, p.dy)) {
@@ -332,9 +414,10 @@
                     ty = y + (p.dy - p.indent*ny) * w;
                 }
             }
-            return (pad+tx).toFixed(2) + 'px ' + (pad+ty).toFixed(2) + 'px';
+            return [(pad+tx).toFixed(2), (pad+ty).toFixed(2)];
         });
-        plane.style.clipPath = 'polygon(' + outline.join(',') + ')';
+        if (feather) feather.polygon.setAttribute('points', outline.map(point => point.join(',')).join(' '));
+        else plane.style.clipPath = 'polygon(' + outline.map(([x,y]) => x + 'px ' + y + 'px').join(',') + ')';
     }
     function mount(host, box, radius) {
         if (!definitions) {
@@ -378,6 +461,8 @@
             p.host.removeAttribute('data-drag-backdrop');
             p.backdrop.plane.remove();
             p.backdrop.optics?.remove();
+            p.backdrop.feather?.edge.remove();
+            p.backdrop.feather?.mask.remove();
         }
         contacts.delete(p.host);
         if (p.stage) connectDrops(p.stage, settings.distance);
@@ -421,7 +506,9 @@
     function begin(host, x, y, id) {
         const demo = host.matches('.ag-drop-demo'), card = host.matches(cards);
         const group = card ? 'cards' : host.matches(navigation) ? 'navigation' : 'buttons';
-        if (motion.matches || !settings.elasticity || (!demo && !settings.components.includes(group))) return;
+        const layer = demo ? settings.editing : host.closest('[data-water-layer]')?.dataset.waterLayer || (card ? 'cards' : 'controls');
+        const elasticity = forLayer(layer).elasticity;
+        if (motion.matches || !elasticity || (!demo && !settings.components.includes(group))) return;
         release();
         const box = host.getBoundingClientRect();
         const radius = Math.max(11, Math.min(card ? 82 : 56, box.width * .46, box.height * .9));
@@ -431,7 +518,7 @@
             from = { cx: previous.cx, cy: previous.cy, dx: previous.dx, dy: previous.dy, indent: previous.indent };
         if (previous) clear(previous);
         const p = { host, radius, id, startX: x, startY: y, nextX: x, nextY: y, from, began: performance.now(),
-            force: settings.elasticity / 100, stage: demo ? host.closest('.ag-drop-stage') : null, ...mount(host, box, radius) };
+            force: elasticity / 100, stage: demo ? host.closest('.ag-drop-stage') : null, ...mount(host, box, radius) };
         press = p;
         contacts.set(host, p);
         position(p, p.began);

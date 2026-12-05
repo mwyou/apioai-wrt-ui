@@ -659,8 +659,14 @@ html.ag-admin { height: 100%; overflow: hidden; }
 :root[data-user-font], :root[data-user-font] :is(body.ag-native, body.ag-auth) {
     font-family: var(--apioai-font); font-synthesis: weight style;
 }
-:root[data-text-backdrop] :is(body.ag-native, body.ag-auth) {
-    --ink: var(--apioai-ink); --muted: var(--apioai-ink); --faint: var(--apioai-ink);
+@media (forced-colors: none) {
+    /* currentColor also paints SVGs, borders and controls. Override only glyph paint. */
+    :root[data-text-color] :is(body.ag-native, body.ag-auth) { -webkit-text-fill-color: var(--apioai-ink); }
+    :root[data-text-color] :is(.ag-icon, .fa, [class^="icon-"], [class*=" icon-"], svg, pre, code, kbd,
+        .xterm, .CodeMirror, .monaco-editor),
+    :root[data-text-color] ::before, :root[data-text-color] ::after, :root[data-text-color] ::placeholder {
+        -webkit-text-fill-color: currentColor;
+    }
 }
 :root[data-text-weight=normal] { --apioai-weight: 400; }
 :root[data-text-weight=bold] { --apioai-weight: 700; }

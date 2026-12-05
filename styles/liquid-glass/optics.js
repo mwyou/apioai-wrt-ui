@@ -1,7 +1,10 @@
 'use strict';
 (() => {
     const svgNS = 'http://www.w3.org/2000/svg';
-    const surfaces = '.ag-drop-demo, .ag-hero, .ag-panel.ag-glass, .ag-main > .ag-heading, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
+    const nativePanes = '.ag-view :is(.cbi-section, .panel):not(#cbi-network-interface, .ag-panel, .ag-panel *, .cbi-section *, .panel *, .modal *), #cbi-network-interface .cbi-section-table-row';
+    const overlays = '.ag-login, #modal_overlay > .modal, .cbi-dropdown > ul, .ag-suggestions';
+    const navigationButtons = '#ag-nav a, .ag-heading button, .ag-heading a';
+    const surfaces = '.ag-frame-glass, .ag-drop-demo, .ag-hero, .ag-panel.ag-glass, .ag-main > .ag-heading, .ag-sidebar, .ag-round, .ag-segmented, input[type=search], ' + navigationButtons + ', ' + overlays + ', ' + nativePanes;
     const reduced = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     // An SVG filter on the backdrop is currently enabled only on Blink.
     const blink = navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium') ??
@@ -50,47 +53,35 @@
     svg.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden';
     const defs = svgNode('defs', {});
     svg.append(defs);
+    const readingWeight = transparency => Math.min(1, (100 - transparency) / 4);
+    const readingFilter = (mode, weight) => weight ? 'url("#ag-glass-reading-' + mode + '-' + weight * 100 + '")' : 'brightness(1)';
     if (refracts) {
-        // Tone-map the backdrop itself. Bright sky in light mode and deep shadows in
-        // dark mode stay close to their original values. No wallpaper sampling on scroll.
-        for (const mode of ['light', 'dark', 'custom']) {
-            const id = 'ag-glass-reading-' + mode;
+        // An integer transparency slider has four nonzero coating strengths between 96% and 100%.
+        for (const mode of ['light', 'dark']) for (const weight of [.25, .5, .75, 1]) {
+            const light = mode === 'light', id = 'ag-glass-reading-' + mode + '-' + weight * 100;
             const filter = svgNode('filter', { id, x: 0, y: 0, width: '100%', height: '100%', 'color-interpolation-filters': 'linearRGB' });
-            // Alpha is the relative luminance underneath this pixel. Mix a neutral
-            // veil only where that luminance competes with the foreground.
-            const luminance = svgNode('feColorMatrix', { type: 'luminanceToAlpha' });
+            const values = Array.from({length:65}, (_, i) => {
+                const l = i / 64, target = light ? .34 + .30 * l : .065 + .066 * l;
+                const opacity = light ? (target - l) / Math.max(.001, 1 - l) : 1 - target / Math.max(.001, l);
+                return (weight * Math.max(0, opacity)).toFixed(4);
+            });
             const transfer = svgNode('feComponentTransfer', { result: 'opacity' });
-            const curve = svgNode('feFuncA', { type: 'table' }), flood = svgNode('feFlood', {});
-            let previous;
-            function tune() {
-                const root = document.documentElement, custom = mode === 'custom';
-                const light = custom ? root.dataset.textBackdrop === 'light' : mode === 'light';
-                const limit = custom ? root.style.getPropertyValue('--apioai-reading-limit') : '';
-                if (custom && !limit) return;
-                const weight = Number(root.style.getPropertyValue('--water-finish-weight') || 1);
-                const key = [light, limit, weight].join(',');
-                if (key === previous) return;
-                previous = key;
-                const alpha = Array.from({length:65}, (_, i) => {
-                    const l = i / 64;
-                    const target = custom ? Number(limit) : light ? .34 + .30 * l : .065 + .066 * l;
-                    const opacity = light ? (target - l) / Math.max(.001, 1 - l) : 1 - target / Math.max(.001, l);
-                    return (weight * Math.max(0, opacity)).toFixed(4);
-                });
-                curve.setAttribute('tableValues', alpha.join(' '));
-                flood.setAttribute('flood-color', light ? 'white' : 'black');
-            }
-            tune();
-            window.addEventListener('apioai-appearance', tune);
-            transfer.append(curve);
-            filter.append(luminance, transfer, flood,
+            transfer.append(svgNode('feFuncA', { type: 'table', tableValues: values.join(' ') }));
+            filter.append(svgNode('feColorMatrix', { type: 'luminanceToAlpha' }), transfer,
+                svgNode('feFlood', { 'flood-color': light ? 'white' : 'black' }),
                 svgNode('feComposite', { in2: 'opacity', operator: 'in', result: 'veil' }),
                 svgNode('feComposite', { in: 'veil', in2: 'SourceGraphic', operator: 'atop' }));
             defs.append(filter);
-            document.documentElement.style.setProperty('--reading-' + mode, 'url("#' + id + '")');
         }
+        const root = document.documentElement;
+        function tone() {
+            const weight = Number(root.style.getPropertyValue('--water-finish-weight') || 1);
+            for (const mode of ['light', 'dark']) root.style.setProperty('--reading-' + mode, readingFilter(mode, weight));
+        }
+        tone();
+        window.addEventListener('apioai-appearance', tone);
         document.body.append(svg);
-        document.documentElement.setAttribute('data-reading-filter', '');
+        root.setAttribute('data-reading-filter', '');
     }
     const active = new Map();
     let count = 0;
@@ -99,9 +90,23 @@
         const state = active.get(element);
         if (!state) return;
         const width = element.offsetWidth, height = element.offsetHeight;
-        const prefs = window.apioaiLiquidMaterial?.get();
+        const material = window.apioaiLiquidMaterial;
+        if (!material) return;
+        const layer = state.layer === 'preview' ? material.get().editing : state.layer;
+        const prefs = material.forLayer(layer);
+        const localWeight = readingWeight(prefs.transparency);
+        element.toggleAttribute('data-layer-fill', state.layer !== 'preview');
+        element.style.setProperty('--layer-fill', (100 - prefs.transparency) + '%');
+        element.style.setProperty('--water-finish-weight', localWeight);
+        element.style.setProperty('--water-saturation', 1 + .12 * localWeight);
+        const blur = (prefs.finish === 'frost' ? prefs.blur : 0) + 'px';
+        element.style.setProperty('--water-pane-blur', blur);
+        element.style.setProperty('--water-control-blur', blur);
+        if (refracts && prefs.clearText && layer !== 'frame' && document.documentElement.hasAttribute('data-reading-filter'))
+            element.style.setProperty('--reading-filter', readingFilter(document.documentElement.dataset.theme, localWeight));
+        else element.style.removeProperty('--reading-filter');
         const strength = (prefs?.refraction ?? 85) / 100;
-        if (!width || !height || !prefs || !strength || (state.group && !prefs.components.includes(state.group)) ||
+        if (!refracts || state.inView === false || !width || !height || !strength || (state.group && !prefs.components.includes(state.group)) ||
             document.documentElement.dataset.solid === 'true' || reduced.matches) {
             element.style.removeProperty('--liquid-filter');
             state.filter?.remove();
@@ -126,7 +131,7 @@
         const bevel = Math.max(2, Math.min(pane ? 19 : 15, radius || 8, width / 4, height / 4));
         const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
             filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
-        const profile = window.apioaiLiquidMaterial.refractionProfile(width / 2, height / 2, bevel);
+        const profile = material.refractionProfile(width / 2, height / 2, bevel, prefs.refractionWidth);
         const image = (amount, result) => svgNode('feImage', {
             href: normalMap(width, height, radius, profile, amount), x: 0, y: 0, width, height, preserveAspectRatio: 'none', result
         });
@@ -148,14 +153,27 @@
     }
 
     const resize = new ResizeObserver(entries => { for (const { target } of entries) updateFilter(target); });
+    const visibility = window.IntersectionObserver && new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+            const state = active.get(target);
+            if (state) { state.inView = isIntersecting; updateFilter(target); }
+        }
+    }, { rootMargin: '100px' });
     function observe(element) {
         if (element.matches('.ag-periods') && !element.hasAttribute('data-liquid-periods')) bindPeriods(element);
-        if (!refracts || active.has(element)) return;
-        let group = 'buttons';
-        if (element.matches('.ag-drop-demo')) group = null;
-        else if (element.matches('.ag-sidebar, #ag-tabs, .ag-heading')) group = 'navigation';
-        else if (element.matches('.ag-hero, .ag-panel, .ag-login, .modal')) group = 'cards';
-        active.set(element, { id: 'ag-liquid-' + ++count, size: '', group });
+        if (active.has(element)) return;
+        let group = 'buttons', layer = 'controls';
+        if (element.matches('.ag-frame-glass')) { group = null; layer = 'frame'; }
+        else if (element.matches('.ag-drop-demo')) { group = null; layer = 'preview'; }
+        else if (element.matches('.ag-sidebar,.ag-heading')) { group = 'navigation'; layer = 'navigation'; }
+        else if (element.matches(navigationButtons)) { group = 'navigation'; layer = 'navButtons'; }
+        else if (element.matches(overlays)) { group = 'cards'; layer = 'dialogs'; }
+        else if (element.matches('.ag-hero, .ag-panel') || element.matches(nativePanes)) { group = 'cards'; layer = 'cards'; }
+        const native = element.matches(nativePanes);
+        element.toggleAttribute('data-water-native', native);
+        element.dataset.waterLayer = layer;
+        active.set(element, { id: 'ag-liquid-' + ++count, size: '', group, layer, inView: !native || !visibility });
+        if (native && visibility) visibility.observe(element);
         resize.observe(element);
     }
     document.querySelectorAll(surfaces).forEach(observe);
@@ -171,11 +189,12 @@
         }
         for (const [node, state] of active) if (!node.isConnected) {
             resize.unobserve(node);
+            visibility?.unobserve(node);
             state.filter?.remove();
             active.delete(node);
         }
     }).observe(document.body, { subtree: true, childList: true });
-    const repaint = () => { if (refracts) active.forEach((_, el) => updateFilter(el)); };
+    const repaint = () => active.forEach((_, el) => updateFilter(el));
     reduced.addEventListener('change', repaint);
     window.addEventListener('apioai-appearance', repaint);
     window.addEventListener('apioai-material', repaint);
