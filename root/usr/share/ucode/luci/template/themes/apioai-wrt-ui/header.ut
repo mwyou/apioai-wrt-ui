@@ -52,7 +52,7 @@ function apioaiLoad(revision, load) {
     {% endif %}
     <header class="ag-heading{{ style.id == 'dream' ? '' : ' ag-glass' }}">
       <h1 class="ag-heading-title">{{ entityencode(title, true) }}</h1>
-      <div class="ag-heading-context"><p id="ag-heading-caption" hidden></p><nav id="ag-tabs" aria-label="当前功能的子页面" hidden></nav></div>
+      <div class="ag-heading-context"><nav id="ag-tabs" aria-label="当前功能的子页面" hidden></nav></div>
       <div class="ag-tools"><span id="indicators"></span><button type="button" class="ag-round" id="ag-toggle-look" aria-label="切换深浅外观"><i class="ag-icon i-circle-half" aria-hidden="true"></i></button></div>
     </header>
     {% if (style.id != 'dream'): %}

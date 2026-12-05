@@ -128,7 +128,6 @@ function showPageTabs(bar) {
         return;
     }
     const view = document.querySelector('.ag-view');
-    const caption = document.getElementById('ag-heading-caption');
     const hasLinks = ':has(> li[data-tab] > a)';
     const pageMenus = [
         ':scope > .cbi-tabmenu', ':scope > .cbi-map > .cbi-tabmenu',
@@ -146,7 +145,7 @@ function showPageTabs(bar) {
         const groups = sections[0].querySelectorAll(':scope > .cbi-tabmenu' + hasLinks);
         return groups.length === 1 ? groups[0] : null;
     }
-    let menu, description;
+    let menu;
     const buttons = new Map();
     // LuCI's switchTab() finds the tab panes beside the original menu.
     // Keep that relationship intact and delegate header buttons to the bound links.
@@ -182,19 +181,8 @@ function showPageTabs(bar) {
         buttons.clear();
         bar.replaceChildren();
         bar.hidden = true;
-        caption.hidden = true;
-        description?.classList.remove('ag-heading-source');
         menu = next;
         if (!menu) return;
-        description = menu.parentElement.matches('.cbi-section')
-            ? menu.parentElement.parentElement.querySelector(':scope > .cbi-map-descr')
-            : menu.previousElementSibling;
-        const text = description?.textContent.trim();
-        if (description?.matches('p,.cbi-map-descr') && !description.childElementCount && text && text.length <= 100) {
-            caption.textContent = text;
-            caption.hidden = false;
-            description.classList.add('ag-heading-source');
-        }
         update();
         state.observe(menu, { subtree: true, childList: true, characterData: true, attributes: true,
             attributeFilter: ['class', 'hidden', 'data-errors', 'data-tab-disabled'] });
