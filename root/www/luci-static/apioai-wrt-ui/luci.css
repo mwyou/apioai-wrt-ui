@@ -86,7 +86,7 @@ body.ag-native a:hover { text-decoration: none; }
     overflow: visible;
 }
 .ag-main > .ag-heading {
-    position: relative; top: auto; margin: 2px 3px 0 1px; padding: 4px clamp(10px, 1vw, 16px);
+    position: relative; top: auto; margin: 2px 3px 0 1px; padding: 10px clamp(10px, 1vw, 16px);
     border-radius: 15px;
 }
 .ag-main > .ag-heading + .ag-content-scroll {

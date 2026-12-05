@@ -19,14 +19,25 @@
     const options = ['auto', 'light', 'dark'];
     let mode = options.includes(settings.mode) ? settings.mode : designs[design].mode;
     const hasBackdrop = designs[design].backdrop === true;
-    let backdrop = hasBackdrop && settings.backdrop !== 'gradient' ? 'optical' : 'gradient';
+    const defaultBackdrop = hasBackdrop ? 'optical' : 'gradient';
+    let backdrop = settings.backdrop === 'custom' && settings.hasWallpaper ? 'custom'
+        : settings.backdrop === 'gradient' ? 'gradient' : defaultBackdrop;
+    let hasWallpaper = settings.hasWallpaper === true;
+    let wallpaperURL;
+    let transparency = Number.isInteger(settings.transparency) && settings.transparency >= 0 && settings.transparency <= 100
+        ? settings.transparency : null;
     let solid = settings.solid === true;
     let color = validColor(settings.color) ? settings.color.toUpperCase() : defaultColor;
     function paint() {
         const dark = mode === 'auto' ? system.matches : mode === 'dark';
         const root = document.documentElement;
         root.dataset.design = design;
-        if (hasBackdrop) root.dataset.backdrop = backdrop;
+        if (hasBackdrop || backdrop === 'custom') root.dataset.backdrop = backdrop === 'custom' && !wallpaperURL ? defaultBackdrop : backdrop;
+        else delete root.dataset.backdrop;
+        if (wallpaperURL && backdrop === 'custom') root.style.setProperty('--apioai-wallpaper', 'url("' + wallpaperURL + '")');
+        else root.style.removeProperty('--apioai-wallpaper');
+        root.toggleAttribute('data-pane-transparency', transparency !== null && !solid);
+        if (transparency !== null) root.style.setProperty('--pane-fill', (100 - transparency) + '%');
         root.dataset.theme = dark ? 'dark' : 'light';
         root.dataset.solid = String(solid);
         root.toggleAttribute('data-custom-color', color !== defaultColor);
@@ -34,21 +45,82 @@
         else root.style.setProperty('--user-color', color);
         window.dispatchEvent(new Event('apioai-appearance'));
     }
+    function persist() {
+        try {
+            localStorage.setItem(key, JSON.stringify({ mode, solid, color, transparency, hasWallpaper,
+                backdrop: hasBackdrop || backdrop === 'custom' ? backdrop : undefined }));
+        } catch (_) {}
+        paint();
+    }
+    // One image per style and browser. Commit the blob before changing the active background.
+    function wallpaperStore(blob) {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open('apioai-wallpapers', 1);
+            request.onupgradeneeded = () => request.result.createObjectStore('images');
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const db = request.result;
+                const tx = db.transaction('images', blob ? 'readwrite' : 'readonly');
+                const images = tx.objectStore('images');
+                const op = blob ? images.put(blob, design) : images.get(design);
+                tx.oncomplete = () => { db.close(); resolve(op.result); };
+                tx.onabort = () => { db.close(); reject(tx.error); };
+            };
+        });
+    }
+    function useImage(blob) {
+        if (wallpaperURL) URL.revokeObjectURL(wallpaperURL);
+        wallpaperURL = URL.createObjectURL(blob);
+    }
+    let imageRevision = 0;
+    if (hasWallpaper) wallpaperStore().then(blob => {
+        if (wallpaperURL) return;
+        if (blob) useImage(blob);
+        else { hasWallpaper = false; if (backdrop === 'custom') backdrop = defaultBackdrop; }
+        paint();
+    }).catch(() => {});
+    async function setWallpaper(file) {
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type))
+            throw new Error('请选择 JPG、PNG、WebP 或 AVIF 图片。');
+        const revision = ++imageRevision;
+        const url = URL.createObjectURL(file);
+        try {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            const ratio = Math.min(1, 2560 / Math.max(image.naturalWidth, image.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .88));
+            if (!blob) throw new Error();
+            if (revision !== imageRevision) return;
+            await wallpaperStore(blob);
+            if (revision !== imageRevision) return;
+            useImage(blob);
+            hasWallpaper = true;
+            backdrop = 'custom';
+            persist();
+        } finally { URL.revokeObjectURL(url); }
+    }
     window.apioaiAppearance = {
         name: designs[design].name,
-        defaultColor, hasBackdrop,
+        defaultColor, hasBackdrop, setWallpaper,
         get() {
-            return { mode, solid, color, backdrop };
+            const dark = document.documentElement.dataset.theme === 'dark';
+            const natural = { 'apioai-wrt-ui': color !== defaultColor ? 22 : dark ? 23 : 34, 'apioai-liquid-glass': dark ? 67 : 79,
+                'apioai-glassmorphism': dark ? 92 : 53, 'apioai-neumorphism': 0 };
+            return { mode, solid, color, backdrop, hasWallpaper, transparency: transparency ?? natural[design] };
         },
-        set(next, reduced, chosen, background) {
+        set(next, reduced, chosen, background, percent) {
             if (options.includes(next)) mode = next;
             solid = reduced === true;
-            if (hasBackdrop && ['optical', 'gradient'].includes(background)) backdrop = background;
+            if (background === 'gradient' || (hasBackdrop && background === 'optical') || (hasWallpaper && background === 'custom'))
+                backdrop = background;
+            if (Number.isFinite(percent)) transparency = Math.max(0, Math.min(100, Math.round(percent)));
             if (validColor(chosen)) color = chosen.toUpperCase();
-            try {
-                localStorage.setItem(key, JSON.stringify(hasBackdrop ? { mode, solid, color, backdrop } : { mode, solid, color }));
-            } catch (_) {}
-            paint();
+            persist();
         }
     };
     system.addEventListener('change', paint);

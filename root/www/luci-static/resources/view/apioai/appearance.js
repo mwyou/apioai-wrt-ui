@@ -64,10 +64,30 @@ return view.extend({
             E('option', { value: 'light' }, ['浅色']),
             E('option', { value: 'dark' }, ['深色'])
         ]);
+        const custom = E('option', { value: 'custom' }, ['我的壁纸']);
         const background = E('select', { id: 'ag-backdrop' }, [
-            E('option', { value: 'optical' }, ['光学纹理']),
-            E('option', { value: 'gradient' }, ['柔和渐变'])
+            ...(prefs.hasBackdrop ? [E('option', { value: 'optical' }, ['光学纹理'])] : []),
+            E('option', { value: 'gradient' }, [prefs.hasBackdrop ? '柔和渐变' : '默认背景']), custom
         ]);
+        const file = E('input', { type: 'file', hidden: '', accept: 'image/jpeg,image/png,image/webp,image/avif', 'aria-label': '壁纸图片' });
+        const choose = E('button', { type: 'button', class: 'btn' }, ['更换壁纸']);
+        const fileStatus = E('small', { role: 'status', class: 'ag-wallpaper-status' });
+        choose.addEventListener('click', () => file.click());
+        file.addEventListener('change', async () => {
+            const image = file.files[0];
+            if (!image) return;
+            choose.disabled = background.disabled = true;
+            fileStatus.textContent = '正在读取图片…';
+            try {
+                await prefs.setWallpaper(image);
+                fileStatus.textContent = '壁纸已保存在此浏览器。';
+            } catch (error) {
+                fileStatus.textContent = error.name === 'QuotaExceededError' ? '浏览器存储空间不足，请换一张较小的图片。'
+                    : error.message?.startsWith('请选择') ? error.message : '无法读取或保存这张图片，请换一张后重试。';
+            } finally { file.value = ''; choose.disabled = background.disabled = false; }
+        });
+        const opacity = E('input', { id: 'ag-transparency', type: 'range', min: 0, max: 100, step: 1 });
+        const percent = E('output', { for: 'ag-transparency' });
         const check = E('input', { id: 'ag-reduce', type: 'checkbox' });
         const picker = E('input', { id: 'ag-color', type: 'color' });
         const hex = E('input', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off',
@@ -79,7 +99,12 @@ return view.extend({
             const s = prefs.get();
             select.value = s.mode;
             check.checked = s.solid;
+            custom.hidden = custom.disabled = !s.hasWallpaper;
             background.value = s.backdrop;
+            opacity.disabled = s.solid;
+            opacity.value = s.solid ? 0 : s.transparency;
+            percent.value = opacity.value + '%';
+            opacity.setAttribute('aria-valuetext', percent.value);
             picker.value = s.color;
             if (document.activeElement !== hex) {
                 hex.value = s.color;
@@ -98,7 +123,8 @@ return view.extend({
         });
         hex.addEventListener('blur', () => { if (error.hidden) hex.value = prefs.get().color; });
         const change = () => prefs.set(select.value, check.checked, undefined, background.value);
-        background.addEventListener('change', change);
+        opacity.addEventListener('input', () => prefs.set(select.value, check.checked, undefined, undefined, opacity.valueAsNumber));
+        background.addEventListener('change', () => { fileStatus.textContent = ''; change(); });
         select.addEventListener('change', change);
         check.addEventListener('change', change);
         window.addEventListener('apioai-appearance', update);
@@ -106,8 +132,11 @@ return view.extend({
         const preferences = E('section', { class: 'ag-panel ag-glass' }, [
             E('div', { class: 'ag-card-head' }, [E('h2', {}, [prefs.name])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-look' }, ['外观模式']), select]),
-            ...(prefs.hasBackdrop ? [E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-backdrop' }, ['页面背景']), background])] : []),
-            ...(prefs.name === 'Neumorphism' ? [] : [E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-reduce' }, ['降低透明度']), check])]),
+            E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-backdrop' }, ['页面背景']),
+                E('div', { class: 'ag-wallpaper-controls' }, [background, choose, file, fileStatus])]),
+            E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-transparency' }, ['面板透明度']),
+                E('div', { class: 'ag-opacity-controls' }, [opacity, percent])]),
+            E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-reduce' }, ['使用实色面板']), check]),
             E('div', { class: 'ag-setting-row' }, [
                 E('label', { for: 'ag-color' }, ['主题配色']),
                 E('div', { class: 'ag-color-controls' }, [picker, hex, reset, error])

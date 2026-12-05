@@ -668,7 +668,7 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
 .ag-content-scroll:focus,
 .ag-nav-group h2:focus { outline: none; }
 .ag-content-scroll {
-    --heading-padding: clamp(7px, 1.1vh, 12px);
+    --heading-padding: clamp(12px, 1.65vh, 18px);
     --heading-fade: clamp(26px, 3.2vh, 36px);
     --heading-gap: 10px;
     flex: 1;
@@ -798,6 +798,23 @@ html body.ag-auth.ag-wallpaper::before {
     background:
         linear-gradient(#271c252b, #271c2538),
         url('login-background.png') center/cover no-repeat;
+}
+:root[data-design][data-backdrop='custom'] :is(body.ag-native, body.ag-auth)::before,
+:root[data-design][data-backdrop='custom'] .ag-content-scroll > .ag-heading::before {
+    background-image: var(--apioai-wallpaper, var(--page-background));
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+@media not (prefers-reduced-transparency: reduce) {
+    @media not (prefers-contrast: more) {
+        :root[data-design][data-theme][data-pane-transparency] {
+            --glass: color-mix(in srgb, var(--glass-solid) var(--pane-fill), transparent);
+            --clear: var(--glass); --tinted: var(--glass);
+        }
+        :root[data-design='apioai-wrt-ui'][data-pane-transparency] .ag-hero,
+        :root[data-design='apioai-neumorphism'][data-pane-transparency] :is(.ag-hero, .ag-panel.ag-glass, .ag-main > .ag-heading, .ag-sidebar.ag-glass, .ag-login, .ag-view > .cbi-section) {
+            background: var(--glass);
+        }
+    }
 }
 .ag-login {
     display: grid;

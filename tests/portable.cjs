@@ -318,6 +318,13 @@ function verifyAppearances() {
         win.apioaiAppearance.set('light', false, '#AA7733', 'gradient');
         assert.equal(html.dataset.backdrop, textured ? 'gradient' : undefined);
         assert.equal(JSON.parse(saved.get(design + '.appearance')).backdrop, textured ? 'gradient' : undefined);
+        win.apioaiAppearance.set('light', false, undefined, undefined, 78);
+        win.apioaiAppearance.set('dark', true);
+        assert.equal(win.apioaiAppearance.get().transparency, 78);
+        assert.equal(JSON.parse(saved.get(design + '.appearance')).transparency, 78);
+        win.apioaiAppearance.set('light', false, undefined, 'custom', 120);
+        assert.equal(win.apioaiAppearance.get().transparency, 100);
+        assert.equal(win.apioaiAppearance.get().backdrop, 'gradient', 'Only a saved image can be selected');
         assert.equal(saved.size, oldSize + (design === 'apioai-wrt-ui' ? 0 : 1));
         if (design !== 'apioai-wrt-ui') {
             assert.equal(fs.existsSync(path.join(staticDir, design, 'theme.css')), false);

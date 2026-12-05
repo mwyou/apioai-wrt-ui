@@ -1,8 +1,8 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "packs": {
     "liquid-glass": {
-      "sha256": "8aeb98e45f429836db2d68ec58008c50054ea6143135b63c6ce1a44eb9d7b386",
+      "sha256": "7944b4836f2b5a79681ae9e3984aaf81f6dcb1f741887e0f2c771ae0d1d351bf",
       "bytes": 133120
     },
     "glassmorphism": {

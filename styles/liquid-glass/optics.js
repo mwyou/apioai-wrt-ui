@@ -1,8 +1,7 @@
 'use strict';
 (() => {
     const svgNS = 'http://www.w3.org/2000/svg';
-    const rails = '#ag-tabs, .ag-periods';
-    const surfaces = '.ag-drop-skin, .ag-hero, .ag-traffic, .ag-ports, .ag-main > .ag-heading, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
+    const surfaces = '.ag-drop-demo, .ag-hero, .ag-traffic, .ag-ports, .ag-main > .ag-heading, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
     const reduced = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     // An SVG filter on the backdrop is currently enabled only on Blink.
     const blink = navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium') ??
@@ -81,7 +80,7 @@
             state.map.setAttribute('scale', state.scale * strength);
             return;
         }
-        const pane = state.group === 'cards' || element.matches('.ag-drop-skin');
+        const pane = state.group === 'cards' || element.matches('.ag-drop-demo');
         const bevel = Math.max(2, Math.min(pane ? 23 : 18, radius || 8, width / 4, height / 4));
         const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
             filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
@@ -96,42 +95,14 @@
         element.style.setProperty('--liquid-filter', 'url("#' + state.id + '")');
     }
 
-    // offsetLeft is in the scrollable rail's coordinates, even when a narrow
-    // screen has scrolled the selected link into view. A pseudo-element keeps
-    // the LuCI menu's child order and its native buttons and links intact.
-    function placeLens(rail) {
-        const target = rail.querySelector(':scope > [data-drag-target]') ||
-            rail.querySelector(':scope > :is([aria-pressed=true], [aria-current=page]):not([hidden])');
-        if (!target?.offsetWidth) {
-            rail.removeAttribute('data-lens');
-            return;
-        }
-        rail.style.setProperty('--lens-x', target.offsetLeft + 'px');
-        rail.style.setProperty('--lens-width', target.offsetWidth + 'px');
-        rail.setAttribute('data-lens', '');
-    }
-
-    const resize = new ResizeObserver(entries => {
-        for (const { target } of entries) {
-            if (refracts) updateFilter(target);
-            if (target.matches(rails)) placeLens(target);
-        }
-    });
+    const resize = new ResizeObserver(entries => { for (const { target } of entries) updateFilter(target); });
     function observe(element) {
-        if (active.has(element)) return;
-        const isRail = element.matches(rails);
-        if (!refracts && !isRail) return;
+        if (!refracts || active.has(element)) return;
         let group = 'buttons';
-        if (element.matches('.ag-drop-skin')) group = null;
+        if (element.matches('.ag-drop-demo')) group = null;
         else if (element.matches('.ag-sidebar, #ag-tabs, .ag-heading')) group = 'navigation';
         else if (element.matches('.ag-hero, .ag-panel, .ag-login, .modal')) group = 'cards';
-        const state = { id: 'ag-liquid-' + ++count, size: '', group };
-        if (isRail) {
-            state.selection = new MutationObserver(() => placeLens(element));
-            state.selection.observe(element, { childList: true, subtree: true, attributes: true,
-                attributeFilter: ['aria-current', 'aria-pressed', 'data-drag-target', 'hidden'] });
-        }
-        active.set(element, state);
+        active.set(element, { id: 'ag-liquid-' + ++count, size: '', group });
         resize.observe(element);
     }
     document.querySelectorAll(surfaces).forEach(observe);
@@ -147,7 +118,6 @@
         }
         for (const [node, state] of active) if (!node.isConnected) {
             resize.unobserve(node);
-            state.selection?.disconnect();
             state.filter?.remove();
             active.delete(node);
         }
