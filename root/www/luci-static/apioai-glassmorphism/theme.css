@@ -1,0 +1,74 @@
+/* Light passes through the panels. Colour belongs to the two lights behind them. */
+:root[data-design][data-theme] {
+    --lamp: var(--user-color, #e4b863);
+    --page: #0b1322; --ink: #f1f5fb; --muted: #bfccdd; --faint: #abbaCE;
+    --accent: color-mix(in srgb, var(--lamp) 78%, white);
+    --key: var(--accent); --rose: var(--lamp); --on-rose: #17191d;
+    --glass: rgb(255 255 255 / 8%); --glass-solid: #1c293b;
+    --rim: rgb(227 239 255 / 15%); --border: rgb(207 223 244 / 16%);
+    --select: #29394d; --well: rgb(221 236 255 / 7%);
+    --selected-tint: color-mix(in srgb, var(--lamp) 15%, var(--glass-solid));
+    --focus: var(--accent); --mint: #9ecfca; --mint-bg: #274140;
+    --lilac: #a8c5e9; --lilac-bg: #293b50; --alert: #ffadb6;
+    --chart-grid: rgb(187 209 237 / 18%); --chart-fill: color-mix(in srgb, var(--key) 18%, transparent);
+    --top-glint: rgb(255 255 255 / 21%); --bottom-edge: rgb(2 6 16 / 40%);
+    --surface-shadow: 0 14px 38px -15px rgb(2 6 16 / 66%);
+    --page-background:
+        radial-gradient(ellipse at 8% 2%, #33517abb, transparent 49%),
+        radial-gradient(ellipse at 85% -13%, color-mix(in srgb, var(--lamp) 26%, transparent), transparent 51%),
+        radial-gradient(ellipse at 94% 88%, #25456375, transparent 43%),
+        linear-gradient(135deg, var(--page), #101b2b 56%, #060a13);
+}
+:root[data-design][data-theme='light'] {
+    --page: #eaf0f4; --ink: #263546; --muted: #485c70; --faint: #546779;
+    --glass: rgb(255 255 255 / 47%); --glass-solid: #f3f6f7;
+    --rim: rgb(255 255 255 / 77%); --border: rgb(55 78 99 / 18%); --well: rgb(83 113 135 / 8%);
+    --select: #eef3f4; --accent: color-mix(in srgb, var(--lamp) 44%, #251e14);
+    --mint: #276b62; --mint-bg: #d4e6e1; --lilac: #4b6b86; --lilac-bg: #dbe6ed; --alert: #a0394c;
+    --top-glint: #fff; --bottom-edge: rgb(56 73 91 / 13%); --surface-shadow: 0 13px 35px -19px #38516b55;
+    --page-background: radial-gradient(ellipse at 9% 0%, #abc2d7ae, transparent 51%),
+        radial-gradient(ellipse at 90% 4%, color-mix(in srgb, var(--lamp) 33%, transparent), transparent 55%),
+        linear-gradient(130deg, #dce6ed, #f3f1e9 62%, #dce8ee);
+}
+:root[data-design][data-solid='true'] { --glass: var(--glass-solid); }
+.ag-glass, .ag-auth .ag-login, body.ag-native .ag-sidebar, :root[data-design] .ag-hero {
+    background: var(--glass); border: 1px solid var(--rim);
+    box-shadow: inset 0 1px 0 var(--top-glint), inset 0 -1px 0 var(--bottom-edge), var(--surface-shadow);
+    -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
+}
+.ag-hero, .ag-panel, .ag-login { border-radius: 24px; }
+.ag-sidebar .ag-brand { padding-block: 4px 15px; border-bottom: 1px solid var(--border); }
+.ag-nav-group h2, .ag-interface-head h3 .ag-icon { color: var(--ink); }
+#ag-nav a[aria-current] { color: var(--accent); background: var(--well); box-shadow: inset 2px 0 var(--key); }
+.ag-rates strong { color: var(--accent); }
+.ag-hero-content h2 { font-weight: 600; letter-spacing: -.035em; }
+.ag-hero-facts strong, .ag-rates strong { font-variant-numeric: tabular-nums; }
+.ag-tile { border-radius: 50%; }
+.ag-resource-list > div { padding-block: 3px; }
+.ag-segmented { border-color: var(--border); background: var(--well); }
+.ag-segmented button[aria-pressed=true] { color: var(--accent); background: var(--select); }
+.ag-auth .ag-primary, .ag-native :is(.cbi-button-save, .cbi-button-apply, .ag-primary) {
+    color: #17191d; background: var(--lamp); border-color: transparent; box-shadow: inset 0 1px 0 #ffffff55;
+}
+.ag-auth .ag-login input { background: var(--well); color: var(--ink); border: 1px solid var(--border); border-radius: 14px; }
+.ag-native :is(.cbi-section, .panel, .modal, .cbi-dropdown[open] > ul) {
+    border-color: var(--rim); box-shadow: inset 0 1px 0 var(--top-glint), var(--surface-shadow);
+}
+.ag-native .modal, .ag-native .cbi-dropdown[open] > ul { background-color: var(--glass-solid); }
+@media (min-width: 721px) {
+    .ag-auth .ag-login {
+        width: min(640px, 92vw); grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+        grid-template-areas: 'mark form' 'name form' 'caption form' 'design form';
+        gap: 4px 32px; align-content: center; justify-items: start; padding: 36px;
+    }
+    .ag-login .ag-mark { grid-area: mark; width: 60px; height: 60px; margin-bottom: 15px; }
+    .ag-login h1 { grid-area: name; margin: 0; }
+    .ag-login > p { grid-area: caption; }
+    .ag-login > small { grid-area: design; align-self: end; color: var(--accent); }
+    .ag-login form { grid-area: form; width: 100%; border-inline-start: 1px solid var(--border); padding-inline-start: 26px; }
+}
+[data-solid='true'] .ag-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root[data-design][data-theme] { --glass: var(--glass-solid); }
+    :root[data-design] .ag-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

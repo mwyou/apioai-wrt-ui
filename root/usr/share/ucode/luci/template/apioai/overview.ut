@@ -1,7 +1,7 @@
-{% if (theme == 'apioai-wrt-ui'): %}
+{% if (theme in ['apioai-wrt-ui', 'apioai-glassmorphism', 'apioai-neumorphism']): %}
     {% include('header') %}
     <div id="view"><div class="spinning">{{ _('Loading view…') }}</div></div>
-    <script src="{{ media }}/status-helpers.js?v=1"></script>
+    <script src="{{ resource }}/../apioai-wrt-ui/status-helpers.js?v=1"></script>
     {% let has_lua = true; try { require('lua'); } catch (err) { has_lua = false; } %}
     {% if (has_lua): %}<div class="includes ag-legacy-status">{% include('admin_status/luaindex') %}</div>{% endif %}
     <script>

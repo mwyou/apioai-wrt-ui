@@ -275,7 +275,32 @@ async function loadDashboard(hasMode, hasCPU) {
     assert.ok(calls.includes('network.interface.dump'));
 }
 
+function verifyAppearances() {
+    const staticDir = path.join(root, 'www/luci-static');
+    const source = fs.readFileSync(path.join(staticDir, 'apioai-wrt-ui/appearance.js'), 'utf8');
+    const saved = new Map([['apioai-wrt-ui.appearance', JSON.stringify({mode:'dark', color:'#125578', solid:true})]]);
+    for (const [design, label, color, mode] of [
+        ['apioai-wrt-ui', 'Liquid Glass', '#125578', 'dark'],
+        ['apioai-glassmorphism', 'Glassmorphism', '#E4B863', 'dark'],
+        ['apioai-neumorphism', 'Neumorphism', '#6D5DFC', 'light']
+    ]) {
+        const html = {dataset:{}, style:{setProperty(){},removeProperty(){}}, toggleAttribute(){}};
+        const win = { dispatchEvent(){} };
+        new Function('document','window','localStorage','matchMedia',source)(
+            { currentScript:{dataset:{design}}, documentElement:html }, win,
+            {getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}, ()=>({matches:false,addEventListener(){}}));
+        assert.equal(win.apioaiAppearance.name, label);
+        assert.equal(html.dataset.theme, mode);
+        assert.equal(win.apioaiAppearance.get().color, color);
+        const oldSize = saved.size;
+        win.apioaiAppearance.set('light', false, '#AA7733');
+        assert.equal(saved.size, oldSize + (design === 'apioai-wrt-ui' ? 0 : 1));
+        if (design !== 'apioai-wrt-ui') assert.ok(fs.existsSync(path.join(staticDir, design, 'theme.css')));
+    }
+}
+
 (async () => {
+    verifyAppearances();
     verifyPorts();
     verifyInterfaceGroups();
     await verifyCarrier();

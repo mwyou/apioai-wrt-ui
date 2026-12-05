@@ -1,0 +1,81 @@
+/* One continuous surface. Raised controls catch light at the upper left. */
+:root[data-design][data-theme] {
+    --page: #e0e5ec; --ink: #343d4b; --muted: #526071; --faint: #596574;
+    --light-edge: #fff; --shade-edge: #b8bcc2; --violet: var(--user-color, #6d5dfc);
+    --accent: color-mix(in srgb, var(--violet) 70%, #242146);
+    --key: color-mix(in srgb, var(--violet) 82%, #514b76);
+    --mint: #256b63; --lilac: #6752a5; --alert: #aa3849;
+    --glass: var(--page); --glass-solid: var(--page); --select: var(--page); --well: var(--page);
+    --rim: transparent; --border: color-mix(in srgb, var(--shade-edge) 72%, transparent);
+    --rose: var(--violet); --mint-bg: var(--page); --lilac-bg: var(--page); --selected-tint: var(--page);
+    --focus: var(--accent); --page-background: linear-gradient(var(--page), var(--page));
+    --raised: 6px 6px 13px var(--shade-edge), -6px -6px 14px var(--light-edge);
+    --button-raised: 3px 3px 6px var(--shade-edge), -3px -3px 6px var(--light-edge);
+    --recessed: inset 3px 3px 6px var(--shade-edge), inset -3px -3px 6px var(--light-edge);
+    --surface-shadow: var(--raised); --chart-grid: color-mix(in srgb, var(--muted) 23%, transparent);
+    --chart-fill: color-mix(in srgb, var(--key) 16%, transparent);
+    --gutter: clamp(18px, 1.8vw, 28px);
+}
+:root[data-design][data-theme='dark'] {
+    --page: #303943; --ink: #eff2f6; --muted: #c0cad5; --faint: #b4c0cc;
+    --light-edge: #414d5a; --shade-edge: #202932;
+    --accent: color-mix(in srgb, var(--violet) 39%, #fff);
+    --key: var(--accent); --mint: #94cfc4; --lilac: #c6b7f1; --alert: #ffadb8;
+}
+body.ag-auth .ag-login, body.ag-native .ag-sidebar, :root[data-design] .ag-hero, .ag-panel.ag-glass,
+.ag-native :is(.cbi-section, .panel), .ag-native #modal_overlay > .modal {
+    background: var(--page); border: 0; border-radius: 24px; box-shadow: var(--raised);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.ag-native .cbi-section :is(.cbi-section, .panel) { box-shadow: none; }
+.ag-heading::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ag-hero-content h2, .ag-card-head h2, .ag-heading h1, .ag-brand b { font-weight: 600; letter-spacing: -.02em; }
+.ag-card-head { margin-bottom: 6px; }
+.ag-nav-index { gap: 8px; }
+.ag-nav-index a, .ag-round, .ag-circle-link, .ag-emmc .ag-emmc-check, .ag-native :is(.btn, .cbi-button),
+.ag-native .ag-primary, .ag-auth .ag-login .ag-primary, #ag-tabs :is(a, button)[aria-current=page] {
+    background: var(--page); color: var(--accent); border: 0; box-shadow: var(--button-raised);
+}
+.ag-round:active, .ag-native :is(.btn, .cbi-button, .ag-primary):active, .ag-auth .ag-login .ag-primary:active,
+#ag-nav a[aria-current], .ag-segmented, .ag-native .ag-traffic select,
+.ag-auth .ag-login input, .ag-native .ag-view :is(input[type=text], input[type=password], input[type=number], textarea, select, .cbi-dropdown) {
+    background: var(--page); color: var(--ink); border-color: transparent; box-shadow: var(--recessed); transform: none;
+}
+#ag-nav a[aria-current], .ag-segmented button[aria-pressed=true] { color: var(--accent); }
+.ag-native .ag-view :is(.cbi-button-negative, .cbi-button-remove, .cbi-button-reset) { color: var(--alert); }
+.ag-auth .ag-login input { border-radius: 14px; }
+.ag-segmented { padding: 5px; border: 0; }
+.ag-segmented button[aria-pressed=true], .ag-interface-group .ag-tile, .ag-login .ag-mark {
+    background-color: var(--page); box-shadow: var(--button-raised);
+}
+.ag-interface-group .ag-tile { border-radius: 8px; }
+.ag-rates { gap: 22px; }
+.ag-rates strong { font-weight: 600; }
+.ag-resources .ag-resource-list meter { border-radius: 6px; background: var(--shade-edge); }
+.ag-resource-list meter::-webkit-meter-bar { background: var(--shade-edge); }
+.ag-hero > section { --summary-rule: 1px solid var(--border); }
+.ag-native .modal .cbi-section { box-shadow: none; }
+.ag-native .cbi-dropdown[open] > ul { background: var(--page); box-shadow: var(--raised); }
+.ag-native :is(.ag-panel, .cbi-section, .modal) :focus-visible, .ag-auth :focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 3px;
+}
+.ag-auth .ag-login { width: min(375px, 94vw); padding: clamp(24px, 5vw, 36px); }
+.ag-auth .ag-login .ag-mark { box-sizing: content-box; padding: 8px; border-radius: 21px; }
+.ag-auth .ag-login h1 { font-size: 29px; font-weight: 600; }
+.ag-auth .ag-login form { gap: 13px; }
+@media (min-width: 721px) {
+    .ag-shell { gap: 23px; padding: 18px; }
+    .ag-hero-facts { gap: 10px; }
+    .ag-hero-facts > div, .ag-hero-facts > div:first-child {
+        padding: 5px 10px; border: 0; border-radius: 10px; box-shadow: var(--recessed);
+    }
+}
+@media (max-width: 720px) {
+    .ag-panel.ag-glass, body.ag-native .ag-sidebar, :root[data-design] .ag-hero { border-radius: 18px; }
+    .ag-nav-index a { box-shadow: none; }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+    .ag-glass, .ag-auth .ag-login input, .ag-native :is(.btn, .cbi-button, .cbi-dropdown, select) {
+        outline: 1px solid currentColor; outline-offset: -1px;
+    }
+}

@@ -6,6 +6,7 @@
     for (let depth = length(ctx.path); !menu_title && depth > 1; depth--)
         menu_title = dispatcher.lookup(join('/', slice(ctx.path, 0, depth)))?.node?.title;
     const overview = join('/', ctx.path) == 'admin/status/overview';
+    const shared = resource + '/../apioai-wrt-ui';
     const title = overview ? '状态总览' : (menu_title ? striptags(_(menu_title)) : 'LuCI');
     http.prepare_content('text/html; charset=UTF-8');
 %}
@@ -15,15 +16,15 @@
 {% if (page?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ page.css }}">{% endif %}
 {% if (css): %}<style>{{ css }}</style>{% endif %}
 {% if (index(['openclash', 'easytier', 'dockerman', 'filebrowser', 'cloudflared'], ctx.request_path[2]) >= 0): %}
-<link rel="stylesheet" href="{{ media }}/applications.css?v=1.4.10">
+<link rel="stylesheet" href="{{ shared }}/applications.css?v=1.4.10">
 {% endif %}
 {% if (ctx.request_path[2] == 'openclash'): %}
 <script>window.addEventListener('apioai-appearance', () => window.ocUpdateTheme?.());</script>
 {% endif %}
-<script defer src="{{ media }}/dropdowns.js?v=1.4.6"></script>
+<script defer src="{{ shared }}/dropdowns.js?v=1.4.6"></script>
 {% if (ctx.path[0] == 'admin' && ctx.path[1] == 'status' && ctx.path[2] == 'realtime'): %}
-<link rel="stylesheet" href="{{ media }}/realtime.css?v=1.4.10">
-<script defer src="{{ media }}/realtime.js?v=1.4.3"></script>
+<link rel="stylesheet" href="{{ shared }}/realtime.css?v=1.4.10">
+<script defer src="{{ shared }}/realtime.js?v=1.4.3"></script>
 {% endif %}
 <script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}?v={{ version.luciversion }}"></script>
 <script src="{{ resource }}/cbi.js?v={{ version.luciversion }}"></script>
@@ -40,7 +41,7 @@ function apioaiLoad(revision, load) {
 <a class="ag-skip" href="#ag-page-content">跳到页面内容</a>
 <div class="ag-shell">
   <aside class="ag-sidebar ag-glass">
-    <a class="ag-brand" href="{{ dispatcher.build_url('admin') }}"><img class="ag-mark" src="{{ media }}/APIOAI-square.png" width="43" height="43" alt=""><span><b>{{ entityencode(hostname, true) }}</b><small>LuCI 控制台</small></span></a>
+    <a class="ag-brand" href="{{ dispatcher.build_url('admin') }}"><img class="ag-mark" src="{{ shared }}/APIOAI-square.png" width="43" height="43" alt=""><span><b>{{ entityencode(hostname, true) }}</b><small>LuCI 控制台</small></span></a>
     <nav id="ag-nav" aria-label="主导航"></nav>
   </aside>
   <main id="maincontent" tabindex="-1" class="ag-main">

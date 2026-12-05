@@ -1,7 +1,8 @@
 'use strict';
 'require view';
+'require form';
 return view.extend({
-    render() {
+    async render() {
         const prefs = window.apioaiAppearance;
         if (!prefs) return E('p', {}, ['请在 LuCI 的系统设置中选用 apioai-wrt-ui。']);
         const select = E('select', { id: 'ag-look' }, [
@@ -13,7 +14,7 @@ return view.extend({
         const picker = E('input', { id: 'ag-color', type: 'color' });
         const hex = E('input', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off',
             'aria-label': '十六进制主题色', 'aria-describedby': 'ag-color-error', placeholder: '#RRGGBB' });
-        const error = E('small', { id: 'ag-color-error', hidden: '', role: 'status' }, ['请输入六位十六进制颜色，例如 #F4B9BD。']);
+        const error = E('small', { id: 'ag-color-error', hidden: '', role: 'status' }, ['请输入六位十六进制颜色，例如 ' + prefs.defaultColor + '。']);
         const reset = E('button', { type: 'button', class: 'btn' }, ['恢复默认']);
         function setColor(color) { prefs.set(select.value, check.checked, color); }
         function update() {
@@ -42,18 +43,23 @@ return view.extend({
         check.addEventListener('change', change);
         window.addEventListener('apioai-appearance', update);
         update();
-        return E('section', { class: 'ag-panel ag-glass' }, [
-            E('div', { class: 'ag-card-head' }, [E('h2', {}, ['apioai-wrt-ui'])]),
+        const map = new form.Map('luci');
+        const section = map.section(form.NamedSection, 'main', 'core');
+        const design = section.option(form.ListValue, 'mediaurlbase', '界面风格');
+        design.value('/luci-static/apioai-wrt-ui', 'Liquid Glass');
+        design.value('/luci-static/apioai-glassmorphism', 'Glassmorphism');
+        design.value('/luci-static/apioai-neumorphism', 'Neumorphism');
+        design.rmempty = false;
+        const preferences = E('section', { class: 'ag-panel ag-glass' }, [
+            E('div', { class: 'ag-card-head' }, [E('h2', {}, [prefs.name])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-look' }, ['外观模式']), select]),
-            E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-reduce' }, ['降低透明度']), check]),
+            ...(prefs.name === 'Neumorphism' ? [] : [E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-reduce' }, ['降低透明度']), check])]),
             E('div', { class: 'ag-setting-row' }, [
                 E('label', { for: 'ag-color' }, ['主题配色']),
                 E('div', { class: 'ag-color-controls' }, [picker, hex, reset, error])
             ]),
             E('p', { class: 'ag-note' }, ['外观偏好保存在当前浏览器。'])
         ]);
-    },
-    handleSaveApply: null,
-    handleSave: null,
-    handleReset: null
+        return E('div', {}, [await map.render(), preferences]);
+    }
 });

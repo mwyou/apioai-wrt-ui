@@ -1,3 +1,6 @@
 #!/bin/sh
-uci set luci.themes.Apioai_Wrt_UI='/luci-static/apioai-wrt-ui'
+uci -q delete luci.themes.Apioai_Wrt_UI
+uci set luci.themes.Liquid_Glass='/luci-static/apioai-wrt-ui'
+uci set luci.themes.Glassmorphism='/luci-static/apioai-glassmorphism'
+uci set luci.themes.Neumorphism='/luci-static/apioai-neumorphism'
 uci commit luci

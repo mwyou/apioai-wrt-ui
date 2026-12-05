@@ -84,5 +84,5 @@ jobs:
           sha256sum *.apk *.ipk > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "apioai-wrt-ui $GITHUB_REF_NAME" \
-            --notes "独立 LuCI 主题，使用 APIOAI 标识和淡粉色玻璃外观。完整菜单默认展开。25.12 使用 APK，24.10 使用 IPK。SHA256SUMS 用于校验安装包。" \
+            --notes "安装包提供 Liquid Glass、Glassmorphism 和 Neumorphism 三套外观。在「系统 → 系统 → 语言和界面」选择。总览的 WAN 分组可自动识别出口运营商。25.12 使用 APK，24.10 使用 IPK。SHA256SUMS 用于校验下载。" \
             *.apk *.ipk SHA256SUMS

@@ -8,12 +8,12 @@
 {% include('themes/apioai-wrt-ui/head', { hostname, title: _('Log in') }) %}
 </head><body class="ag-auth{{ wallpaper ? ' ag-wallpaper' : '' }}">
 <main class="ag-login ag-glass">
-  <img class="ag-mark" src="{{ media }}/APIOAI-square.png" width="52" height="52" alt="APIOAI"><h1>{{ entityencode(hostname, true) }}</h1><p>LuCI 路由管理</p>
+  <img class="ag-mark" src="{{ resource }}/../apioai-wrt-ui/APIOAI-square.png" width="52" height="52" alt="APIOAI"><h1>{{ entityencode(hostname, true) }}</h1><p>LuCI 路由管理</p>
   <form method="post">
     {% if (fuser): %}<div role="alert" class="alert-message error">{{ _('Invalid username and/or password! Please try again.') }}</div>{% endif %}
     <label>{{ _('Username') }}<input name="luci_username" value="{{ entityencode(duser || '', true) }}" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
     <label>{{ _('Password') }}<input type="password" name="luci_password" autocomplete="current-password" autofocus></label>
     <button type="submit" class="ag-primary">{{ _('Log in') }}</button>
   </form>
-  <small>apioai-wrt-ui</small>
+  <small>{{ theme == 'apioai-neumorphism' ? 'Neumorphism' : theme == 'apioai-glassmorphism' ? 'Glassmorphism' : 'Liquid Glass' }}</small>
 </main></body></html>

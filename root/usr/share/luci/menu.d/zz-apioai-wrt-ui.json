@@ -24,13 +24,11 @@
       "path": "apioai/appearance"
     },
     "depends": {
-      "uci": {
-        "luci": {
-          "main": {
-            "mediaurlbase": "/luci-static/apioai-wrt-ui"
-          }
-        }
-      }
+      "uci": [
+        { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-wrt-ui" } } },
+        { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-glassmorphism" } } },
+        { "luci": { "main": { "mediaurlbase": "/luci-static/apioai-neumorphism" } } }
+      ]
     }
   }
 }

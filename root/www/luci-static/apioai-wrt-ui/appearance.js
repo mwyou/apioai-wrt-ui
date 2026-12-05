@@ -1,7 +1,14 @@
 'use strict';
 (() => {
-    const key = 'apioai-wrt-ui.appearance';
-    const defaultColor = '#F4B9BD';
+    const designs = {
+        'apioai-wrt-ui': { name: 'Liquid Glass', color: '#F4B9BD', mode: 'auto' },
+        'apioai-glassmorphism': { name: 'Glassmorphism', color: '#E4B863', mode: 'dark' },
+        'apioai-neumorphism': { name: 'Neumorphism', color: '#6D5DFC', mode: 'light' }
+    };
+    const requested = document.currentScript?.dataset.design;
+    const design = Object.hasOwn(designs, requested) ? requested : 'apioai-wrt-ui';
+    const key = design + '.appearance';
+    const defaultColor = designs[design].color;
     const validColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
     let settings = {};
     try {
@@ -9,12 +16,13 @@
     } catch (_) {}
     const system = matchMedia('(prefers-color-scheme: dark)');
     const options = ['auto', 'light', 'dark'];
-    let mode = options.includes(settings.mode) ? settings.mode : 'auto';
+    let mode = options.includes(settings.mode) ? settings.mode : designs[design].mode;
     let solid = settings.solid === true;
     let color = validColor(settings.color) ? settings.color.toUpperCase() : defaultColor;
     function paint() {
         const dark = mode === 'auto' ? system.matches : mode === 'dark';
         const root = document.documentElement;
+        root.dataset.design = design;
         root.dataset.theme = dark ? 'dark' : 'light';
         root.dataset.solid = String(solid);
         root.toggleAttribute('data-custom-color', color !== defaultColor);
@@ -23,6 +31,7 @@
         window.dispatchEvent(new Event('apioai-appearance'));
     }
     window.apioaiAppearance = {
+        name: designs[design].name,
         defaultColor,
         get() {
             return { mode, solid, color };
