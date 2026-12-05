@@ -5,11 +5,10 @@
     const storageKey = 'apioai-liquid-glass.material';
     const opaqueMedia = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     const groups = { navigation: '导航', buttons: '按钮', cards: '卡片', sliders: '滑块' };
-    // Tint is a multiplier of the global fill. A fully transparent global still reaches every layer.
     const layers = {
         frame: {label:'右侧基板'},
         navigation: {label:'边框、顶栏与侧栏', tint:.75, blur:4},
-        navButtons: {label:'导航按钮（顶栏与侧栏）', tint:1.65, blur:12},
+        navButtons: {label:'导航按钮（顶栏与侧栏）', blur:12},
         cards: {label:'右侧内容卡片', tint:2, blur:12},
         controls: {label:'内容区浮动控件', tint:3, blur:16},
         dialogs: {label:'弹窗与弹出菜单', tint:4, blur:22}
@@ -41,16 +40,21 @@
     let stored;
     try { stored = JSON.parse(localStorage.getItem(storageKey)); } catch (_) {}
     let settings = normalize(stored);
+    // Keep a visible tint at high transmission while the 100% endpoint still shows the full wallpaper.
+    function tintedTransmission(parentTransparency, maxFill) {
+        return 100 - Math.round(maxFill * Math.sqrt(1 - parentTransparency / 100));
+    }
     function forLayer(id) {
         if (id === 'frame') {
             const surround = forLayer('navigation');
             return { ...settings, finish:surround.finish, blur:Math.floor(surround.blur / 2),
-                transparency:100 - Math.ceil((100 - surround.transparency) / 2),
+                transparency:tintedTransmission(surround.transparency, 60),
                 refraction:0, relief:0, ...settings.layers.frame };
         }
         const depth = layers[id] || layers.cards;
         const global = window.apioaiAppearance?.get().transparency ?? 96;
-        const transparency = Math.max(0, Math.round(100 - (100 - global) * depth.tint));
+        const transparency = id === 'navButtons' ? tintedTransmission(global, 100) :
+            Math.max(0, Math.round(100 - (100 - global) * depth.tint));
         const finish = settings.finish === 'layered' ? 'frost' : settings.finish;
         return { ...settings, transparency, finish, blur: depth.blur, ...settings.layers[id] };
     }

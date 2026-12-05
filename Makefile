@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-apioai-wrt-ui
-PKG_VERSION:=1.6.12
+PKG_VERSION:=1.6.13
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only OFL-1.1
 PKG_MAINTAINER:=mwyou
