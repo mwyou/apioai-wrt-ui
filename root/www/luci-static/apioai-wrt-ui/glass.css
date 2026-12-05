@@ -474,11 +474,16 @@ input:focus-visible,
     margin-left: 4px;
     letter-spacing: 0;
 }
+.ag-traffic {
+    display: flex; flex-direction: column; max-height: max(28rem, 62vh);
+}
+.ag-traffic > :not(.ag-plot) { flex: none; }
 .ag-plot {
-    height: 111px;
-    margin: 2px -2px -4px;
+    position: relative; flex: 1 0 auto; min-height: clamp(130px, 16vw, 190px);
+    margin: 4px -2px 2px;
 }
 .ag-plot canvas {
+    position: absolute; inset: 0;
     width: 100%;
     height: 100%;
     display: block;
@@ -860,6 +865,8 @@ html body.ag-auth.ag-wallpaper::before {
 }
 @media (max-width: 970px) {
     .ag-overview-grid, .ag-detail-grid { grid-template-columns: minmax(0, 1fr); }
+    .ag-traffic { max-height: none; }
+    .ag-plot { min-height: clamp(130px, 36vw, 192px); }
 }
 @media (max-width: 720px) {
     .ag-shell {
@@ -1126,7 +1133,11 @@ html body.ag-auth.ag-wallpaper::before {
     content: '\f3ef'; background: none; font: normal 16px/1 OECIcons; color: var(--muted);
 }
 @container (min-width: 40rem) and (max-width: 50rem) {
-    .ag-interface-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'facts'; }
+    .ag-interface-head {
+        grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr;
+        grid-template-areas: 'title' 'facts'; align-content: stretch;
+    }
+    .ag-interface-facts { align-self: start; }
 }
 .ag-port-dialog .ag-port-facts dd { min-width: 0; overflow-wrap: anywhere; }
 @container (max-width: 40rem) {

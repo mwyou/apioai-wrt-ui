@@ -8,8 +8,22 @@ const dashboard = fs.readFileSync(path.join(root, 'www/luci-static/resources/vie
 
 async function verifyTraffic() {
     const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/traffic.js'), 'utf8');
-    const { liveSeries, windowRates } = new Function('rpc', source.slice(0, source.indexOf('return baseclass.extend')) +
-        '\nreturn { liveSeries, windowRates };')({ declare() {} });
+    const { liveSeries, windowRates, strokeSamples } = new Function('rpc', source.slice(0, source.indexOf('return baseclass.extend')) +
+        '\nreturn { liveSeries, windowRates, strokeSamples };')({ declare() {} });
+    const levels = [0, 0, 5, 100, 1, 2, 2, 0];
+    let segment = 0;
+    strokeSamples({
+        beginPath() {}, moveTo() {}, stroke() {},
+        bezierCurveTo(x1, y1, x2, y2, x, y) {
+            const a = levels[segment++], b = levels[segment];
+            assert.deepEqual([x, y], [segment, b]);
+            assert.ok(x1 < x2 && x2 < x);
+            assert.ok([y1, y2].every(h => h >= Math.min(a,b) && h <= Math.max(a,b)));
+            if (a === 100) assert.equal(y1, a);
+            if (b === 100) assert.equal(y2, b);
+        }
+    }, levels.map((y,x) => ({ x, y })));
+    assert.equal(segment, levels.length - 1);
     const series = liveSeries(-Infinity), epoch = 1234567890;
     const row = (t, rx, tx) => [epoch + t, rx, 17, tx, 31];
     const samples = [row(0, 0, 0), row(1, 0, 0), row(3, 25e6, 5e6)];

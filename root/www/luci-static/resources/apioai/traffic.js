@@ -81,23 +81,50 @@ function windowRates(records, end, span, count) {
     return { bins, covered, mean: covered ? { rx: rx / covered, tx: tx / covered } : null };
 }
 
+// Bins are evenly spaced. Limit each tangent to both adjacent slopes, so the
+// cubic passes through every plotted value without overshooting a peak or zero.
+function strokeSamples(ctx, points) {
+    if (!points.length) return;
+    ctx.beginPath();
+    if (points.length === 1) {
+        ctx.arc(points[0].x, points[0].y, 1.8, 0, 2 * Math.PI);
+        ctx.fill();
+        return;
+    }
+    const slopes = points.map(({ y }, i) => {
+        const before = i > 0 ? y - points[i - 1].y : points[1].y - y;
+        const after = i + 1 < points.length ? points[i + 1].y - y : before;
+        return before * after > 0 ? Math.sign(before) * Math.min(Math.abs(before), Math.abs(after)) : 0;
+    });
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i], third = (b.x - a.x) / 3;
+        ctx.bezierCurveTo(a.x + third, a.y + slopes[i - 1] / 3, b.x - third, b.y - slopes[i] / 3, b.x, b.y);
+    }
+    ctx.stroke();
+}
+
 function plot(canvas, bins, axisLabel) {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
     const css = getComputedStyle(document.documentElement), ink = key => css.getPropertyValue(key).trim();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    const pixelWidth = Math.round(width * ratio), pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     const c = canvas.getContext('2d');
-    c.scale(ratio, ratio);
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, width, height);
     const left = 38, right = width - 5, top = 8, bottom = height - 21;
     const peak = Math.max(1, ...bins.filter(b => b.t).map(b => Math.max(b.rx, b.tx) / b.t / 1e6));
     const magnitude = 10 ** Math.floor(Math.log10(peak)), ceil = Math.ceil(peak / magnitude) * magnitude;
     c.font = '10px sans-serif';
+    c.textAlign = 'left';
+    c.lineWidth = 1;
     c.fillStyle = ink('--muted');
     c.strokeStyle = ink('--chart-grid');
     c.setLineDash([2, 4]);
-    for (const part of [0, 0.5, 1]) {
+    for (const part of height >= 190 ? [0, .25, .5, .75, 1] : [0, .5, 1]) {
         const y = bottom - (bottom - top) * part;
         c.beginPath();
         c.moveTo(left, y);
@@ -110,24 +137,19 @@ function plot(canvas, bins, axisLabel) {
     c.textAlign = 'right';
     c.fillText('现在', right, height - 4);
     for (const [field, color] of [['rx', '--key'], ['tx', '--lilac']]) {
-        let prev = null;
+        const run = [];
         c.strokeStyle = c.fillStyle = ink(color);
         c.lineWidth = 2;
         bins.forEach((bin, i) => {
-            if (!bin.t) { prev = null; return; }
+            if (!bin.t) {
+                if (run.length) { strokeSamples(c, run); run.length = 0; }
+                return;
+            }
             const x = left + ((i + 0.5) / bins.length) * (right - left);
             const y = bottom - (bin[field] / bin.t / 1e6 / ceil) * (bottom - top);
-            c.beginPath();
-            if (prev) {
-                c.moveTo(prev[0], prev[1]);
-                c.lineTo(x, y);
-                c.stroke();
-            } else {
-                c.arc(x, y, 1.8, 0, 2 * Math.PI);
-                c.fill();
-            }
-            prev = [x, y];
+            run.push({ x, y });
         });
+        strokeSamples(c, run);
     }
 }
 
