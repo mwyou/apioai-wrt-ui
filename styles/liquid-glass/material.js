@@ -7,7 +7,7 @@
     const groups = { navigation: '导航', buttons: '按钮', cards: '卡片', sliders: '滑块' };
     // Tint is a multiplier of the global fill. A fully transparent global still reaches every layer.
     const layers = {
-        frame: {label:'右侧基板', tint:0, blur:2},
+        frame: {label:'右侧基板'},
         navigation: {label:'边框、顶栏与侧栏', tint:.75, blur:4},
         navButtons: {label:'导航按钮（顶栏与侧栏）', tint:1.65, blur:12},
         cards: {label:'右侧内容卡片', tint:2, blur:12},
@@ -42,12 +42,17 @@
     try { stored = JSON.parse(localStorage.getItem(storageKey)); } catch (_) {}
     let settings = normalize(stored);
     function forLayer(id) {
+        if (id === 'frame') {
+            const surround = forLayer('navigation');
+            return { ...settings, finish:surround.finish, blur:Math.floor(surround.blur / 2),
+                transparency:100 - Math.ceil((100 - surround.transparency) / 2),
+                refraction:0, relief:0, ...settings.layers.frame };
+        }
         const depth = layers[id] || layers.cards;
         const global = window.apioaiAppearance?.get().transparency ?? 96;
         const transparency = Math.max(0, Math.round(100 - (100 - global) * depth.tint));
-        const finish = settings.finish === 'layered' ? (id === 'frame' ? 'clear' : 'frost') : settings.finish;
-        return { ...settings, transparency, finish, blur: depth.blur,
-            ...(id === 'frame' ? {refraction:0, relief:0, finish:'clear'} : null), ...settings.layers[id] };
+        const finish = settings.finish === 'layered' ? 'frost' : settings.finish;
+        return { ...settings, transparency, finish, blur: depth.blur, ...settings.layers[id] };
     }
     const main = document.querySelector('#maincontent.ag-main');
     const heading = main?.querySelector('.ag-heading');
