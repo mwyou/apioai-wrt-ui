@@ -8,7 +8,7 @@ if (ARGV[0] == 'list') {
     exit(0);
 }
 if (ARGV[0] != 'call') exit(1);
-function fail(message) { print({ error: message }); exit(0); }
+function fail(message) { print({ error: message }); exit(0); };
 const catalog = json(fs.readfile('/usr/share/apioai-wrt-ui/styles.json'));
 function state() {
     let items = [];
@@ -18,7 +18,7 @@ function state() {
             update: !!revision && revision != pack.sha256 });
     }
     return { current: active().id, items };
-}
+};
 const method = ARGV[1];
 if (method == 'list') { print(state()); exit(0); }
 let args;

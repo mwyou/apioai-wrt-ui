@@ -13,11 +13,11 @@ export function installed(id) {
         (id != 'neumorphism' && !fs.access(dir + 'optical-glass.webp')) ||
         (id == 'liquid-glass' && !fs.access(dir + 'optics.js'))) return null;
     return revision;
-}
+};
 
 export function active() {
     let id = cursor().get('apioai_style', 'main', 'active') || 'dream';
     let revision = installed(id);
     if (!revision) return { id: 'dream', name: names.dream, design: 'apioai-wrt-ui' };
     return { id, name: names[id], design: 'apioai-' + id, path: 'styles/' + id + '/' + revision };
-}
+};
