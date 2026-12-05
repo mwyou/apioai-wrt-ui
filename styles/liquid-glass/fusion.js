@@ -92,10 +92,12 @@ export default class DropSurface {
         const y1 = Math.min(height, Math.ceil((y + Math.max(halfH, orbR) + pad) * ratio));
         if (x1 <= x0 || y1 <= y0) return;
         const pixels = ctx.createImageData(x1 - x0, y1 - y0), data = pixels.data;
-        const bevel = Math.min(22, radius2 * .32), strength = prefs.refraction / 100;
-        const profile = window.apioaiLiquidMaterial.refractionProfile(Math.min(halfW, halfH), bevel);
+        const bevel = Math.min(22, radius2 * .32), relief = prefs.relief / 100;
         const right = Math.max(x + halfW, orbX + orbR);
-        const lensHalf = (right - x + halfW) / 2, lensX = right - lensHalf;
+        const lensLeft = x - halfW;
+        const profile = window.apioaiLiquidMaterial.refractionProfile((right - lensLeft) / 2, halfH, bevel);
+        const scale = solid ? 0 : profile.amplitude * prefs.refraction / 100;
+        const offset = {};
         const glass = this.glassPixels;
         for (let row = y0, i = 0; row < y1; row++) for (let col = x0; col < x1; col++, i += 4) {
             const px = (col + .5) / ratio, py = (row + .5) / ratio;
@@ -104,7 +106,7 @@ export default class DropSurface {
                 if (d < 9) { data[i + 2] = 18; data[i + 3] = 23 * (1 - d / 9) ** 2; }
                 continue;
             }
-            let nx = 0, ny = 0, rim = 0, shift = 0;
+            let nx = 0, ny = 0, rim = 0;
             if (d > -bevel) {
                 nx = (field(px + .5, py) - field(px - .5, py));
                 ny = (field(px, py + .5) - field(px, py - .5));
@@ -115,12 +117,9 @@ export default class DropSurface {
                 const shoulder = Math.exp(-((u - .60) ** 2) / .045) * .23 * lit ** 2;
                 const lip = Math.exp(-((d + 1.7) ** 2) / 2.4) * (.08 + .19 * shaded);
                 rim = (reflection + shoulder - lip) * (1 - fill * .55);
-                const edge = clamp(1 + d / profile.rim, 0, 1);
-                shift = profile.amplitude * strength * profile.edgeMix * (.72 * edge + .28 * edge * edge * (3 - 2 * edge));
             }
-            const face = profile.amplitude * strength * profile.face(-d);
-            let tx = px - nx * shift - face * (.20 + .76 * (px - lensX) / lensHalf);
-            let ty = py - ny * shift - face * (-.12 + .76 * (py - y) / halfH);
+            profile.sample(px - lensLeft, py - y + halfH, -d, nx, ny, relief, offset);
+            let tx = px - scale * offset.x, ty = py - scale * offset.y;
             if (contact) {
                 const nx = (px - contactX) / contact.radius, ny = (py - contactY) / contact.radius;
                 const w = Math.max(0, 1 - nx * nx - ny * ny) ** 2;

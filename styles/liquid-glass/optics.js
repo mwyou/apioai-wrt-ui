@@ -16,13 +16,14 @@
     }
 
     // Encode horizontal and vertical offsets in R and G. Mid-grey samples the original pixel.
-    function normalMap(width, height, radius, profile) {
+    function normalMap(width, height, radius, profile, relief) {
         const factor = Math.min(1, 480 / Math.max(width, height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(width * factor));
         canvas.height = Math.max(1, Math.round(height * factor));
         const ctx = canvas.getContext('2d');
         const pixels = ctx.createImageData(canvas.width, canvas.height);
+        const offset = {};
         for (let y = 0; y < canvas.height; y++) {
             const cy = (y + .5) * height / canvas.height - height / 2;
             const dy = Math.abs(cy) - height / 2 + radius;
@@ -32,19 +33,11 @@
                 const corner = Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
                 const depth = radius - corner - Math.min(Math.max(dx, dy), 0);
                 const i = 4 * (y * canvas.width + x);
-                const face = profile.face(depth);
-                let offsetX = face * (.20 + .76 * cx / (width / 2));
-                let offsetY = face * (-.12 + .76 * cy / (height / 2));
-                if (depth < profile.rim) {
-                    const u = 1 - Math.max(0, depth) / profile.rim;
-                    const bend = profile.edgeMix * (.72 * u + .28 * u * u * (3 - 2 * u));
-                    const nx = corner > 0 ? Math.max(0, dx) / corner : Number(dx >= dy);
-                    const ny = corner > 0 ? Math.max(0, dy) / corner : Number(dy > dx);
-                    offsetX += Math.sign(cx) * nx * bend;
-                    offsetY += Math.sign(cy) * ny * bend;
-                }
-                pixels.data[i] = 128 - 127 * offsetX;
-                pixels.data[i + 1] = 128 - 127 * offsetY;
+                const nx = Math.sign(cx) * (corner > 0 ? Math.max(0, dx) / corner : Number(dx >= dy));
+                const ny = Math.sign(cy) * (corner > 0 ? Math.max(0, dy) / corner : Number(dy > dx));
+                profile.sample(cx + width / 2, cy + height / 2, depth, nx, ny, relief, offset);
+                pixels.data[i] = 128 - 127 * offset.x;
+                pixels.data[i + 1] = 128 - 127 * offset.y;
                 pixels.data[i + 2] = 128;
                 pixels.data[i + 3] = 255;
             }
@@ -74,20 +67,21 @@
                 const light = custom ? root.dataset.textBackdrop === 'light' : mode === 'light';
                 const limit = custom ? root.style.getPropertyValue('--apioai-reading-limit') : '';
                 if (custom && !limit) return;
-                const key = [light, limit].join(',');
+                const weight = Number(root.style.getPropertyValue('--water-finish-weight') || 1);
+                const key = [light, limit, weight].join(',');
                 if (key === previous) return;
                 previous = key;
                 const alpha = Array.from({length:65}, (_, i) => {
                     const l = i / 64;
                     const target = custom ? Number(limit) : light ? .34 + .30 * l : .065 + .066 * l;
                     const opacity = light ? (target - l) / Math.max(.001, 1 - l) : 1 - target / Math.max(.001, l);
-                    return Math.max(0, opacity).toFixed(4);
+                    return (weight * Math.max(0, opacity)).toFixed(4);
                 });
                 curve.setAttribute('tableValues', alpha.join(' '));
                 flood.setAttribute('flood-color', light ? 'white' : 'black');
             }
             tune();
-            if (mode === 'custom') window.addEventListener('apioai-appearance', tune);
+            window.addEventListener('apioai-appearance', tune);
             transfer.append(curve);
             filter.append(luminance, transfer, flood,
                 svgNode('feComposite', { in2: 'opacity', operator: 'in', result: 'veil' }),
@@ -112,24 +106,40 @@
             element.style.removeProperty('--liquid-filter');
             state.filter?.remove();
             state.filter = null;
+            state.map = state.mix = null;
             state.size = '';
             return;
         }
         const radius = Math.min(width / 2, height / 2, parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0);
-        const size = [width, height, radius, prefs.refractionWidth].join(',');
+        const relief = prefs.relief / 100;
+        // Two immutable normal maps are enough for every slider value between the two surfaces.
+        const size = [width, height, radius, prefs.refractionWidth, !!relief].join(',');
         if (state.size === size) {
             state.map.setAttribute('scale', state.scale * strength);
+            if (state.mix) {
+                state.mix.setAttribute('k2', relief);
+                state.mix.setAttribute('k3', 1 - relief);
+            }
             return;
         }
         const pane = state.group === 'cards' || element.matches('.ag-drop-demo');
         const bevel = Math.max(2, Math.min(pane ? 19 : 15, radius || 8, width / 4, height / 4));
         const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
             filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
-        const profile = window.apioaiLiquidMaterial.refractionProfile(Math.min(width, height) / 2, bevel);
-        const map = normalMap(width, height, radius, profile);
+        const profile = window.apioaiLiquidMaterial.refractionProfile(width / 2, height / 2, bevel);
+        const image = (amount, result) => svgNode('feImage', {
+            href: normalMap(width, height, radius, profile, amount), x: 0, y: 0, width, height, preserveAspectRatio: 'none', result
+        });
+        filter.append(image(0, relief ? 'smooth' : 'normals'));
+        state.mix = null;
+        if (relief) {
+            state.mix = svgNode('feComposite', { in: 'relief', in2: 'smooth', operator: 'arithmetic',
+                k2: relief, k3: 1 - relief, result: 'normals' });
+            filter.append(image(1, 'relief'), state.mix);
+        }
         state.scale = 2 * profile.amplitude;
         state.map = svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R', yChannelSelector: 'G', scale: state.scale * strength });
-        filter.append(svgNode('feImage', { href: map, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: 'normals' }), state.map);
+        filter.append(state.map);
         if (state.filter) state.filter.replaceWith(filter);
         else defs.append(filter);
         state.filter = filter;

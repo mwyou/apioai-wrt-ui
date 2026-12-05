@@ -3,13 +3,16 @@
     const root = document.documentElement;
     const fusionURL = new URL('fusion.js', document.currentScript.src);
     const storageKey = 'apioai-liquid-glass.material';
+    const opaqueMedia = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     const groups = { navigation: '导航', buttons: '按钮', cards: '卡片', sliders: '滑块' };
-    const defaults = { finish: 'clear', refraction: 85, refractionWidth: 20, elasticity: 70, distance: 68, rounded: true, contrast: false,
+    const maxRefraction = 300;
+    const defaults = { finish: 'clear', refraction: 85, refractionWidth: 20, relief: 0, elasticity: 70, distance: 68, rounded: true, contrast: false,
         clearText: true, shape: 'circle', components: Object.keys(groups) };
     function normalize(raw) {
         const val = raw && typeof raw === 'object' ? raw : {};
-        const percent = key => Number.isFinite(val[key]) ? Math.min(100, Math.max(0, Math.round(val[key]))) : defaults[key];
-        return { finish: val.finish === 'frost' ? 'frost' : 'clear', refraction: percent('refraction'), refractionWidth: percent('refractionWidth'),
+        const percent = (key, max = 100) => Number.isFinite(val[key]) ? Math.min(max, Math.max(0, Math.round(val[key]))) : defaults[key];
+        return { finish: val.finish === 'frost' ? 'frost' : 'clear', refraction: percent('refraction', maxRefraction),
+            refractionWidth: percent('refractionWidth'), relief: percent('relief'),
             elasticity: percent('elasticity'), distance: percent('distance'), rounded: val.rounded !== false, contrast: val.contrast === true,
             clearText: val.clearText !== false, shape: ['circle', 'capsule', 'panel'].includes(val.shape) ? val.shape : defaults.shape,
             components: Array.isArray(val.components) ? Object.keys(groups).filter(k => val.components.includes(k)) : Object.keys(groups) };
@@ -32,17 +35,35 @@
         try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch (_) {}
         paint();
     }
-    // Both the SVG backdrop and the canvas preview sample the same flat, continuous lens.
-    function refractionProfile(half, nominalRim) {
+    // Coordinates are CSS pixels from the top left of the lens, independent of its position on screen.
+    function refractionProfile(halfW, halfH, nominalRim) {
+        const half = Math.min(halfW, halfH);
         const width = settings.refractionWidth / 100;
         const rim = Math.min(half, 2 + (nominalRim - 2) * Math.min(1, width / .2));
         const reach = Math.max(rim, 1.7 * half * width ** 1.4);
         const mix = width * width;
+        const frequency = 2 * Math.PI / Math.max(38, Math.min(150, half * 1.15));
         return {
-            rim, edgeMix: 1 - mix, amplitude: Math.min(32, Math.max(.82 * rim, half * .24 * width)),
-            face(depth) {
+            amplitude: Math.min(32, Math.max(.82 * rim, half * .24 * width)),
+            sample(x, y, depth, nx, ny, relief, out) {
                 const t = Math.min(1, Math.max(0, (reach - depth) / (.4 * reach)));
-                return mix * t * t * (3 - 2 * t);
+                const coverage = t * t * (3 - 2 * t);
+                const face = mix * coverage;
+                const edge = Math.max(0, 1 - Math.max(0, depth) / rim);
+                const bend = (1 - mix) * (.72 * edge + .28 * edge * edge * (3 - 2 * edge));
+                out.x = face * (.20 + .76 * (x / halfW - 1)) + nx * bend;
+                out.y = face * (-.12 + .76 * (y / halfH - 1)) + ny * bend;
+
+                // The gradient of one continuous height field supplies both components of the
+                // underside normal. Fade it into the bevel so the perimeter keeps its profile.
+                const amount = relief * coverage * (1 - edge);
+                if (!amount) return;
+                const u = frequency * x, v = frequency * y;
+                const a = .48 * Math.cos(.93 * u + .36 * v + .6);
+                const b = .38 * Math.cos(-.48 * u + .88 * v + 1.7);
+                const c = .14 * Math.cos(1.27 * u - .94 * v + 2.2);
+                out.x += amount * (.93 * a - .48 * b + 1.27 * c - out.x);
+                out.y += amount * (.36 * a + .88 * b - .94 * c - out.y);
             }
         };
     }
@@ -72,6 +93,7 @@
             if (this.firstElementChild) {
                 this.dropObserver?.observe(this.querySelector('.ag-drop-stage'));
                 window.addEventListener('apioai-appearance', this.repaint);
+                opaqueMedia.addEventListener('change', this.repaint);
                 this.repaint();
                 return;
             }
@@ -98,9 +120,12 @@
                       <div class="ag-setting-row"><span>材质</span><div class="ag-material-choice" data-choice="finish" role="group" aria-label="材质">
                         <button type="button" value="clear">清透</button><button type="button" value="frost">磨砂</button></div></div>
                       <div class="ag-setting-row"><label for="ag-water-refraction">折射强度</label><div class="ag-material-range">
-                        <input id="ag-water-refraction" data-range="refraction" type="range" min="0" max="100"><output for="ag-water-refraction"></output></div></div>
+                        <input id="ag-water-refraction" data-range="refraction" type="range" min="0" max="${maxRefraction}"><output for="ag-water-refraction"></output></div></div>
                       <div class="ag-setting-row"><label for="ag-water-width">折射宽度</label><div class="ag-material-range">
                         <input id="ag-water-width" data-range="refractionWidth" type="range" min="0" max="100"><output for="ag-water-width"></output></div></div>
+                      <div class="ag-setting-row"><label for="ag-water-relief">底面起伏</label><div class="ag-material-range">
+                        <input id="ag-water-relief" data-range="relief" type="range" min="0" max="100" aria-describedby="ag-relief-help"><output for="ag-water-relief"></output></div></div>
+                      <p class="ag-note" id="ag-relief-help">0% 为平滑底面。调高后，背景线条随底面坡度向不同方向弯折。折射宽度调到 100% 可铺满整块玻璃。</p>
                       <div class="ag-setting-row"><label for="ag-water-elasticity">弹性反馈</label><div class="ag-material-range">
                         <input id="ag-water-elasticity" data-range="elasticity" type="range" min="0" max="100"><output for="ag-water-elasticity"></output></div></div>
                       <div class="ag-setting-row"><label for="ag-water-distance">水滴间距</label><div class="ag-material-range">
@@ -126,6 +151,7 @@
             const redrawDrops = () => connectDrops(stage, settings.distance);
             this.repaint = redrawDrops;
             window.addEventListener('apioai-appearance', redrawDrops);
+            opaqueMedia.addEventListener('change', redrawDrops);
             import(fusionURL.href).then(({ default: DropSurface }) => {
                 stage.dropSurface = new DropSurface(stage);
                 if (this.isConnected) redrawDrops();
@@ -194,6 +220,7 @@
         disconnectedCallback() {
             this.dropObserver?.disconnect();
             window.removeEventListener('apioai-appearance', this.repaint);
+            opaqueMedia.removeEventListener('change', this.repaint);
         }
     }
     customElements.define('apioai-liquid-settings', MaterialSettings);
@@ -233,7 +260,7 @@
         const style = getComputedStyle(host);
         const native = style.backdropFilter || style.webkitBackdropFilter || '';
         const blur = Number(native.match(/blur\(([\d.]+)px\)/)?.[1] || 0);
-        if (host.matches('.ag-drop-demo') || (!blur && !native.includes('#ag-glass-reading-'))) return null;
+        if (host.matches('.ag-drop-demo') || (!blur && !native.includes('#ag-glass-reading-') && !native.includes('#ag-liquid-'))) return null;
         // Blink paints a native backdrop inside the original border box even when
         // an SVG filter bends the foreground. Sample extra backdrop on all sides.
         const pad = Math.ceil(blur * 3 + 32);
@@ -257,15 +284,17 @@
             optics.id = id + '-backdrop';
             optics.setAttribute('width', box.width + 2 * pad);
             optics.setAttribute('height', box.height + 2 * pad);
-            const normals = optics.querySelector('feImage');
-            normals.setAttribute('x', pad);
-            normals.setAttribute('y', pad);
+            for (const image of optics.querySelectorAll('feImage')) {
+                image.setAttribute('x', pad);
+                image.setAttribute('y', pad);
+            }
             // Mid-grey keeps the newly exposed area outside the old normal map neutral.
             const neutral = svgNode('feFlood', { 'flood-color': '#808080', result: 'neutral' });
             const combined = svgNode('feMerge', { result: 'padded-normals' });
             combined.append(svgNode('feMergeNode', { in: 'neutral' }), svgNode('feMergeNode', { in: 'normals' }));
-            normals.after(neutral, combined);
-            optics.querySelector('feDisplacementMap').setAttribute('in2', 'padded-normals');
+            const displacement = optics.querySelector('feDisplacementMap');
+            displacement.before(neutral, combined);
+            displacement.setAttribute('in2', 'padded-normals');
             definitions.append(optics);
             filter = native.replace(/url\([^)]*\)/g, url => url.match(/#([\w-]+)/)?.[1] === reference
                 ? 'url("#' + optics.id + '")' : url);

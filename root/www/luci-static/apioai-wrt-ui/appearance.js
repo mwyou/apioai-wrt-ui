@@ -79,6 +79,13 @@
         root.toggleAttribute('data-pane-transparency', transparency !== null && !solid);
         if (transparency !== null) root.style.setProperty('--pane-fill', (100 - transparency) + '%');
         root.dataset.theme = scheme();
+        if (design === 'apioai-liquid-glass') {
+            // Fade the optical coatings over the last few points of transparency.
+            const naturalFill = root.dataset.theme === 'dark' ? 8 : 4;
+            const gain = transparency === null || solid ? 1 : Math.min(1, (100 - transparency) / naturalFill);
+            root.style.setProperty('--water-finish-weight', gain);
+            root.toggleAttribute('data-glass-clear', gain === 0);
+        }
         const base = bases[scheme()];
         root.toggleAttribute('data-custom-base', !!base);
         if (base) {

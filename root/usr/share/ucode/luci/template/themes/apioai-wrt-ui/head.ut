@@ -19,5 +19,5 @@
 <script defer src="{{ shared }}/{{ style.path }}/optics.js"></script>
 {% endif %}
 {% endif %}
-<script src="{{ shared }}/appearance.js?v=1.6.7" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"
+<script src="{{ shared }}/appearance.js?v=1.6.8" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"
     data-choice="{{ entityencode(wallpaper.choice || '', true) }}"{% if (wallpaper.image): %} data-wallpaper="{{ dispatcher.build_url('apioai-wallpaper') }}?id={{ entityencode(wallpaper.choice, true) }}"{% endif %}></script>
