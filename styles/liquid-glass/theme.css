@@ -9,6 +9,8 @@
     --key: color-mix(in srgb, var(--sage) 82%, #274849);
     --accent: color-mix(in srgb, var(--sage) 64%, #183831);
     --focus: var(--accent); --rose: var(--sage); --on-rose: #fff;
+    --nav-selection: color-mix(in srgb, var(--sage) 30%, #153740); --nav-selection-ink: #fff;
+    --nav-selected-fill: var(--nav-selection);
     --border: rgb(38 75 77 / 23%); --rim: rgb(248 255 255 / 83%);
     --well: rgb(43 76 77 / 12%); --selected-tint: color-mix(in srgb, var(--sage) 18%, var(--paper));
     --glass: rgb(240 251 250 / 4%); --glass-solid: var(--paper); --select: rgb(246 253 252 / 68%);
@@ -26,6 +28,7 @@
 :root[data-design][data-theme='dark'] {
     --page: #162626; --ink: #f3fcfb; --muted: #d6e7e6; --faint: #cadddd; --paper: #21302f;
     --key: color-mix(in srgb, var(--sage) 48%, #edfff5); --accent: var(--key); --on-rose: #132522;
+    --nav-selection: color-mix(in srgb, var(--sage) 22%, #d8f4ee); --nav-selection-ink: #122e30;
     --rose: var(--key); --well: rgb(186 229 228 / 16%); --selected-tint: #334b45;
     --border: rgb(202 228 212 / 18%); --rim: rgb(231 247 241 / 26%);
     --glass: rgb(11 32 38 / 8%); --select: rgb(34 55 60 / 75%);
@@ -306,9 +309,28 @@ apioai-liquid-settings:empty { display: none; }
             background-color: color-mix(in srgb, var(--glass-solid) var(--layer-fill), transparent) !important;
             --sheen: linear-gradient(128deg, rgb(255 255 255 / calc(10% * var(--water-finish-weight))), transparent 16% 88%, rgb(210 248 251 / calc(6% * var(--water-finish-weight))));
         }
-        :root[data-design][data-solid=false] #ag-nav a[aria-current] {
-            background-color: color-mix(in srgb, var(--sage) 18%, color-mix(in srgb, var(--glass-solid) var(--layer-fill), transparent)) !important;
+        :root[data-design][data-solid=false] {
+            --nav-selected-fill: color-mix(in srgb, var(--nav-selection) 90%, transparent);
         }
+    }
+}
+/* Keep navigation state visible after release, including on a busy or fully transparent background. */
+:root[data-design] :is(#ag-nav a[aria-current], #ag-tabs > :is([aria-current], [aria-pressed=true])) {
+    color: var(--nav-selection-ink); background-color: var(--nav-selected-fill) !important;
+    background-image: var(--sheen); text-shadow: none;
+    box-shadow: inset 0 1px 1px #ffffff48, 0 1px 3px #102c3236;
+}
+#ag-nav .ag-nav-scroll :is(li, .ag-nav-single) > a[aria-current] {
+    position: relative; padding-inline-end: 29px;
+}
+#ag-nav .ag-nav-scroll :is(li, .ag-nav-single) > a[aria-current]::after {
+    content: ''; position: absolute; inset-inline-end: 12px; top: 50%; width: 5px; height: 9px;
+    box-sizing: border-box; border: solid currentColor; border-width: 0 2px 2px 0;
+    transform: translateY(-59%) rotate(45deg); pointer-events: none;
+}
+@media (forced-colors: active) {
+    :root[data-design] :is(#ag-nav a[aria-current], #ag-tabs > :is([aria-current], [aria-pressed=true])) {
+        forced-color-adjust: none; color: HighlightText; background: Highlight !important; box-shadow: none;
     }
 }
 :root[data-solid=true] :is(.ag-window-rim,.ag-frame-glass,[data-water-native]) { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }

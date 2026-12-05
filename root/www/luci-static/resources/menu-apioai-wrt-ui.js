@@ -42,9 +42,13 @@ function renderMenu(tree, nav) {
             E('i', { class: 'ag-icon i-' + (icons[node.name] || 'grid'), 'aria-hidden': 'true' }),
             node.action && !['firstchild', 'alias'].includes(node.action.type) ? link(node, path) : title
         ]);
-        const jump = E('a', { href: '#' + id }, [title]);
+        const groupPath = path.join('/');
+        const inGroup = current === groupPath || current.startsWith(groupPath + '/');
+        const jump = E('a', { href: '#' + id, 'aria-current': inGroup ? 'location' : null }, [title]);
         jump.addEventListener('click', event => {
             event.preventDefault();
+            index.querySelector('[aria-current]')?.removeAttribute('aria-current');
+            jump.setAttribute('aria-current', 'location');
             scroll.scrollTop += head.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
             head.focus({ preventScroll: true });
         });
