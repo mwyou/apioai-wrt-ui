@@ -8,7 +8,7 @@
     // Tint is a multiplier of the global fill. A fully transparent global still reaches every layer.
     const layers = {
         frame: {label:'右侧基板', tint:0, blur:2},
-        navigation: {label:'顶栏与侧栏', tint:.75, blur:4},
+        navigation: {label:'边框、顶栏与侧栏', tint:.75, blur:4},
         navButtons: {label:'导航按钮（顶栏与侧栏）', tint:1.25, blur:8},
         cards: {label:'右侧内容卡片', tint:2, blur:12},
         controls: {label:'内容区浮动控件', tint:3, blur:16},
@@ -51,10 +51,17 @@
     }
     const main = document.querySelector('#maincontent.ag-main');
     if (main) {
-        const frame = document.createElement('div');
+        const frame = document.createElement('div'), rim = document.createElement('div');
         frame.className = 'ag-frame-glass';
+        rim.className = 'ag-window-rim';
         frame.setAttribute('aria-hidden', 'true');
-        main.prepend(frame);
+        rim.setAttribute('aria-hidden', 'true');
+        main.prepend(frame, rim);
+        const heading = main.querySelector('.ag-heading');
+        // The same measurement positions the base and cuts its rounded opening out of the surround.
+        const fit = () => main.style.setProperty('--window-heading-height', heading.getBoundingClientRect().height + 'px');
+        fit();
+        new ResizeObserver(fit).observe(heading);
     }
     function paint() {
         root.dataset.liquidFinish = settings.finish;

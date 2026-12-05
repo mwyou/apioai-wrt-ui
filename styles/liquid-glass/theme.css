@@ -64,31 +64,51 @@ body.ag-native::before, body.ag-auth::before {
 .ag-view :is(.ag-status-body, .cbi-section, .modal) .cbi-section {
     background: transparent; border: 0; border-radius: 0; box-shadow: none;
 }
-.ag-main > .ag-heading {
+.ag-window-rim {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
     background: var(--sheen), var(--glass); box-shadow: var(--surface-shadow);
     -webkit-backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(var(--water-saturation)) var(--reading-filter, brightness(1));
     backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur)) saturate(var(--water-saturation)) var(--reading-filter, brightness(1));
+    /* One mask spans the full header and all four rails. The radial patches cut the
+       same circular corners as the scrollport, including when the mobile header wraps. */
+    --rail: linear-gradient(#000 0 0);
+    --corner-stop: transparent calc(var(--opening-radius) - .5px), #000 calc(var(--opening-radius) + .5px);
+    --corner-size: var(--opening-radius) var(--opening-radius);
+    mask:
+        var(--rail) top / 100% var(--opening-top) no-repeat,
+        var(--rail) bottom / 100% var(--frame-inset) no-repeat,
+        var(--rail) left / var(--frame-inset) 100% no-repeat,
+        var(--rail) right / var(--frame-inset) 100% no-repeat,
+        radial-gradient(circle at 100% 100%, var(--corner-stop)) left var(--frame-inset) top var(--opening-top) / var(--corner-size) no-repeat,
+        radial-gradient(circle at 0 100%, var(--corner-stop)) right var(--frame-inset) top var(--opening-top) / var(--corner-size) no-repeat,
+        radial-gradient(circle at 100% 0, var(--corner-stop)) left var(--frame-inset) bottom var(--frame-inset) / var(--corner-size) no-repeat,
+        radial-gradient(circle at 0 0, var(--corner-stop)) right var(--frame-inset) bottom var(--frame-inset) / var(--corner-size) no-repeat;
 }
 /* The base is a sibling behind the header and scrollport so each pane samples its own backdrop. */
 :root[data-design] #maincontent.ag-main:has(> .ag-heading) {
+    --frame-inset: 9px; --opening-radius: 16px; --opening-gap: 4px;
+    --opening-top: calc(var(--window-heading-height, 54px) + var(--opening-gap));
     position: relative; isolation: isolate; overflow: clip; min-width: 0;
     border: 1px solid var(--rim); border-radius: 23px; box-shadow: var(--surface-shadow);
 }
 .ag-frame-glass {
-    position: absolute; z-index: 0; inset: 0; pointer-events: none; border-radius: inherit;
+    position: absolute; z-index: 0; inset: var(--opening-top) var(--frame-inset) var(--frame-inset);
+    pointer-events: none; border-radius: var(--opening-radius);
     background-color: transparent;
     -webkit-backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur));
     backdrop-filter: var(--liquid-filter, saturate(1)) blur(var(--water-pane-blur));
 }
 :root[data-design] .ag-main > .ag-heading {
-    z-index: 2; margin: 0; border-radius: 0; border-width: 0 0 1px; border-bottom: 1px solid var(--border);
+    z-index: 2; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+:root[data-design] .ag-main > .ag-heading.ag-glass::after { content: none; }
 :root[data-design] .ag-main > .ag-heading + .ag-content-scroll {
-    position: relative; z-index: 1; margin: 10px 0 0; border-radius: 0;
-    padding-inline: clamp(7px, .9vw, 14px);
+    position: relative; z-index: 1; margin: var(--opening-gap) var(--frame-inset) var(--frame-inset);
+    border-radius: var(--opening-radius); outline: 1px solid var(--border); padding-inline: clamp(6px, .7vw, 10px);
 }
 @media (max-width: 720px) {
-    :root[data-design] #maincontent.ag-main:has(> .ag-heading) { border-radius: 17px; }
+    :root[data-design] #maincontent.ag-main:has(> .ag-heading) { --frame-inset: 6px; --opening-radius: 12px; border-radius: 17px; }
 }
 .ag-hero-content h2, .ag-brand b, .ag-card-head h2 { font-weight: 600; }
 [data-liquid-text=true] :is(.ag-nav-scroll li > a, .ag-nav-index a, .ag-setting-row > label,
@@ -190,7 +210,7 @@ body.ag-native .ag-sidebar {
 :root[data-design][data-theme][data-glass-clear] { --reading-filter: brightness(1); }
 @media not (prefers-reduced-transparency: reduce) {
     @media not (prefers-contrast: more) {
-        :root[data-liquid-text=true][data-solid=false]:not([data-reading-filter]) :is(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-main > .ag-heading, .ag-sidebar.ag-glass),
+        :root[data-liquid-text=true][data-solid=false]:not([data-reading-filter]) :is(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-window-rim, .ag-sidebar.ag-glass),
         :root[data-liquid-text=true][data-solid=false]:not([data-reading-filter]) [data-water-native] {
             --veil: color-mix(in srgb, var(--reading-veil) calc(100% * var(--water-finish-weight)), transparent);
             background-image: var(--sheen), linear-gradient(var(--veil), var(--veil));
@@ -217,7 +237,7 @@ body.ag-native .ag-sidebar {
         :root[data-solid=false] :is(.ag-hero.ag-glass, .ag-panel.ag-glass, body.ag-native .ag-sidebar, .ag-main > .ag-heading, .ag-login.ag-glass) {
             border-color: transparent;
         }
-        :root[data-solid=false] :is(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-sidebar.ag-glass, .ag-main > .ag-heading, .ag-login.ag-glass)::after {
+        :root[data-solid=false] :is(.ag-hero.ag-glass, .ag-panel.ag-glass, .ag-sidebar.ag-glass, .ag-login.ag-glass)::after {
             content: ''; display: block; pointer-events: none; position: absolute; inset: 0;
             padding: 1px; border-radius: inherit;
             background: conic-gradient(from -42deg, #fffffff0, #ffffff4d 48deg, #263f4740 92deg,
@@ -294,10 +314,10 @@ apioai-liquid-settings:empty { display: none; }
         }
     }
 }
-:root[data-solid=true] :is(.ag-frame-glass,[data-water-native]) { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-solid=true] :is(.ag-window-rim,.ag-frame-glass,[data-water-native]) { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-solid=true] [data-water-layer] { -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    :root[data-design] :is(.ag-frame-glass,[data-water-native]) { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    :root[data-design] :is(.ag-window-rim,.ag-frame-glass,[data-water-native]) { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
     :root[data-design] [data-water-layer] { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 .ag-material-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; border: 0; padding: 10px 0 0; margin: 0; min-inline-size: 0; }

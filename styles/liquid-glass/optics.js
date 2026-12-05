@@ -4,7 +4,7 @@
     const nativePanes = '.ag-view :is(.cbi-section, .panel):not(#cbi-network-interface, .ag-panel, .ag-panel *, .cbi-section *, .panel *, .modal *), #cbi-network-interface .cbi-section-table-row';
     const overlays = '.ag-login, #modal_overlay > .modal, .cbi-dropdown > ul, .ag-suggestions';
     const navigationButtons = '#ag-nav a, .ag-heading button, .ag-heading a';
-    const surfaces = '.ag-frame-glass, .ag-drop-demo, .ag-hero, .ag-panel.ag-glass, .ag-main > .ag-heading, .ag-sidebar, .ag-round, .ag-segmented, input[type=search], ' + navigationButtons + ', ' + overlays + ', ' + nativePanes;
+    const surfaces = '.ag-frame-glass, .ag-window-rim, .ag-drop-demo, .ag-hero, .ag-panel.ag-glass, .ag-sidebar, .ag-round, .ag-segmented, input[type=search], ' + navigationButtons + ', ' + overlays + ', ' + nativePanes;
     const reduced = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     // An SVG filter on the backdrop is currently enabled only on Blink.
     const blink = navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium') ??
@@ -165,7 +165,7 @@
         let group = 'buttons', layer = 'controls';
         if (element.matches('.ag-frame-glass')) { group = null; layer = 'frame'; }
         else if (element.matches('.ag-drop-demo')) { group = null; layer = 'preview'; }
-        else if (element.matches('.ag-sidebar,.ag-heading')) { group = 'navigation'; layer = 'navigation'; }
+        else if (element.matches('.ag-sidebar,.ag-window-rim')) { group = 'navigation'; layer = 'navigation'; }
         else if (element.matches(navigationButtons)) { group = 'navigation'; layer = 'navButtons'; }
         else if (element.matches(overlays)) { group = 'cards'; layer = 'dialogs'; }
         else if (element.matches('.ag-hero, .ag-panel') || element.matches(nativePanes)) { group = 'cards'; layer = 'cards'; }
