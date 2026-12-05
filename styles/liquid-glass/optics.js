@@ -2,7 +2,7 @@
 (() => {
     const svgNS = 'http://www.w3.org/2000/svg';
     const rails = '#ag-tabs, .ag-periods';
-    const surfaces = '.ag-hero, .ag-traffic, .ag-ports, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
+    const surfaces = '.ag-drop-skin, .ag-hero, .ag-traffic, .ag-ports, .ag-main > .ag-heading, .ag-sidebar, .ag-login, .ag-round, #ag-tabs, .ag-segmented, input[type=search], #modal_overlay > .modal';
     const reduced = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
     // An SVG filter on the backdrop is currently enabled only on Blink.
     const blink = navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium') ??
@@ -65,7 +65,10 @@
         const state = active.get(element);
         if (!state) return;
         const width = element.offsetWidth, height = element.offsetHeight;
-        if (!width || !height || document.documentElement.dataset.solid === 'true' || reduced.matches) {
+        const prefs = window.apioaiLiquidMaterial?.get();
+        const strength = (prefs?.refraction ?? 62) / 62;
+        if (!width || !height || !strength || (state.group && prefs && !prefs.components.includes(state.group)) ||
+            document.documentElement.dataset.solid === 'true' || reduced.matches) {
             element.style.removeProperty('--liquid-filter');
             state.filter?.remove();
             state.filter = null;
@@ -74,16 +77,18 @@
         }
         const radius = Math.min(width / 2, height / 2, parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0);
         const size = [width, height, radius].join(',');
-        if (state.size === size) return;
-        const pane = element.matches('.ag-hero, .ag-traffic, .ag-ports');
+        if (state.size === size) {
+            state.map.setAttribute('scale', state.scale * strength);
+            return;
+        }
+        const pane = state.group === 'cards' || element.matches('.ag-drop-skin');
         const bevel = Math.max(2, Math.min(pane ? 23 : 18, radius || 8, width / 4, height / 4));
         const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
             filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
         const map = normalMap(width, height, radius, bevel);
-        filter.append(
-            svgNode('feImage', { href: map, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: 'normals' }),
-            svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R', yChannelSelector: 'G', scale: (pane ? 2.5 : 1.9) * bevel })
-        );
+        state.scale = (pane ? 2.5 : 1.9) * bevel;
+        state.map = svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R', yChannelSelector: 'G', scale: state.scale * strength });
+        filter.append(svgNode('feImage', { href: map, x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: 'normals' }), state.map);
         if (state.filter) state.filter.replaceWith(filter);
         else defs.append(filter);
         state.filter = filter;
@@ -116,7 +121,11 @@
         if (active.has(element)) return;
         const isRail = element.matches(rails);
         if (!refracts && !isRail) return;
-        const state = { id: 'ag-liquid-' + ++count, size: '' };
+        let group = 'buttons';
+        if (element.matches('.ag-drop-skin')) group = null;
+        else if (element.matches('.ag-sidebar, #ag-tabs, .ag-heading')) group = 'navigation';
+        else if (element.matches('.ag-hero, .ag-panel, .ag-login, .modal')) group = 'cards';
+        const state = { id: 'ag-liquid-' + ++count, size: '', group };
         if (isRail) {
             state.selection = new MutationObserver(() => placeLens(element));
             state.selection.observe(element, { childList: true, subtree: true, attributes: true,
@@ -146,6 +155,7 @@
     const repaint = () => { if (refracts) active.forEach((_, el) => updateFilter(el)); };
     reduced.addEventListener('change', repaint);
     window.addEventListener('apioai-appearance', repaint);
+    window.addEventListener('apioai-material', repaint);
 
     // Slide along the existing range control. Keyboard activation remains native.
     // A cancelled or vertical gesture leaves the selected period in place.

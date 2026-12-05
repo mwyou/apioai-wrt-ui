@@ -48,6 +48,8 @@ opkg install /tmp/luci-theme-apioai-wrt-ui_*.ipk
 
 梦幻的顶栏沿用页面的背景渐变。其他三款风格的顶栏是固定在正文上方的紧凑面板，页签居中，说明文字在面板内换行。系统设置、状态路由的 IPv4／IPv6、DHCP 的页面级标签和 Docker 子页均可从顶栏切换。包含多个独立设置区的页面和弹窗在各自区域内切换选项。手机空间较小时，页签在顶栏第二行居中并支持横向滑动。
 
+启用 Liquid Glass 后，「系统 → 主题设置 → 水滴玻璃」可试按和拖动圆形、胶囊或面板。清透与磨砂、折射强度、回弹力度、圆角、背景对比和文字清晰度均可调。导航、按钮、卡片和滑块可分别启用效果。设置保存在当前浏览器。系统启用「减弱动态效果」时，控件保持静止。交互参考 [StyleKit 的 Liquid Glass 演示](https://www.stylekit.top/styles/liquid-glass/showcase)。
+
 ## 加入固件
 
 在 OpenWrt 或 ImmortalWrt 源码／SDK 中，将仓库克隆到 `package/luci-theme-apioai-wrt-ui`，准备好 LuCI feed 后编译。

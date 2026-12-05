@@ -114,6 +114,8 @@ return view.extend({
             ]),
             E('p', { class: 'ag-note' }, ['外观偏好保存在当前浏览器。'])
         ]);
-        return E('div', { class: 'ag-manager' }, [styleManager(catalog, writable), preferences]);
+        const panels = [styleManager(catalog, writable), preferences];
+        if (document.documentElement.dataset.design === 'apioai-liquid-glass') panels.push(E('apioai-liquid-settings'));
+        return E('div', { class: 'ag-manager' }, panels);
     }
 });
