@@ -42,6 +42,7 @@
         url('optical-glass.webp');
 }
 [data-backdrop='optical'] :is(body.ag-native, body.ag-auth, .ag-heading)::before {
+    background-image: var(--page-background);
     background-size: cover; background-position: center;
 }
 :root[data-design][data-solid='true'] { --glass: var(--glass-solid); --pane-filter: none; }

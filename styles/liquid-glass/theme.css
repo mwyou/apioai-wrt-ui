@@ -34,6 +34,7 @@
     --page-background: var(--scene-tint), url('optical-glass.webp');
 }
 body.ag-native::before, body.ag-auth::before, .ag-heading::before {
+    background-image: var(--page-background);
     background-size: cover; background-position: center;
 }
 body.ag-native, body.ag-auth {
