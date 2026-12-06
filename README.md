@@ -2,9 +2,56 @@
 
 适用于使用 ucode LuCI 的 OpenWrt 和 ImmortalWrt。主包默认使用新拟物 **Neumorphism**，离线即可使用。三套可选风格在「系统 → 主题设置」按需下载和启用。各套界面共用网络接口、状态总览、插件功能和 APIOAI 标识。侧栏列出当前账号可访问的分组和二级入口，插件子页在右侧页签中切换。手机使用顶部导航。
 
+## 界面预览
+
+四张桌面图使用相同的演示数据，可以直接比较面板、文字和流量曲线。截图使用 v1.8.2，点击可查看原图。
+
+| Neumorphism · 内置新拟物 | 梦幻 · 樱花蜜桃粉 |
+| --- | --- |
+| [![新拟物桌面总览，灰蓝浮雕卡片和紫色流量曲线](docs/screenshots/neumorphism-desktop.webp)](docs/screenshots/neumorphism-desktop.webp) | [![梦幻桌面总览，浅粉渐变和柔和的卡片阴影](docs/screenshots/dream-desktop.webp)](docs/screenshots/dream-desktop.webp) |
+| **Liquid Glass · 液态玻璃** | **Glassmorphism · 玻璃拟态** |
+| [![液态玻璃桌面总览，雪山湖泊壁纸透过磨砂卡片](docs/screenshots/liquid-glass-desktop.webp)](docs/screenshots/liquid-glass-desktop.webp) | [![玻璃拟态桌面总览，深墨蓝面板搭配香槟金曲线](docs/screenshots/glassmorphism-desktop.webp)](docs/screenshots/glassmorphism-desktop.webp) |
+
+<details>
+<summary>手机竖屏 · 四款风格</summary>
+
+手机预览使用 390 像素宽的触控视口。向下滑动正文可以查看流量曲线和分组的网络接口。
+
+| Neumorphism · 设备资源 | 梦幻 · 网络接口 |
+| --- | --- |
+| <a href="docs/screenshots/neumorphism-mobile.webp"><img src="docs/screenshots/neumorphism-mobile.webp" width="238" alt="新拟物手机总览中的设备信息、存储寿命和资源占用"></a> | <a href="docs/screenshots/dream-mobile.webp"><img src="docs/screenshots/dream-mobile.webp" width="238" alt="梦幻手机界面中纵向排列的网络接口"></a> |
+| **Liquid Glass · 实时流量** | **Glassmorphism · 网络接口** |
+| <a href="docs/screenshots/liquid-glass-mobile.webp"><img src="docs/screenshots/liquid-glass-mobile.webp" width="238" alt="液态玻璃手机界面的实时上下行曲线"></a> | <a href="docs/screenshots/glassmorphism-mobile.webp"><img src="docs/screenshots/glassmorphism-mobile.webp" width="238" alt="玻璃拟态手机界面的上游网关、DNS 和下游 DHCP 状态"></a> |
+
+</details>
+
+<details>
+<summary>登录页 · 四款风格</summary>
+
+| Neumorphism | 梦幻 |
+| --- | --- |
+| [![新拟物登录页，凸起的面板和内凹的输入框](docs/screenshots/neumorphism-login.webp)](docs/screenshots/neumorphism-login.webp) | [![梦幻登录页，粉色渐变背景与居中表单](docs/screenshots/dream-login.webp)](docs/screenshots/dream-login.webp) |
+| **Liquid Glass** | **Glassmorphism** |
+| [![液态玻璃登录页，湖面上的磨砂表单](docs/screenshots/liquid-glass-login.webp)](docs/screenshots/liquid-glass-login.webp) | [![玻璃拟态登录页，设备标识和金色登录按钮并排显示](docs/screenshots/glassmorphism-login.webp)](docs/screenshots/glassmorphism-login.webp) |
+
+</details>
+
+<details>
+<summary>水滴动效、分层材质、主题设置和深色模式</summary>
+
+| 拖动小水滴，使它与主水滴相连再分开 | 调整玻璃图层、折射宽度和底面起伏 |
+| --- | --- |
+| [![液态玻璃动图，小水滴随拖动靠近主水滴并再次分离](docs/screenshots/liquid-glass-droplets.webp)](docs/screenshots/liquid-glass-droplets.webp) | [![液态玻璃材质设置，左侧试样与右侧参数控件](docs/screenshots/liquid-glass-material.webp)](docs/screenshots/liquid-glass-material.webp) |
+| **在同一处切换四款风格** | **新拟物的深色外观** |
+| [![主题设置页上的四款风格、启用按钮和配色选项](docs/screenshots/theme-settings.webp)](docs/screenshots/theme-settings.webp) | [![深色新拟物总览，深灰浮雕卡片和浅紫流量曲线](docs/screenshots/neumorphism-dark.webp)](docs/screenshots/neumorphism-dark.webp) |
+
+</details>
+
+## 风格与导航
+
 「服务」集中列出服务插件、VPN、管控、NAS 和终端入口。路由器按当前账号权限把菜单和插件页签随页面一起发送。总览退到后台后暂停主题的定时查询，回到前台按原周期恢复。
 
-从侧栏或顶栏切页时，当前正文会保留到目标页面就绪，侧栏、顶栏、壁纸和玻璃外框持续显示。OpenClash、EasyTier、磁盘管理等拥有独立脚本的页面在右侧内容区使用自己的文档。离开页面会释放其轮询和事件监听，浏览器的前进和后退可恢复正文滚动位置。登录、退出和提交配置沿用 LuCI 的原生流程。
+从侧栏或顶栏切页时，当前正文会保留到目标页面就绪，侧栏、顶栏、壁纸和玻璃外框持续显示。EasyTier、磁盘管理等拥有独立脚本的页面在右侧内容区使用自己的文档。离开页面会释放其轮询和事件监听，浏览器的前进和后退可恢复正文滚动位置。登录、退出和提交配置沿用 LuCI 的原生流程。
 
 | 界面风格 | 默认外观 |
 | --- | --- |
@@ -48,7 +95,7 @@ opkg install /tmp/luci-theme-apioai-wrt-ui_*.ipk
 
 「实时信息」的负载、带宽和连接图使用 LuCI 原生采样。曲线和统计项使用相同的颜色，调整窗口大小后可继续查看完整的时间范围。
 
-表单的单选、多选、分组操作按钮和可编辑建议列表支持键盘与触屏。原生选择框在支持自定义选项面板的浏览器中使用主题配色。OpenClash 默认配色和 EasyTier 的状态、配置、日志及弹窗随 LuCI 外观切换。
+表单的单选、多选、分组操作按钮和可编辑建议列表支持键盘与触屏。原生选择框在支持自定义选项面板的浏览器中使用主题配色。EasyTier 的状态、配置、日志及弹窗随 LuCI 外观切换。
 
 桌面总览将设备与存储、内存与物理端口、上游网络与 UPnP 分别并排显示。「物理端口」结合 LuCI 的内置端口和内核已识别的 USB 以太网设备，手机启用 USB 共享后可看到对应网卡。物理端口和上游接口在卡片内居中，超过宽度时可左右滑动。UPnP 映射可上下滚动，DHCP 租约独占一行。窄屏按相同的明细顺序显示单列。
 
