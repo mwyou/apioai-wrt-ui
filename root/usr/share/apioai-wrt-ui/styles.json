@@ -1,17 +1,17 @@
 {
-  "version": "1.8.2",
+  "version": "1.9.0",
   "packs": {
     "dream": {
-      "sha256": "8f8963bdef21dfa88c3199949f0972348861f3953d9a858b7864e5cf0fcbd93d",
+      "sha256": "6f01be1a82996038d5b4ecbfaf6936b2b83620ef5ae536d3e241c55466f67f7d",
       "bytes": 10240
     },
     "liquid-glass": {
-      "sha256": "9d9f4e248e0a7da1b45a17d6f9926a0a0321c3f6148c6d662891c912b0f2ea16",
-      "bytes": 552960
+      "sha256": "28d08505daeed7a6f9d687e1d6b57faeec9eb7f15d0baa827bdeb604dfc1eeca",
+      "bytes": 573440
     },
     "glassmorphism": {
-      "sha256": "3be74ae6c4c5e5b1c6c31be9acd792638f92cda606e804fe3162ec2b16abf50a",
-      "bytes": 92160
+      "sha256": "2ae9fdf375001c69254cd62f63bd66a8a4562d7579a66325cdf6709214bc8ada",
+      "bytes": 102400
     }
   }
 }

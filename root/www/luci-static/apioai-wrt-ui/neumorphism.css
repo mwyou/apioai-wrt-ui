@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-APIOAI-NC-1.0 */
 /* One continuous surface. Raised controls catch light at the upper left. */
 :root[data-design][data-theme] {
     --page: #e0e5ec; --ink: #343d4b; --muted: #526071; --faint: #596574;

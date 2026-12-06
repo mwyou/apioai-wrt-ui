@@ -14,11 +14,15 @@ cli.add_argument("--update-catalog", action="store_true")
 args = cli.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 styles = root / "styles"
+licenses = root / "LICENSES"
 catalog = {"version": re.search(r"^PKG_VERSION:=(.+)$", (root / "Makefile").read_text(), re.M)[1], "packs": {}}
 for style in ("dream", "liquid-glass", "glassmorphism"):
     files = sorted((styles / style).glob("*"))
     if style in ("liquid-glass", "glassmorphism"):
         files.append(styles / "optical-glass.webp")
+    if any(source.suffix == ".js" for source in files):
+        files.append(licenses / "GPL-2.0-only.txt")
+    files.extend((root / "LICENSE", licenses / "LicenseRef-APIOAI-NC-1.0.txt"))
     filename = f"apioai-{style}.tar"
     target = args.output / filename
     with tarfile.open(target, "w", format=tarfile.USTAR_FORMAT) as pack:

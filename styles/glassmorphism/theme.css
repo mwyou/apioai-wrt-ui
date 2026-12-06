@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-APIOAI-NC-1.0 */
 /* Light passes through the panels. Colour belongs to the two lights behind them. */
 :root[data-design][data-theme] {
     --lamp: var(--user-color, #e4b863);

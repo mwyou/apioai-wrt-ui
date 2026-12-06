@@ -1,9 +1,9 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-apioai-wrt-ui
-PKG_VERSION:=1.8.2
+PKG_VERSION:=1.9.0
 PKG_RELEASE:=1
-PKG_LICENSE:=GPL-2.0-only OFL-1.1
+PKG_LICENSE:=GPL-2.0-only LicenseRef-APIOAI-NC-1.0 LicenseRef-APIOAI-Brand MIT OFL-1.1
 PKG_MAINTAINER:=mwyou
 
 include $(INCLUDE_DIR)/package.mk
@@ -28,6 +28,9 @@ endef
 define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) $(1)
 	$(CP) ./root/. $(1)/
+	$(INSTALL_DIR) $(1)/usr/share/doc/$(PKG_NAME)/LICENSES
+	$(INSTALL_DATA) ./LICENSE $(1)/usr/share/doc/$(PKG_NAME)/LICENSE
+	$(INSTALL_DATA) ./LICENSES/*.txt $(1)/usr/share/doc/$(PKG_NAME)/LICENSES/
 	$(INSTALL_DIR) $(1)/etc/rc.d
 	$(LN) ../init.d/apioai-traffic $(1)/etc/rc.d/S98apioai-traffic
 	$(LN) ../init.d/apioai-accelerators $(1)/etc/rc.d/S98apioai-accelerators

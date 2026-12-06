@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-APIOAI-NC-1.0 */
 /* Keep the wallpaper continuous behind the flat face and turn the light at its rim. */
 :root[data-design][data-theme] {
     --water-pane-blur: 0px; --water-control-blur: 0px; --water-radius: 23px;

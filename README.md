@@ -4,7 +4,7 @@
 
 ## 界面预览
 
-四张桌面图使用相同的演示数据，可以直接比较面板、文字和流量曲线。截图使用 v1.8.2，点击可查看原图。
+四张桌面图使用相同的演示数据，可以直接比较面板、文字和流量曲线。截图使用 v1.8.2，点击可查看原图。非商业转载按 CC BY-NC 4.0 署名，商品配图和广告使用须先取得书面授权。[图库使用说明](docs/screenshots/README.md)
 
 | Neumorphism · 内置新拟物 | 梦幻 · 樱花蜜桃粉 |
 | --- | --- |
@@ -133,6 +133,12 @@ make package/luci-theme-apioai-wrt-ui/compile V=s
 
 在 `LuCI → Themes` 中选择主题。发布工作流使用官方 OpenWrt SDK 构建 IPK 和 APK，根据与 Makefile 版本一致的 Git 标签发布安装包与校验清单。
 
-代码采用 GPL-2.0-only。图标字体保留 Bootstrap Icons 的 MIT 许可。APIOAI 标识作为项目品牌素材提供。
+## 商业使用与授权
+
+从 v1.9.0 起，四款风格中标注非商业许可的外观代码可供个人和社区免费使用、修改和分享。商家预装到待售路由器、捆绑收费固件、随付费刷机服务交付，即使主题单独标价为零，也须事先取得书面授权。[外观代码许可](LICENSES/LicenseRef-APIOAI-NC-1.0.txt) · [申请商业授权](https://github.com/mwyou/apioai-wrt-ui/issues/new)
+
+图库截图和动图用于商品或广告，以及使用 APIOAI 标识为店铺、产品或服务做宣传，须另获书面授权。社区评测可以如实提及项目名。[图库使用说明](docs/screenshots/README.md) · [品牌规则与文件授权范围](LICENSE)
+
+v1.9.0 更新了授权和打包。这五个样式表的外观实现已随 v1.8.2 发布，任何人仍可按原 GPL 许可使用已有实现，包括商业预装。后续新增且仅按非商业许可发布的外观代码，商用须另获授权。LuCI 集成代码使用 GPL-2.0-only，Bootstrap Icons 使用 MIT，思源黑体使用 OFL-1.1。[v1.8.2 原始许可](https://github.com/mwyou/apioai-wrt-ui/blob/v1.8.2/LICENSE) · [GPL-2.0-only 全文](LICENSES/GPL-2.0-only.txt)
 
 运营商标识取自各自官网的站点图标，仅用于标识查询结果。[中国移动](https://www.10086.cn/favicon.ico) · [中国联通](https://www.10010.com/favicon.ico) · [中国电信](https://www.189.cn/favicon.ico) · [中国广电](https://www.10099.com.cn/favicon.ico)

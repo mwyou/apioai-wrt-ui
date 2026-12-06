@@ -51,7 +51,7 @@ jobs:
           tar --zstd -xf "$RUNNER_TEMP/sdk.zst" --strip-components=1 -C "$RUNNER_TEMP/sdk"
           cd "$RUNNER_TEMP/sdk"
           mkdir package/luci-theme-apioai-wrt-ui
-          cp -a "$GITHUB_WORKSPACE"/{Makefile,root} package/luci-theme-apioai-wrt-ui/
+          cp -a "$GITHUB_WORKSPACE"/{Makefile,LICENSE,LICENSES,root} package/luci-theme-apioai-wrt-ui/
           ./scripts/feeds update base packages luci
           ./scripts/feeds install -p luci luci-base luci-mod-status
           ./scripts/feeds install -p base rpcd ca-certificates
@@ -89,5 +89,5 @@ jobs:
           sha256sum *.apk *.ipk *.tar > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "apioai-wrt-ui $GITHUB_REF_NAME" \
-            --notes "默认内置新拟物 Neumorphism。梦幻、Liquid Glass 和 Glassmorphism 可在「系统 → 主题设置」按需下载。四款风格共用固定顶栏和圆角外框。25.12 使用 APK，24.10 使用 IPK。SHA256SUMS 用于校验下载。" \
+            --notes "25.12 使用 APK，24.10 使用 IPK。主包内置 Neumorphism，其他三款风格可按需下载。商业预装和商品配图请查阅[本版授权范围](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/LICENSE)。v1.8.2 及以前已授予的 GPL 权利继续有效。SHA256SUMS 用于校验下载。" \
             *.apk *.ipk *.tar SHA256SUMS
