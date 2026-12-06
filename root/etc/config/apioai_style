@@ -1,2 +1,2 @@
 config appearance 'main'
-	option active 'dream'
+	option active 'neumorphism'

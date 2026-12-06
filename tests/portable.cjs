@@ -330,10 +330,10 @@ function verifyAppearances() {
         assert.equal(saved.size, oldSize + (design === 'apioai-wrt-ui' ? 0 : 1));
         win.apioaiAppearance.setFont('pingfang');
         assert.equal(JSON.parse(saved.get(design + '.appearance')).font, 'pingfang');
-        if (design !== 'apioai-wrt-ui') {
-            assert.equal(fs.existsSync(path.join(staticDir, design, 'theme.css')), false);
-            assert.ok(fs.existsSync(path.join(root, '..', 'styles', design.slice(7), 'theme.css')));
-        }
+        const style = design === 'apioai-wrt-ui' ? 'dream' : design.slice(7);
+        const sheet = style === 'neumorphism' ? path.join(staticDir, 'apioai-wrt-ui/neumorphism.css') :
+            path.join(root, '..', 'styles', style, 'theme.css');
+        assert.ok(fs.existsSync(sheet), style + ' stylesheet');
     }
 }
 

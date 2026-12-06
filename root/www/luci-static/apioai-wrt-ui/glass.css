@@ -7,70 +7,14 @@
 }
 :root {
     color-scheme: light;
-    --ink: #302935;
-    --muted: #6e6270;
-    --faint: #736a76;
-    --accent: #974756;
-    --key: #cc6b83;
-    --rose: #f4b9bd;
-    --lilac: #8b82b1;
-    --mint: #277e68;
-    --mint-bg: #dff0e7;
-    --lilac-bg: #eee7f4;
-    --page: #f4eef1;
-    --glass: rgba(255, 253, 254, 0.66);
-    --glass-solid: #fcf8fa;
-    --page-background:
-        radial-gradient(ellipse at 2% 8%, #dcd9ed 0, transparent 35%),
-        radial-gradient(ellipse at 68% -23%, #f5c9ca 0, transparent 56%),
-        radial-gradient(ellipse at 107% 75%, #e1d6e7 0, transparent 39%),
-        linear-gradient(122deg, #f1ebf0, #f8f2f1 55%, #eee9f2);
-    --well: rgba(130, 97, 116, 0.065);
-    --border: rgba(114, 76, 99, 0.13);
-    --rim: rgba(255, 255, 255, 0.92);
-    --select: rgba(255, 255, 255, 0.91);
-    --surface-shadow: 0 12px 35px -20px rgba(93, 55, 76, 0.28), 0 1px 2px rgba(80, 55, 73, 0.05);
     --blur: 21px;
-    --chart-grid: rgba(113, 91, 112, 0.14);
-    --chart-fill: rgba(213, 123, 146, 0.2);
-    --focus: #a15168;
-    --selected-tint: #fae8eb;
-    --alert: #a23852;
     --gutter: clamp(14px, 1.45vw, 22px);
     --ui-font: 'Source Han Sans CN', 'PingFang SC', 'Microsoft YaHei UI', system-ui, sans-serif;
     font-family: var(--ui-font);
     font-synthesis: none;
     -webkit-font-smoothing: antialiased;
 }
-:root[data-theme='dark'] {
-    color-scheme: dark;
-    --ink: #f5eaf0;
-    --muted: #c1afbf;
-    --faint: #b7a8b8;
-    --accent: #f0b2c1;
-    --key: #eea0b4;
-    --lilac: #baafe1;
-    --mint: #9adcc1;
-    --mint-bg: #29473d;
-    --lilac-bg: #413547;
-    --page: #211c25;
-    --glass: rgba(44, 36, 48, 0.77);
-    --glass-solid: #302834;
-    --page-background:
-        radial-gradient(ellipse at 10% 4%, #373043, transparent 45%),
-        radial-gradient(ellipse at 76% -14%, #563844, transparent 55%),
-        linear-gradient(138deg, #221e28, #28202a 65%, #2f2935);
-    --well: rgba(225, 197, 218, 0.075);
-    --border: rgba(225, 193, 217, 0.14);
-    --rim: rgba(245, 216, 240, 0.21);
-    --select: rgba(100, 76, 97, 0.7);
-    --surface-shadow: 0 11px 40px -21px #080609, 0 1px 3px #0002;
-    --chart-grid: rgba(213, 189, 210, 0.14);
-    --chart-fill: rgba(229, 151, 174, 0.2);
-    --focus: #f0b2c1;
-    --selected-tint: #4c3442;
-    --alert: #ffabb9;
-}
+:root[data-theme='dark'] { color-scheme: dark; }
 :root[data-custom-color] {
     --ink: color-mix(in srgb, var(--user-color) 6%, #262729);
     --muted: color-mix(in srgb, var(--user-color) 10%, #575a5d);
@@ -297,34 +241,10 @@ input:focus-visible,
     display: grid;
     grid-template-columns: minmax(0, 1fr) fit-content(58%) minmax(0, 1fr);
     flex: none;
-    position: sticky;
-    top: 0;
-    z-index: 5;
+    position: relative;
     isolation: isolate;
     gap: 10px;
     align-items: center;
-    margin: 0 2px calc(var(--heading-fade) + var(--heading-gap));
-    padding: var(--heading-padding) 0;
-}
-.ag-content-scroll > .ag-heading::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -1px -3px calc(0px - var(--heading-fade));
-    pointer-events: none;
-    background-image: var(--page-background);
-    background-attachment: fixed;
-    background-size: 100vw 100vh;
-    background-size: 100vw 100dvh;
-    background-position: left top;
-    background-repeat: no-repeat;
-    -webkit-backdrop-filter: blur(17px) saturate(1.18);
-    backdrop-filter: blur(17px) saturate(1.18);
-    --heading-mask: linear-gradient(to bottom, #000 0 calc(100% - var(--heading-fade)),
-        rgba(0,0,0,.90) calc(100% - var(--heading-fade) * .75),
-        rgba(0,0,0,.42) calc(100% - var(--heading-fade) * .30), transparent 100%);
-    -webkit-mask-image: var(--heading-mask);
-    mask-image: var(--heading-mask);
 }
 .ag-round,
 .ag-circle-link {
@@ -620,15 +540,7 @@ input:focus-visible,
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
-[data-solid='true'] .ag-content-scroll > .ag-heading::before {
-    inset-block-end: 0; mask-image: none; -webkit-mask-image: none;
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    .ag-content-scroll > .ag-heading::before {
-        inset-block-end: 0; mask-image: none; -webkit-mask-image: none;
-        backdrop-filter: none; -webkit-backdrop-filter: none;
-    }
     .ag-glass {
         --glass: var(--glass-solid);
         backdrop-filter: none;
@@ -691,9 +603,6 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
 .ag-content-scroll:focus,
 .ag-nav-group h2:focus { outline: none; }
 .ag-content-scroll {
-    --heading-padding: clamp(12px, 1.65vh, 18px);
-    --heading-fade: clamp(26px, 3.2vh, 36px);
-    --heading-gap: 10px;
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -703,7 +612,6 @@ body.ag-native { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
     scrollbar-color: var(--border) transparent;
     scrollbar-gutter: stable;
     padding: 0 3px 10px 1px;
-    scroll-padding-block-start: calc(var(--heading-height, 60px) + var(--heading-fade) + var(--heading-gap));
 }
 .ag-heading > div > small {
     font-size: 12px;
@@ -822,8 +730,7 @@ html body.ag-auth.ag-wallpaper::before {
         linear-gradient(#271c252b, #271c2538),
         url('login-background.png') center/cover no-repeat;
 }
-:root[data-design][data-backdrop='custom'] :is(body.ag-native, body.ag-auth)::before,
-:root[data-design][data-backdrop='custom'] .ag-content-scroll > .ag-heading::before {
+:root[data-design][data-backdrop='custom'] :is(body.ag-native, body.ag-auth)::before {
     background-image: var(--apioai-wallpaper, var(--page-background));
     background-size: cover; background-position: center; background-repeat: no-repeat;
 }
@@ -834,7 +741,7 @@ html body.ag-auth.ag-wallpaper::before {
             --clear: var(--glass); --tinted: var(--glass);
         }
         :root[data-design='apioai-wrt-ui'][data-pane-transparency] .ag-hero,
-        :root[data-design='apioai-neumorphism'][data-pane-transparency] :is(.ag-hero, .ag-panel.ag-glass, .ag-main > .ag-heading, .ag-sidebar.ag-glass, .ag-login, .ag-view > .cbi-section) {
+        :root[data-design='apioai-neumorphism'][data-pane-transparency] :is(.ag-hero, .ag-panel.ag-glass, .ag-sidebar.ag-glass, .ag-login, .ag-view > .cbi-section) {
             background: var(--glass);
         }
     }
@@ -929,7 +836,6 @@ html body.ag-auth.ag-wallpaper::before {
     .ag-nav-scroll { max-height: clamp(58px, 11.5dvh, 110px); }
     .ag-nav-group > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ag-nav-group li > a { padding-block: 6px; }
-    .ag-content-scroll { --heading-gap: 7px; }
     .ag-heading h1 { font-size: 21px; }
     .ag-panel { padding: 16px; border-radius: 18px; }
     .ag-primary { min-height: 36px; }

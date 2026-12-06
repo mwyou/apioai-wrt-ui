@@ -10,14 +10,15 @@
 %}
 <link rel="icon" href="{{ shared }}/APIOAI-square.png" type="image/png">
 <link rel="stylesheet" href="{{ shared }}/icons.css?v=9474da0d045d">
-<link rel="stylesheet" href="{{ shared }}/glass.css?v=1.6.9">
-<link rel="stylesheet" href="{{ shared }}/luci.css?v=1.6.4">
+<link rel="stylesheet" href="{{ shared }}/glass.css?v=1.7.0">
+<link rel="stylesheet" href="{{ shared }}/luci.css?v=1.7.0">
 {% if (style.path): %}
 <link rel="stylesheet" href="{{ shared }}/{{ style.path }}/theme.css">
 {% if (style.id == 'liquid-glass'): %}
 {% if (style.material): %}<script defer src="{{ shared }}/{{ style.path }}/material.js"></script>{% endif %}
 <script defer src="{{ shared }}/{{ style.path }}/optics.js"></script>
 {% endif %}
+{% else %}<link rel="stylesheet" href="{{ shared }}/neumorphism.css?v=1.7.0">
 {% endif %}
-<script src="{{ shared }}/appearance.js?v=1.6.9" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"
+<script src="{{ shared }}/appearance.js?v=1.7.0" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"
     data-choice="{{ entityencode(wallpaper.choice || '', true) }}"{% if (wallpaper.image): %} data-wallpaper="{{ dispatcher.build_url('apioai-wallpaper') }}?id={{ entityencode(wallpaper.choice, true) }}"{% endif %}></script>

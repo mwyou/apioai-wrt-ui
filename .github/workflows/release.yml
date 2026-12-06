@@ -89,5 +89,5 @@ jobs:
           sha256sum *.apk *.ipk *.tar > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "apioai-wrt-ui $GITHUB_REF_NAME" \
-            --notes "安装包只内置梦幻。进入「系统 → 主题设置」下载、启用和卸载 Liquid Glass、Glassmorphism 或 Neumorphism。总览的 WAN 分组可自动识别出口运营商。25.12 使用 APK，24.10 使用 IPK。SHA256SUMS 用于校验下载。" \
+            --notes "默认内置新拟物 Neumorphism。梦幻、Liquid Glass 和 Glassmorphism 可在「系统 → 主题设置」按需下载。四款风格共用固定顶栏和圆角外框。25.12 使用 APK，24.10 使用 IPK。SHA256SUMS 用于校验下载。" \
             *.apk *.ipk *.tar SHA256SUMS

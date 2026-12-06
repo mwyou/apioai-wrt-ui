@@ -7,7 +7,7 @@
         'apioai-neumorphism': { name: 'Neumorphism', color: '#6D5DFC', mode: 'light' }
     };
     const requested = document.currentScript?.dataset.design;
-    const design = Object.hasOwn(designs, requested) ? requested : 'apioai-wrt-ui';
+    const design = Object.hasOwn(designs, requested) ? requested : 'apioai-neumorphism';
     const key = design + '.appearance';
     const defaultColor = designs[design].color;
     const validColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);

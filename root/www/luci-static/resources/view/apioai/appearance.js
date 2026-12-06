@@ -37,9 +37,9 @@ function styleManager(initial, writable) {
             }
             if (!item.installed || item.update) action('install', item.installed ? '更新' : '下载');
             if (item.installed && !current) action('activate', '启用');
-            if (item.installed && item.id !== 'dream' && !current) action('remove', '卸载');
+            if (item.installed && !item.builtin && !current) action('remove', '卸载');
             const status = [current ? '使用中' : item.installed ? '已安装' : '待下载'];
-            if (item.id === 'dream') status.push('内置');
+            if (item.builtin) status.push('内置');
             else if (!item.installed) status.push(Math.ceil(item.bytes / 1024) + ' KiB');
             list.append(E('article', { class: 'ag-style-item', 'data-style': item.id, 'aria-current': String(current) }, [
                 E('div', { class: 'ag-style-swatch', 'aria-hidden': 'true' }), E('h3', {}, [item.name]),

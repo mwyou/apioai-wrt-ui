@@ -8,3 +8,8 @@ case "$(uci -q get luci.main.mediaurlbase)" in
 esac
 uci set luci.themes.apioai_wrt_ui='/luci-static/apioai-wrt-ui'
 uci commit luci
+# An unchanged old conffile may be replaced by the new package default on upgrade.
+keep=/www/luci-static/apioai-wrt-ui/styles/dream/.keep-active
+if [ -f "$keep" ]; then
+    uci set apioai_style.main.active=dream && uci commit apioai_style && rm -f "$keep"
+fi

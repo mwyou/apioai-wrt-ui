@@ -203,8 +203,6 @@ function showPageTabs(bar) {
 return baseclass.extend({
     __init__() {
         syncPageContent();
-        const heading = document.querySelector('.ag-heading');
-        new ResizeObserver(() => heading.parentElement.style.setProperty('--heading-height', heading.offsetHeight + 'px')).observe(heading);
         document.getElementById('ag-toggle-look').addEventListener('click', () => {
             const theme = document.documentElement.dataset.theme;
             window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);

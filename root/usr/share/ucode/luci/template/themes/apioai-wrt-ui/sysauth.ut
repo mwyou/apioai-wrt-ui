@@ -6,7 +6,7 @@
     const wallpaper = style.id == 'dream' && access((http.getenv('DOCUMENT_ROOT') || '/www') + media + '/login-background.png');
     http.prepare_content('text/html; charset=UTF-8');
 %}
-<!doctype html><html lang="{{ dispatcher.lang }}"><head>
+<!doctype html><html lang="{{ dispatcher.lang }}" data-design="{{ style.design }}" data-theme="{{ style.id == 'glassmorphism' ? 'dark' : 'light' }}"><head>
 {% include('themes/apioai-wrt-ui/head', { hostname, style, title: _('Log in') }) %}
 </head><body class="ag-auth{{ wallpaper ? ' ag-wallpaper' : '' }}">
 <main class="ag-login ag-glass">

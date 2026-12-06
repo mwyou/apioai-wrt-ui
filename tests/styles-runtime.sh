@@ -23,19 +23,30 @@ chmod 755 "$guest/usr/bin/curl"
 for file in root/usr/share/ucode/luci/template/themes/apioai-wrt-ui/*.ut root/usr/share/ucode/luci/template/apioai/*.ut; do
     chroot "$guest" ucode -T -c -o /tmp/template.ucb "/${file#root/}"
 done
-rpc() { printf '{"id":"%s"}' "${2:-dream}" | chroot "$guest" ucode /usr/libexec/rpcd/apioai.styles call "$1"; }
+rpc() { printf '{"id":"%s"}' "${2:-neumorphism}" | chroot "$guest" ucode /usr/libexec/rpcd/apioai.styles call "$1"; }
 chroot "$guest" ucode /usr/libexec/rpcd/apioai.network list | jq -e 'has("carrier")'
 chroot "$guest" ucode /usr/libexec/rpcd/apioai.network call carrier | jq -e '. == {}'
-rpc list | jq -e '.current=="dream" and ([.items[]|select(.installed)|.id]==["dream"])'
+rpc list | jq -e '.current=="neumorphism" and ([.items[]|select(.installed)|.id]==["neumorphism"])'
+test -s "$guest/www/luci-static/apioai-wrt-ui/neumorphism.css"
+rpc list | jq -e '[.items[]|select(.builtin)|.id]==["neumorphism"]'
+rpc remove neumorphism | jq -e '.error'
 rpc activate liquid-glass | jq -e '.error'
 rpc install missing | jq -e '.error'
-for id in liquid-glass glassmorphism neumorphism; do
+for id in dream liquid-glass glassmorphism; do
     rpc install "$id" | jq -e --arg id "$id" '.items[]|select(.id==$id).installed'
     rpc activate "$id" | jq -e --arg id "$id" '.current==$id'
     rpc remove "$id" | jq -e '.error'
-    rpc activate dream | jq -e '.current=="dream"'
+    rpc activate neumorphism | jq -e '.current=="neumorphism"'
     rpc remove "$id" | jq -e --arg id "$id" '.items[]|select(.id==$id)|.installed==false'
 done
+# A missing downloaded style still renders the built-in offline.
+rpc install dream >/dev/null
+rpc activate dream | jq -e '.current=="dream"'
+rm -f "$guest/www/luci-static/apioai-wrt-ui/styles/dream/current"
+rpc list | jq -e '.current=="neumorphism"'
+chroot "$guest" uci set apioai_style.main.active=invalid
+chroot "$guest" uci commit apioai_style
+rpc list | jq -e '.current=="neumorphism"'
 printf x | dd of="$guest/tmp/styles/apioai-liquid-glass.tar" bs=1 seek=600 conv=notrunc status=none
 rpc install liquid-glass | jq -e '.error'
-rpc list | jq -e '[.items[]|select(.installed)|.id]==["dream"]'
+rpc list | jq -e '[.items[]|select(.installed)|.id]==["neumorphism"]'

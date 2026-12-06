@@ -2,7 +2,7 @@
 # The caller holds the style lock. Publish only a fully verified directory.
 set -eu
 id=$1 version=$2 digest=$3 size=$4
-case "$id" in liquid-glass|glassmorphism|neumorphism) ;; *) exit 1 ;; esac
+case "$id" in dream|liquid-glass|glassmorphism) ;; *) exit 1 ;; esac
 parent="/www/luci-static/apioai-wrt-ui/styles/$id"
 mkdir -p "$parent"
 stage=$(mktemp -d "$parent/.stage.XXXXXX")

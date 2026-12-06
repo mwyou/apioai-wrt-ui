@@ -14,6 +14,7 @@
     --recessed: inset 3px 3px 6px var(--shade-edge), inset -3px -3px 6px var(--light-edge);
     --surface-shadow: var(--raised); --chart-grid: color-mix(in srgb, var(--muted) 23%, transparent);
     --chart-fill: color-mix(in srgb, var(--key) 16%, transparent);
+    --frame-surface: var(--page); --opening-surface: var(--page); --opening-shadow: var(--recessed);
     --gutter: clamp(18px, 1.8vw, 28px);
 }
 :root[data-design][data-theme='dark'] {
@@ -36,8 +37,7 @@ body.ag-auth .ag-login, body.ag-native .ag-sidebar, :root[data-design] .ag-hero,
     -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .ag-native .cbi-section :is(.cbi-section, .panel) { box-shadow: none; }
-.ag-main > .ag-heading {
-    background: var(--page); border: 0; box-shadow: var(--button-raised);
+:root[data-design] :is(.ag-glass, #modal_overlay, #upnp_status_table .table-titles th) {
     -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .ag-hero-content h2, .ag-card-head h2, .ag-heading h1, .ag-brand b { font-weight: 600; letter-spacing: -.02em; }

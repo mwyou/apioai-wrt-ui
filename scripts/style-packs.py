@@ -15,9 +15,9 @@ args = cli.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 styles = root / "styles"
 catalog = {"version": re.search(r"^PKG_VERSION:=(.+)$", (root / "Makefile").read_text(), re.M)[1], "packs": {}}
-for style in ("liquid-glass", "glassmorphism", "neumorphism"):
+for style in ("dream", "liquid-glass", "glassmorphism"):
     files = sorted((styles / style).glob("*"))
-    if style != "neumorphism":
+    if style in ("liquid-glass", "glassmorphism"):
         files.append(styles / "optical-glass.webp")
     filename = f"apioai-{style}.tar"
     target = args.output / filename

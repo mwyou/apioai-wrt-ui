@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-apioai-wrt-ui
-PKG_VERSION:=1.6.15
+PKG_VERSION:=1.7.0
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only OFL-1.1
 PKG_MAINTAINER:=mwyou
@@ -32,6 +32,28 @@ define Package/$(PKG_NAME)/install
 	$(LN) ../init.d/apioai-traffic $(1)/etc/rc.d/S98apioai-traffic
 	$(LN) ../init.d/apioai-accelerators $(1)/etc/rc.d/S98apioai-accelerators
 	chmod 0755 $(1)/etc/init.d/apioai-* $(1)/usr/libexec/apioai-traffic $(1)/usr/libexec/apioai-style-install $(1)/etc/uci-defaults/90-apioai-wrt-ui $(1)/usr/libexec/rpcd/apioai.*
+endef
+
+# Retain the former built-in palette before the package manager replaces it.
+define Package/$(PKG_NAME)/preinst
+#!/bin/sh
+[ -z "$$IPKG_INSTROOT" ] || exit 0
+catalog=/usr/share/apioai-wrt-ui/styles.json
+media=/www/luci-static/apioai-wrt-ui
+[ -r "$$catalog" ] && grep -q '"neumorphism":' "$$catalog" && [ -s "$$media/glass.css" ] || exit 0
+set -e
+parent="$$media/styles/dream"
+mkdir -p "$$parent"
+stage=$$(mktemp -d "$$parent/.upgrade.XXXXXX")
+trap 'rm -f "$$stage/theme.css" "$$stage/current"; rmdir "$$stage"' EXIT
+sed -n '/^:root {/,/^}/p; /^:root\[data-theme=.dark.\] {/,/^}/p' "$$media/glass.css" > "$$stage/theme.css"
+grep -q -- '--page-background:' "$$stage/theme.css"
+revision=$$(sha256sum "$$stage/theme.css" | cut -d' ' -f1)
+mkdir -p "$$parent/$$revision"
+mv -f "$$stage/theme.css" "$$parent/$$revision/theme.css"
+printf '%s\n' "$$revision" > "$$stage/current"
+mv -f "$$stage/current" "$$parent/current"
+if [ "$$(uci -q get apioai_style.main.active)" = dream ]; then touch "$$parent/.keep-active"; fi
 endef
 
 define Package/$(PKG_NAME)/postinst
