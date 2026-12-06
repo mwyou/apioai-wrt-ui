@@ -164,11 +164,18 @@ function showPageTabs(bar) {
 
 return baseclass.extend({
     __init__() {
-        document.getElementById('ag-toggle-look').addEventListener('click', () => {
-            const theme = document.documentElement.dataset.theme;
-            window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);
-        });
-        bindNavigation(document.getElementById('ag-nav'));
+        const embedded = window.frameElement?.classList.contains('ag-native-document');
+        if (embedded) {
+            document.querySelector('.ag-sidebar').inert = true;
+            document.querySelector('.ag-heading').inert = true;
+            document.querySelector('.ag-skip').hidden = true;
+        } else {
+            document.getElementById('ag-toggle-look').addEventListener('click', () => {
+                const theme = document.documentElement.dataset.theme;
+                window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);
+            });
+            bindNavigation(document.getElementById('ag-nav'));
+        }
         const tabs = document.getElementById('ag-tabs');
         function bindPage() {
             const overview = document.body.classList.contains('ag-overview');
@@ -177,8 +184,8 @@ return baseclass.extend({
             return () => { if (stopContent) stopContent(); if (stopTabs) stopTabs(); };
         }
         const unbind = bindPage();
-        if (document.body.dataset.agView && window.fetch && window.AbortController)
-            apioaiLoad('1.8.1', () => L.require('apioai.navigation')).then(
+        if (document.body.dataset.agView && !embedded && window.fetch && window.AbortController)
+            apioaiLoad('1.8.2', () => L.require('apioai.navigation')).then(
                 navigation => navigation.start(bindPage, unbind),
                 () => {} // The server-rendered links work if the optional module cannot load.
             );

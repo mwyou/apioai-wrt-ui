@@ -1,9 +1,10 @@
 {%
     import { getuid, getspnam, hash } from 'luci.core';
+    import { urlencode } from 'luci.http';
     import { glob } from 'fs';
     import { active } from 'apioai.styles';
     import { selection } from 'apioai.wallpapers';
-    import { navigation, page_view } from 'apioai.navigation';
+    import { navigation, page_view, route_view } from 'apioai.navigation';
     const style = active();
     const hostname = ubus.call('system', 'board')?.hostname || 'LuCI';
     const page = dispatched ?? node;
@@ -13,18 +14,23 @@
     const overview = join('/', ctx.path) == 'admin/status/overview';
     const shared = resource + '/../apioai-wrt-ui';
     const title = overview ? '状态总览' : (menu_title ? striptags(_(menu_title)) : 'LuCI');
-    const nav = navigation(dispatcher.menu_json(ctx.authacl ?? {}), ctx.path, _);
+    const tree = dispatcher.menu_json(ctx.authacl ?? {});
+    const nav = navigation(tree, ctx.path, _);
+    const overview_home = route_view(tree, tree.children?.admin, 0) == 'apioai/overview';
     const wallpaper = selection(style.id);
     const password_note = getuid() == 0 && getspnam('root')?.pwdp === '';
-    const signature = hash(sprintf('%J', ['1.8.1', dispatcher.lang, pkgs_update_time, hostname, style, wallpaper,
+    const signature = hash(sprintf('%J', ['1.8.2', dispatcher.lang, pkgs_update_time, hostname, style, wallpaper,
         password_note, map(nav.groups, g => [g.id, g.title, g.linked, g.partial,
             map(g.items, i => [i.path, i.title, i.partial])])]));
     let viewname = page_view(page?.action);
-    if (css || page?.css || media_error || trigger_apply || trigger_revert || rollback_token ||
-        (viewname && dispatcher.rollback_pending()) ||
-        (overview && length(glob('/usr/lib/lua/luci/view/admin_status/index/*.htm') || []))) viewname = null;
+    if (viewname && (css || page?.css || (overview && length(glob('/usr/lib/lua/luci/view/admin_status/index/*.htm') || []))))
+        viewname = 'document:' + viewname;
+    if (media_error || trigger_apply || trigger_revert || rollback_token || (viewname && dispatcher.rollback_pending())) viewname = null;
+    const pane = http.formvalue('_apioai_pane') == '1';
+    const standalone = http.formvalue('_apioai_native') == '1';
+    const is_get = http.getenv('REQUEST_METHOD') == 'GET';
     const custom_css = index(['openclash', 'easytier', 'dockerman', 'filebrowser', 'cloudflared'], ctx.request_path[2]) >= 0;
-    if (http.getenv('REQUEST_METHOD') == 'GET' && http.formvalue('_apioai_view') == '1') {
+    if (is_get && http.formvalue('_apioai_view') == '1' && !(viewname && index(viewname, 'document:') == 0 && lua_active)) {
         http.header('Content-Type', 'application/json');
         http.header('Cache-Control', 'private, no-store');
         http.write_json(viewname ? {
@@ -36,10 +42,29 @@
         http.close();
         return;
     }
+    // A clean GET to a document-owned page uses the same shell as menu navigation.
+    // Render that shell outside the plugin's own Lua/template output stream.
+    if (is_get && viewname && index(viewname, 'document:') == 0 && !length(http.getenv('QUERY_STRING') || '') &&
+        http.getenv('HTTP_SEC_FETCH_DEST') != 'iframe' && page?.action?.path != 'apioai/document') {
+        let entry = tree;
+        for (let part in ctx.request_path) entry = entry?.children?.[part];
+        if (entry?.title && entry.satisfied) {
+            http.redirect(dispatcher.build_url('admin/apioai-document') + '?page=' + urlencode(join('/', ctx.request_path)));
+            return;
+        }
+    }
+    if (standalone || !is_get || (!pane && viewname && index(viewname, 'document:') == 0 && page?.action?.path != 'apioai/document')) viewname = null;
     http.prepare_content('text/html; charset=UTF-8');
 %}
 <!doctype html>
 <html class="ag-admin" lang="{{ dispatcher.lang }}" data-design="{{ style.design }}" data-theme="{{ style.id == 'glassmorphism' ? 'dark' : 'light' }}"><head>
+{% if (pane): %}<script>
+if (window.frameElement?.classList.contains('ag-native-document')) {
+    const base = document.createElement('base');
+    base.target = '_top';
+    document.head.append(base);
+}
+</script>{% endif %}
 {% include('themes/apioai-wrt-ui/head', { hostname, title, style, selected_wallpaper: wallpaper }) %}
 <link rel="expect" href="#ag-page-content" blocking="render">
 {% if (page?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ page.css }}">{% endif %}
@@ -71,14 +96,14 @@ function apioaiLoad(revision, load) {
 <a class="ag-skip" href="#ag-page-content">跳到页面内容</a>
 <div class="ag-shell">
   <aside class="ag-sidebar ag-glass">
-    <a class="ag-brand" href="{{ dispatcher.build_url('admin') }}"><img class="ag-mark" src="{{ shared }}/APIOAI-square.png" width="43" height="43" alt=""><span><b>{{ entityencode(hostname, true) }}</b><small>LuCI 控制台</small></span></a>
+    <a class="ag-brand" href="{{ dispatcher.build_url(overview_home ? 'admin/status/overview' : 'admin') }}"{% if (overview_home): %} data-ag-route="view"{% endif %}><img class="ag-mark" src="{{ shared }}/APIOAI-square.png" width="43" height="43" alt=""><span><b>{{ entityencode(hostname, true) }}</b><small>LuCI 控制台</small></span></a>
     <nav id="ag-nav" aria-label="主导航">{% include('apioai/navigation', { groups: nav.groups }) %}</nav>
   </aside>
   <main id="maincontent" tabindex="-1" class="ag-main">
     <header class="ag-heading ag-glass">
       <h1 class="ag-heading-title">{{ entityencode(title, true) }}</h1>
       <div class="ag-heading-context"><nav id="ag-tabs" aria-label="当前功能的子页面"{% if (!length(nav.tabs)): %} hidden{% endif %}>
-        {% for (let item in nav.tabs): %}<a href="{{ entityencode(dispatcher.build_url(item.path), true) }}"{% if (item.partial): %} data-ag-route{% endif %}{% if (item.current == 'page'): %} aria-current="page"{% endif %}>{{ entityencode(item.title, true) }}</a>{% endfor %}
+        {% for (let item in nav.tabs): %}<a href="{{ entityencode(dispatcher.build_url(item.path), true) }}"{% if (item.partial): %} data-ag-route="{{ item.partial }}"{% endif %}{% if (item.current == 'page'): %} aria-current="page"{% endif %}>{{ entityencode(item.title, true) }}</a>{% endfor %}
       </nav></div>
       <div class="ag-tools"><span id="indicators"></span><button type="button" class="ag-round" id="ag-toggle-look" aria-label="切换深浅外观"><i class="ag-icon i-circle-half" aria-hidden="true"></i></button></div>
     </header>

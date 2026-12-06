@@ -24,7 +24,7 @@ for file in root/usr/share/ucode/luci/template/themes/apioai-wrt-ui/*.ut root/us
     chroot "$guest" ucode -T -c -o /tmp/template.ucb "/${file#root/}"
 done
 chroot "$guest" ucode -e '
-    import { navigation } from "apioai.navigation";
+    import { navigation, route_view, page_view } from "apioai.navigation";
     function page(title, action) { return { title, action, satisfied: true }; }
     function group(title, children) { return { title, children, action: { type: "firstchild" }, satisfied: true }; }
     const admin = group("Admin", {
@@ -53,6 +53,19 @@ chroot "$guest" ucode -e '
     const link = filter(lognav.groups, g => g.name == "status")[0].items[0];
     assert(link.path == "admin/status/logs" && link.partial);
     assert(length(lognav.tabs) == 2 && length(filter(lognav.tabs, t => t.partial)) == 2);
+    assert(link.partial == "view");
+    const form = page("Plugin", { type: "call", module: "luci.dispatcher", function: "invoke_cbi_action", parameters: ["plugin/config"] });
+    const plug = group("Plugin", { config: form });
+    admin.children.vpn.children.plug = plug;
+    const pluginNav = navigation({ children: { admin } }, ["admin","vpn","plug","config"], x => x);
+    const merged = filter(pluginNav.groups, g => g.name == "services")[0];
+    assert(length(filter(merged.items, i => i.name == "plug" && i.partial == "document")) == 1);
+    assert(pluginNav.tabs[0].partial == "document");
+    assert(page_view({type: "view", path: "vendor/new-view"}) == "document:vendor/new-view");
+    assert(!page_view({type: "function", function: "action_logout"}));
+    assert(!page_view({type: "call", module: "other", function: "invoke_cbi_action"}));
+    form.satisfied = false;
+    assert(!route_view({children:{admin}}, plug, 0));
 '
 rpc() { printf '{"id":"%s"}' "${2:-neumorphism}" | chroot "$guest" ucode /usr/libexec/rpcd/apioai.styles call "$1"; }
 chroot "$guest" ucode /usr/libexec/rpcd/apioai.network list | jq -e 'has("carrier")'

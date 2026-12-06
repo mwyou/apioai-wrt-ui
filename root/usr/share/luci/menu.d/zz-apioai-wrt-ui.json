@@ -1,4 +1,8 @@
 {
+  "admin/apioai-document": {
+    "action": { "type": "template", "path": "apioai/document" },
+    "depends": { "acl": ["luci-base"] }
+  },
   "admin/status/overview": {
     "action": {
       "type": "template",

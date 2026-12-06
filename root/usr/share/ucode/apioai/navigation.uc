@@ -5,20 +5,24 @@ const labels = {
 const icons = { status: 'grid-1x2', network: 'diagram-3', system: 'cpu', services: 'grid' };
 
 // These views keep their UI in #view and use LuCI's page polling, or none.
-// A template with its own scripts must run with a fresh document.
+// Other views and CBI templates own their document, listeners and timers.
 const views = [
     'status/routes', 'status/routesj', 'status/nftables', 'status/processes', 'status/syslog', 'status/dmesg',
     'system/startup', 'system/crontab', 'system/system', 'system/password', 'system/dropbear',
-    'system/repokeys', 'system/uhttpd', 'system/mounts', 'system/leds',
-    'network/interfaces', 'network/routes', 'network/oecmode', 'network/dns', 'network/dhcp',
+    'system/repokeys', 'system/uhttpd', 'system/mounts', 'system/leds', 'system/reboot', 'system/flash',
+    'network/interfaces', 'network/routes', 'network/oecmode', 'network/dns', 'network/dhcp', 'network/diagnostics',
     'firewall/zones', 'firewall/forwards', 'firewall/rules', 'firewall/snats', 'firewall/ipsets',
     'dockerman/overview', 'dockerman/events', 'dockerman/networks', 'dockerman/volumes', 'dockerman/compose',
-    'cloudflared/config', 'ttyd/config', 'upnp/upnp', 'filebrowser', 'samba4', 'wolultra'
+    'dockerman/configuration', 'cloudflared/config', 'cloudflared/tunnels', 'ttyd/config', 'upnp/upnp', 'filebrowser', 'samba4', 'wolultra'
 ];
 
 export function page_view(action) {
     if (action?.type == 'template' && index(['apioai/overview', 'apioai/appearance'], action.path) >= 0) return action.path;
     if (action?.type == 'view' && index(views, action.path) >= 0) return action.path;
+    if (action?.type == 'view' || action?.type == 'template') return 'document:' + action.path;
+    if (action?.type == 'call' && action.module == 'luci.dispatcher' &&
+        index(['invoke_form_action', 'invoke_cbi_action'], action.function) >= 0)
+        return 'document:' + action.parameters[0];
     return null;
 };
 
@@ -43,22 +47,28 @@ function entries(parent, prefix, current, translate) {
         (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
+export function route_view(tree, node, depth) {
+    if (!node?.satisfied || depth > 6) return null;
+    let action = node.action;
+    let view = page_view(action);
+    if (view) return view;
+    if (action?.type == 'alias') {
+        let target = tree;
+        for (let part in split(action.path, '/')) target = target?.children?.[part];
+        return route_view(tree, target, depth + 1);
+    }
+    if (action?.type == 'firstchild') {
+        for (let child in entries(node, '', '', x => x))
+            if (!child.node.firstchild_ineligible) return route_view(tree, child.node, depth + 1);
+    }
+    return null;
+};
+
 export function navigation(tree, segments, translate) {
     let current = join('/', segments), groups = [], tabs = [];
-    function can_switch(node, depth) {
-        if (!node?.satisfied || depth > 6) return false;
-        let action = node.action;
-        if (page_view(action)) return true;
-        if (action?.type == 'alias') {
-            let target = tree;
-            for (let part in split(action.path, '/')) target = target?.children?.[part];
-            return can_switch(target, depth + 1);
-        }
-        if (action?.type == 'firstchild') {
-            for (let child in entries(node, '', '', translate))
-                if (!child.node.firstchild_ineligible) return can_switch(child.node, depth + 1);
-        }
-        return false;
+    function can_switch(node) {
+        let view = route_view(tree, node, 0);
+        return view ? (index(view, 'document:') == 0 ? 'document' : 'view') : null;
     }
     function children(item) { return entries(item.node, item.path, current, translate); }
     function add(group, items) {
@@ -111,10 +121,10 @@ export function navigation(tree, segments, translate) {
         if (i >= 2) push(tabs, ...entries(node, prefix, current, translate));
     }
     for (let group in groups) {
-        group.partial = group.linked && can_switch(group.node, 0);
-        for (let item in group.items) item.partial = can_switch(item.node, 0);
-        if (!length(group.items)) group.partial = can_switch(group.node, 0);
+        group.partial = group.linked && can_switch(group.node);
+        for (let item in group.items) item.partial = can_switch(item.node);
+        if (!length(group.items)) group.partial = can_switch(group.node);
     }
-    for (let tab in tabs) tab.partial = can_switch(tab.node, 0);
+    for (let tab in tabs) tab.partial = can_switch(tab.node);
     return { groups, tabs };
 };

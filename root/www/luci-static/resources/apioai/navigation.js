@@ -27,7 +27,8 @@ function syncTabs(items) {
     for (const [index, item] of items.entries()) {
         const link = old.get(item.href) || E('a', { href: item.href });
         if (link.textContent !== item.title) link.textContent = item.title;
-        link.toggleAttribute('data-ag-route', !!item.partial);
+        if (item.partial) link.dataset.agRoute = item.partial;
+        else delete link.dataset.agRoute;
         current(link, item.current === 'page' ? 'page' : null);
         if (bar.children[index] !== link) bar.insertBefore(link, bar.children[index] || null);
     }
@@ -142,12 +143,23 @@ async function prepareStyle(id, file, needed) {
     return () => { if (link) link.media = needed ? 'all' : 'not all'; };
 }
 
+async function loadPage(url, signal) {
+    const fragment = new URL(url);
+    fragment.searchParams.set('_apioai_view', '1');
+    const response = await fetch(fragment, {
+        credentials: 'same-origin', cache: 'no-store', signal, headers: { Accept: 'application/json' }
+    });
+    if (!response.ok || response.redirected || !response.headers.get('Content-Type')?.includes('application/json'))
+        throw new Error('Full page required');
+    return response.json();
+}
+
 return baseclass.extend({
     start(bindPage, unbind) {
         const body = document.body, region = document.getElementById('ag-page-content');
         const content = region.querySelector('.ag-view');
         if (!Array.isArray(poll.queue)) return;
-        let route = location.href, entry = 0, serial = 0, request, mounting = Promise.resolve(), edited = false;
+        let route = location.href, entry = 0, serial = 0, request, mounting = Promise.resolve(), edited = false, activeDocument;
         const positions = new Map(), visited = new Set([body.dataset.agView]);
         const permissions = new Map([[body.dataset.agView, !!L.env.nodespec?.readonly]]);
         const historyKey = 'apioaiPage';
@@ -159,7 +171,7 @@ return baseclass.extend({
         }
         content.addEventListener('input', markEdited);
         content.addEventListener('change', markEdited);
-        const busy = () => edited || document.body.classList.contains('modal-overlay-active') ||
+        const busy = () => edited || activeDocument?.busy() || document.body.classList.contains('modal-overlay-active') ||
             !!content.querySelector('button.spinning, .cbi-button.spinning') ||
             ['creates', 'changes', 'deletes', 'reorder'].some(key =>
                 Object.values(uci.state?.[key] || {}).some(value => value === true || Object.keys(value || {}).length));
@@ -167,7 +179,49 @@ return baseclass.extend({
             if (location.href === url) location.reload();
             else location.assign(url);
         }
-        async function switchTo(url, previousEntry) {
+        async function openDocument(url, signal) {
+            const pages = await apioaiLoad('1.8.2', () => L.require('apioai.documents'));
+            return pages.prepare(url, region, signal);
+        }
+        function showRoute(page) {
+            body.dataset.page = page.env.requestpath.join('-');
+            body.dataset.agView = page.view;
+            body.classList.toggle('ag-overview', page.view === 'apioai/overview');
+            document.title = page.documentTitle;
+            const heading = document.querySelector('.ag-heading-title');
+            if (heading.textContent !== page.title) heading.textContent = page.title;
+            selectNavigation(L.url(...page.env.dispatchpath));
+            syncTabs(page.tabs);
+        }
+        const initial = content.querySelector('[data-ag-initial-document]');
+        if (initial) {
+            route = new URL(initial.dataset.agInitialDocument, location.href).href;
+            history.replaceState({ ...history.state, [historyKey]: entry, apioaiDocument: true }, '', route);
+            const controller = new AbortController();
+            request = controller;
+            content.inert = true;
+            region.setAttribute('aria-busy', 'true');
+            mounting = openDocument(route, controller.signal).then(pane => {
+                if (controller.signal.aborted) { pane.remove(); return; }
+                dom.content(initial, null);
+                activeDocument = pane;
+                const page = pane.page;
+                unbind();
+                Object.assign(L.env, page.env);
+                showRoute(page);
+                unbind = bindPage();
+                pane.show(page.title, 0);
+                content.inert = false;
+                region.removeAttribute('aria-busy');
+            }).catch(() => {
+                if (!controller.signal.aborted) {
+                    const native = new URL(route);
+                    native.searchParams.set('_apioai_native', '1');
+                    location.replace(native);
+                }
+            });
+        }
+        async function switchTo(url, previousEntry, asDocument) {
             request?.abort();
             if (url === route && url === location.href) {
                 // Reselecting the visible page cancels a fetch. If its polls have
@@ -177,22 +231,20 @@ return baseclass.extend({
             }
             const controller = new AbortController();
             request = controller;
+            let prepared;
             try {
-                const fragment = new URL(url);
-                fragment.searchParams.set('_apioai_view', '1');
-                const response = await fetch(fragment, {
-                    credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
-                    headers: { Accept: 'application/json' }
-                });
-                if (!response.ok || response.redirected || !response.headers.get('Content-Type')?.includes('application/json'))
-                    throw new Error('Full page required');
-                const page = await response.json();
+                let page;
+                if (asDocument) {
+                    prepared = await openDocument(url, controller.signal);
+                    page = prepared.page;
+                } else page = await loadPage(url, controller.signal);
                 if (!page.view || page.shell !== body.dataset.agShell ||
                     page.session !== L.env.sessionid || page.token !== L.env.token ||
                     (permissions.has(page.view) && permissions.get(page.view) !== !!page.env.nodespec?.readonly))
                     throw new Error('Page context changed');
                 await mounting;
-                await rendered(content.querySelector('#view'));
+                const viewport = content.querySelector('#view');
+                if (!activeDocument && !viewport.hasAttribute('data-ag-initial-document')) await rendered(viewport);
                 if (controller.signal.aborted) return;
                 if (busy() || !window.apioaiCorePolls) throw new Error('Use native navigation');
                 const oldPolls = poll.queue.filter(item => !window.apioaiCorePolls.has(item.fn));
@@ -207,14 +259,14 @@ return baseclass.extend({
                     }
                 }
                 if (controller.signal.aborted) return;
-                positions.set(entry, region.scrollTop);
+                positions.set(entry, activeDocument ? activeDocument.scroll() : region.scrollTop);
                 document.dispatchEvent(new Event('apioai-view-leave'));
                 for (const item of oldPolls) poll.remove(item.fn);
                 uci.unload(Object.keys(uci.loaded || {}));
                 Object.assign(L.env, page.env);
                 permissions.set(page.view, !!page.env.nodespec?.readonly);
-                const viewport = content.querySelector('#view');
                 content.inert = true;
+                activeDocument?.hold();
                 region.setAttribute('aria-busy', 'true');
                 mounting = (async () => {
                     const styles = await Promise.all([
@@ -225,23 +277,27 @@ return baseclass.extend({
                     if (/^(network\/|firewall\/|status\/routes|cloudflared\/config|dockerman\/networks)/.test(page.view))
                         await (await L.require('network')).flushCache();
                     if (controller.signal.aborted) return;
-                    await paintView(page.view, visited, viewport, controller.signal, () => {
+                    const commit = () => {
                         if (previousEntry == null) {
                             entry = ++serial;
-                            history.pushState({ [historyKey]: entry }, '', url);
+                            history.pushState({ [historyKey]: entry, apioaiDocument: page.view.startsWith('document:') }, '', url);
                         } else entry = previousEntry;
                         route = url;
                         unbind();
+                        activeDocument?.remove();
+                        activeDocument = null;
+                        viewport.removeAttribute('data-ag-initial-document');
                         styles.forEach(apply => apply());
-                        body.dataset.page = page.env.requestpath.join('-');
-                        body.dataset.agView = page.view;
-                        body.classList.toggle('ag-overview', page.view === 'apioai/overview');
-                        document.title = page.documentTitle;
-                        const heading = document.querySelector('.ag-heading-title');
-                        if (heading.textContent !== page.title) heading.textContent = page.title;
-                        selectNavigation(L.url(...page.env.dispatchpath));
-                        syncTabs(page.tabs);
-                    });
+                        showRoute(page);
+                    };
+                    if (page.view.startsWith('document:')) {
+                        const pane = prepared || await openDocument(url, controller.signal);
+                        if (controller.signal.aborted) { pane.remove(); return; }
+                        commit();
+                        dom.content(viewport, null);
+                        activeDocument = pane;
+                        pane.show(page.title, positions.get(entry) || 0);
+                    } else await paintView(page.view, visited, viewport, controller.signal, commit);
                     if (!controller.signal.aborted) {
                         unbind = bindPage();
                         edited = false;
@@ -254,26 +310,28 @@ return baseclass.extend({
                 await mounting;
             } catch (_) {
                 if (!controller.signal.aborted) full(url);
+            } finally {
+                if (prepared && prepared !== activeDocument) prepared.remove();
             }
         }
         document.addEventListener('click', event => {
             if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            const link = event.target.closest?.('#ag-nav a[data-ag-route], #ag-tabs a[data-ag-route]');
+            const link = event.target.closest?.('.ag-brand[data-ag-route], #ag-nav a[data-ag-route], #ag-tabs a[data-ag-route]');
             if (!link || link.target && link.target !== '_self' || link.hasAttribute('download') ||
                 link.origin !== location.origin || link.hash || link.search || busy() || !window.apioaiCorePolls) return;
             event.preventDefault();
-            switchTo(link.href, null);
+            switchTo(link.href, null, link.dataset.agRoute === 'document');
         });
         window.addEventListener('popstate', event => {
             const previousEntry = event.state?.[historyKey];
             const previous = new URL(route);
             if (previous.pathname === location.pathname && previous.search === location.search) {
                 route = location.href;
-                switchTo(route, Number.isInteger(previousEntry) ? previousEntry : entry);
+                switchTo(route, Number.isInteger(previousEntry) ? previousEntry : entry, event.state?.apioaiDocument);
                 return;
             }
             if (!Number.isInteger(previousEntry) || busy()) { location.reload(); return; }
-            switchTo(location.href, previousEntry);
+            switchTo(location.href, previousEntry, event.state.apioaiDocument);
         });
     }
 });

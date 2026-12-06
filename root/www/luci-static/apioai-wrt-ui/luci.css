@@ -97,6 +97,18 @@ body.ag-native a:hover { text-decoration: none; }
     background: var(--opening-surface, color-mix(in srgb, var(--page) 40%, transparent));
     box-shadow: var(--opening-shadow, inset 0 0 0 1px var(--border));
 }
+.ag-main > .ag-document-slot {
+    z-index: 2; overflow: clip; padding: 0; scrollbar-gutter: auto;
+    background: transparent; box-shadow: none; visibility: hidden;
+}
+.ag-main > .ag-document-slot[data-active] { visibility: visible; }
+.ag-document-slot > iframe.ag-native-document {
+    position: absolute; display: block; border: 0; margin: 0; padding: 0;
+    width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+}
+.ag-main > .ag-document-slot.ag-document-modal[data-active] {
+    position: fixed; inset: 0; margin: 0; z-index: 10000; border-radius: 0;
+}
 /* Downloaded Liquid Glass revisions paint both regions on separate optical layers. */
 :root[data-design='apioai-liquid-glass'] {
     --frame-surface: transparent; --opening-surface: transparent; --opening-shadow: none;
@@ -104,14 +116,21 @@ body.ag-native a:hover { text-decoration: none; }
 @media (max-width: 720px) {
     #maincontent.ag-main { --frame-inset: 9px; --opening-gap: 8px; --opening-radius: 12px; border-radius: 17px; }
 }
-.ag-main > .ag-heading .ag-round { width: 32px; height: 32px; }
+.ag-main > .ag-heading { --heading-action-size: 32px; }
+.ag-main > .ag-heading .ag-round { width: var(--heading-action-size); height: var(--heading-action-size); }
 @media (pointer: coarse) {
-    .ag-main > .ag-heading .ag-round { width: 44px; height: 44px; }
+    .ag-main > .ag-heading { --heading-action-size: 44px; }
 }
 @media (max-width: 720px) {
-    .ag-heading { grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; }
+    /* Reserve the tab rail across page changes so the glass opening stays in place. */
+    .ag-heading {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: minmax(var(--heading-action-size), auto) calc(var(--heading-font-size) * 1.22);
+        row-gap: 5px;
+    }
     .ag-heading .ag-tools { grid-area: 1 / 2; }
     .ag-heading-context { grid-area: 2 / 1 / 3 / -1; }
+    .ag-heading:has(#ag-tabs[hidden]) > :is(.ag-heading-title, .ag-tools) { grid-row: 1 / -1; }
 }
 
 .cbi-value:not(td, .td) {

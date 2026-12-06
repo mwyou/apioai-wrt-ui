@@ -1,7 +1,7 @@
 {%
     function link(item) {
         let position = item.current ? ' aria-current="' + item.current + '"' : '';
-        return '<a href="' + entityencode(dispatcher.build_url(item.path), true) + '"' + (item.partial ? ' data-ag-route' : '') + position + '>' +
+        return '<a href="' + entityencode(dispatcher.build_url(item.path), true) + '"' + (item.partial ? ' data-ag-route="' + item.partial + '"' : '') + position + '>' +
             entityencode(item.title, true) + '</a>';
     }
 %}

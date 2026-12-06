@@ -1,0 +1,16 @@
+{%
+    import { route_view } from 'apioai.navigation';
+    let path = http.formvalue('page') || '';
+    let tree = dispatcher.menu_json(ctx.authacl ?? {});
+    let target = tree;
+    for (let part in split(path, '/')) target = target?.children?.[part];
+    let view = route_view(tree, target, 0);
+    if (!match(path, /^admin\/[a-zA-Z0-9_\/-]+$/) || path == 'admin/apioai-document' || !target?.title || !view) {
+        http.status(404, 'Not Found');
+        http.write('Not Found');
+        return;
+    }
+    include('header');
+%}
+<div id="view" data-ag-initial-document="{{ entityencode(dispatcher.build_url(path), true) }}"><div class="spinning">{{ _('Loading view…') }}</div></div>
+{% include('footer') %}

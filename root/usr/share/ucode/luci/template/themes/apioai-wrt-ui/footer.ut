@@ -14,6 +14,6 @@ if (document.body.dataset.agView) {
         if (Array.isArray(L.Poll?.queue)) window.apioaiCorePolls = new Set(L.Poll.queue.map(entry => entry.fn));
     }, { once: true });
 }
-apioaiLoad('1.8.1', () => L.require('menu-apioai-wrt-ui'));
+apioaiLoad('1.8.2', () => L.require('menu-apioai-wrt-ui'));
 </script>
 </body></html>
