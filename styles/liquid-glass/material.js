@@ -122,6 +122,7 @@
         const mix = width * width;
         const frequency = 2 * Math.PI / Math.max(38, Math.min(150, half * 1.15));
         return {
+            reach,
             amplitude: Math.min(32, Math.max(.82 * rim, half * .24 * width)),
             sample(x, y, depth, nx, ny, relief, out) {
                 const t = Math.min(1, Math.max(0, (reach - depth) / (.4 * reach)));

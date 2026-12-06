@@ -26,11 +26,22 @@
         canvas.height = Math.max(1, Math.round(height * factor));
         const ctx = canvas.getContext('2d', {willReadFrequently: true});
         const pixels = ctx.createImageData(canvas.width, canvas.height);
+        const words = new Uint32Array(pixels.data.buffer);
+        const neutral = new Uint32Array(new Uint8Array([128,128,128,255]).buffer)[0];
+        // The flat interior is exactly neutral beyond both the bevel and the underside field.
+        const inset = Math.max(radius, profile.reach);
+        const flatStart = Math.ceil(inset * canvas.width / width);
+        const flatEnd = canvas.width - flatStart;
         const offset = {};
         for (let y = 0; y < canvas.height; y++) {
             const cy = (y + .5) * height / canvas.height - height / 2;
             const dy = Math.abs(cy) - height / 2 + radius;
             for (let x = 0; x < canvas.width; x++) {
+                if (x === flatStart && flatEnd > x && Math.abs(cy) <= height / 2 - inset) {
+                    words.fill(neutral, y * canvas.width + x, y * canvas.width + flatEnd);
+                    x = flatEnd - 1;
+                    continue;
+                }
                 const cx = (x + .5) * width / canvas.width - width / 2;
                 const dx = Math.abs(cx) - width / 2 + radius;
                 const corner = Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
@@ -105,82 +116,97 @@
         root.setAttribute('data-reading-filter', '');
     }
     const active = new Map();
+    const lenses = new Map();
     let count = 0;
+    function releaseLens(element, state) {
+        if (!state.lens) return;
+        if (--state.lens.users === 0) {
+            state.lens.filter.remove();
+            lenses.delete(state.lens.key);
+        }
+        state.lens = null;
+        element.style.removeProperty('--liquid-filter');
+    }
 
     function updateFilter(element) {
         const state = active.get(element);
         if (!state) return;
-        const width = element.offsetWidth, height = element.offsetHeight;
         const material = window.apioaiLiquidMaterial;
         if (!material) return;
         const layer = state.layer === 'preview' ? material.get().editing : state.layer;
         const prefs = material.forLayer(layer);
-        const localWeight = readingWeight(prefs.transparency);
-        element.toggleAttribute('data-layer-fill', state.layer !== 'preview');
-        element.style.setProperty('--layer-fill', (100 - prefs.transparency) + '%');
-        element.style.setProperty('--water-finish-weight', localWeight);
-        element.style.setProperty('--water-saturation', 1 + .12 * localWeight);
-        const blur = (prefs.finish === 'frost' ? prefs.blur : 0) + 'px';
-        element.style.setProperty('--water-pane-blur', blur);
-        element.style.setProperty('--water-control-blur', blur);
-        if (refracts && prefs.clearText && layer !== 'frame' && document.documentElement.hasAttribute('data-reading-filter'))
-            element.style.setProperty('--reading-filter', readingFilter(document.documentElement.dataset.theme, localWeight));
-        else element.style.removeProperty('--reading-filter');
+        const root = document.documentElement;
+        const blur = prefs.finish === 'frost' ? prefs.blur : 0;
+        const reading = refracts && prefs.clearText && layer !== 'frame' ? root.dataset.theme : '';
+        const coating = [prefs.transparency, blur, reading].join(',');
+        if (state.coating !== coating) {
+            const weight = readingWeight(prefs.transparency);
+            element.style.setProperty('--layer-fill', (100 - prefs.transparency) + '%');
+            element.style.setProperty('--water-finish-weight', weight);
+            element.style.setProperty('--water-saturation', 1 + .12 * weight);
+            element.style.setProperty('--water-pane-blur', blur + 'px');
+            element.style.setProperty('--water-control-blur', blur + 'px');
+            if (reading) element.style.setProperty('--reading-filter', readingFilter(reading, weight));
+            else element.style.removeProperty('--reading-filter');
+            state.coating = coating;
+        }
         const strength = (prefs?.refraction ?? 85) / 100;
-        if (!refracts || state.inView === false || !width || !height || !strength || (state.group && !prefs.components.includes(state.group)) ||
-            document.documentElement.dataset.solid === 'true' || reduced.matches) {
-            element.style.removeProperty('--liquid-filter');
-            state.filter?.remove();
-            state.filter = null;
-            state.map = state.mix = null;
-            state.size = '';
+        if (!refracts || !strength || (state.group && !prefs.components.includes(state.group)) ||
+            root.dataset.solid === 'true' || reduced.matches) {
+            releaseLens(element, state);
             return;
         }
+        if (!state.inView) return;
+        const width = element.offsetWidth, height = element.offsetHeight;
+        if (!width || !height) return;
         const radius = Math.min(width / 2, height / 2, parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0);
         const relief = prefs.relief / 100;
-        // Two immutable normal maps are enough for every slider value between the two surfaces.
-        const size = [width, height, radius, prefs.refractionWidth, !!relief].join(',');
-        if (state.size === size) {
-            state.map.setAttribute('scale', state.scale * strength);
-            if (state.mix) {
-                state.mix.setAttribute('k2', relief);
-                state.mix.setAttribute('k3', 1 - relief);
-            }
-            return;
-        }
         const pane = state.group === 'cards' || element.matches('.ag-drop-demo');
         const bevel = Math.max(2, Math.min(pane ? 19 : 15, radius || 8, width / 4, height / 4));
-        const filter = svgNode('filter', { id: state.id, x: 0, y: 0, width, height,
-            filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
-        const profile = material.refractionProfile(width / 2, height / 2, bevel, prefs.refractionWidth);
         const geometry = [width, height, radius, bevel, prefs.refractionWidth].join(',');
+        const key = geometry + ',' + strength + ',' + relief;
+        if (state.lens?.key === key) return;
+        releaseLens(element, state);
+        let lens = lenses.get(key);
+        if (!lens) {
+            const filter = makeLens('ag-liquid-' + ++count, geometry, width, height, radius, bevel, prefs.refractionWidth, strength, relief);
+            lens = { key, filter, users: 0 };
+            lenses.set(key, lens);
+            defs.append(filter);
+        }
+        state.lens = lens;
+        lens.users++;
+        element.style.setProperty('--liquid-filter', 'url("#' + lens.filter.id + '")');
+    }
+
+    function makeLens(id, geometry, width, height, radius, bevel, refractionWidth, strength, relief) {
+        const filter = svgNode('filter', { id, x: 0, y: 0, width, height,
+            filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+        const profile = window.apioaiLiquidMaterial.refractionProfile(width / 2, height / 2, bevel, refractionWidth);
         const image = (amount, result) => svgNode('feImage', {
             href: sharedMap(geometry + ',' + amount, width, height, radius, profile, amount), x: 0, y: 0, width, height, preserveAspectRatio: 'none', result
         });
         filter.append(image(0, relief ? 'smooth' : 'normals'));
-        state.mix = null;
         if (relief) {
-            state.mix = svgNode('feComposite', { in: 'relief', in2: 'smooth', operator: 'arithmetic',
+            const mix = svgNode('feComposite', { in: 'relief', in2: 'smooth', operator: 'arithmetic',
                 k2: relief, k3: 1 - relief, result: 'normals' });
-            filter.append(image(1, 'relief'), state.mix);
+            filter.append(image(1, 'relief'), mix);
         }
-        state.scale = 2 * profile.amplitude;
-        state.map = svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R', yChannelSelector: 'G', scale: state.scale * strength });
-        filter.append(state.map);
-        if (state.filter) state.filter.replaceWith(filter);
-        else defs.append(filter);
-        state.filter = filter;
-        state.size = size;
-        element.style.setProperty('--liquid-filter', 'url("#' + state.id + '")');
+        filter.append(svgNode('feDisplacementMap', { in: 'SourceGraphic', in2: 'normals', xChannelSelector: 'R',
+            yChannelSelector: 'G', scale: 2 * profile.amplitude * strength }));
+        return filter;
     }
 
     const resize = new ResizeObserver(entries => { for (const { target } of entries) updateFilter(target); });
     const visibility = window.IntersectionObserver && new IntersectionObserver(entries => {
         for (const {target, isIntersecting} of entries) {
             const state = active.get(target);
-            if (state) { state.inView = isIntersecting; updateFilter(target); }
+            if (!state) continue;
+            state.inView = isIntersecting;
+            target.toggleAttribute('data-water-offscreen', !isIntersecting);
+            if (isIntersecting) updateFilter(target);
         }
-    }, { rootMargin: '100px' });
+    }, { rootMargin: '100px', scrollMargin: '64px' });
     function observe(element) {
         if (element.matches('.ag-periods') && !element.hasAttribute('data-liquid-periods')) bindPeriods(element);
         if (active.has(element)) return;
@@ -194,25 +220,28 @@
         const native = element.matches(nativePanes);
         element.toggleAttribute('data-water-native', native);
         element.dataset.waterLayer = layer;
-        active.set(element, { id: 'ag-liquid-' + ++count, size: '', group, layer, inView: !visibility });
+        element.toggleAttribute('data-layer-fill', layer !== 'preview');
+        active.set(element, { group, layer, inView: !visibility });
         visibility?.observe(element);
         resize.observe(element);
     }
     document.querySelectorAll(surfaces).forEach(observe);
     // LuCI inserts forms, menus and dialogs after the page opens.
     new MutationObserver(records => {
+        let removed = false;
         for (const record of records) {
             if (svg.contains(record.target)) continue;
+            if (!removed) removed = Array.from(record.removedNodes).some(n => n.nodeType === 1);
             for (const node of record.addedNodes) {
                 if (node.nodeType !== 1 || svg.contains(node)) continue;
                 if (node.matches(surfaces)) observe(node);
                 if (node.childElementCount) node.querySelectorAll(surfaces).forEach(observe);
             }
         }
-        for (const [node, state] of active) if (!node.isConnected) {
+        if (removed) for (const [node, state] of active) if (!node.isConnected) {
             resize.unobserve(node);
             visibility?.unobserve(node);
-            state.filter?.remove();
+            releaseLens(node, state);
             active.delete(node);
         }
     }).observe(document.body, { subtree: true, childList: true });

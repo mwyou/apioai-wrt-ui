@@ -23,6 +23,24 @@ chmod 755 "$guest/usr/bin/curl"
 for file in root/usr/share/ucode/luci/template/themes/apioai-wrt-ui/*.ut root/usr/share/ucode/luci/template/apioai/*.ut; do
     chroot "$guest" ucode -T -c -o /tmp/template.ucb "/${file#root/}"
 done
+chroot "$guest" ucode -e '
+    import { navigation } from "apioai.navigation";
+    function page(title) { return { title, satisfied: true }; }
+    function group(title, children) { return { title, children, action: { type: "firstchild" }, satisfied: true }; }
+    const admin = group("Admin", {
+        system: group("System", { ttyd: group("Terminal", { config: page("Config") }), reboot: page("Reboot") }),
+        nas: group("NAS", { samba4: page("Samba") }),
+        vpn: group("VPN", { secret: { title: "Hidden", satisfied: false } }),
+        services: group("Services", { dockerman: page("Docker") })
+    });
+    const nav = navigation({ children: { admin } }, ["admin", "system", "ttyd", "config"], x => x);
+    const services = filter(nav.groups, g => g.name == "services")[0];
+    assert(services.selected && length(nav.groups) == 2);
+    assert(join(",", sort(map(services.items, i => i.path))) == "admin/nas/samba4,admin/services/dockerman,admin/system/ttyd");
+    assert(nav.tabs[0].path == "admin/system/ttyd/config" && nav.tabs[0].current == "page");
+    delete admin.children.services;
+    assert(length(filter(navigation({ children: { admin } }, [], x => x).groups, g => g.name == "services")) == 1);
+'
 rpc() { printf '{"id":"%s"}' "${2:-neumorphism}" | chroot "$guest" ucode /usr/libexec/rpcd/apioai.styles call "$1"; }
 chroot "$guest" ucode /usr/libexec/rpcd/apioai.network list | jq -e 'has("carrier")'
 chroot "$guest" ucode /usr/libexec/rpcd/apioai.network call carrier | jq -e '. == {}'

@@ -1,0 +1,22 @@
+{%
+    function link(item) {
+        let position = item.current ? ' aria-current="' + item.current + '"' : '';
+        return '<a href="' + entityencode(dispatcher.build_url(item.path), true) + '"' + position + '>' +
+            entityencode(item.title, true) + '</a>';
+    }
+%}
+<div class="ag-nav-index" role="group" aria-label="跳到菜单分组">
+{% for (let group in groups): if (length(group.items)): %}
+  <a href="#{{ entityencode(group.id, true) }}"{% if (group.selected): %} aria-current="location"{% endif %}>{{ entityencode(group.title, true) }}</a>
+{% endif; endfor %}
+</div>
+<div class="ag-nav-scroll">
+{% for (let group in groups): if (length(group.items)): %}
+  <section class="ag-nav-group" aria-labelledby="{{ entityencode(group.id, true) }}">
+    <h2 id="{{ entityencode(group.id, true) }}" tabindex="-1"><i class="ag-icon i-{{ group.icon }}" aria-hidden="true"></i>{{ group.linked ? link(group) : entityencode(group.title, true) }}</h2>
+    <ul>{% for (let item in group.items): %}<li>{{ link(item) }}</li>{% endfor %}</ul>
+  </section>
+{% else %}
+  <div class="ag-nav-single">{{ link(group) }}</div>
+{% endif; endfor %}
+</div>

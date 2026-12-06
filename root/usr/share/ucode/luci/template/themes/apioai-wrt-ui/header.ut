@@ -1,6 +1,7 @@
 {%
     import { getuid, getspnam } from 'luci.core';
     import { active } from 'apioai.styles';
+    import { navigation } from 'apioai.navigation';
     const style = active();
     const hostname = ubus.call('system', 'board')?.hostname || 'LuCI';
     const page = dispatched ?? node;
@@ -10,11 +11,13 @@
     const overview = join('/', ctx.path) == 'admin/status/overview';
     const shared = resource + '/../apioai-wrt-ui';
     const title = overview ? '状态总览' : (menu_title ? striptags(_(menu_title)) : 'LuCI');
+    const nav = navigation(dispatcher.menu_json(ctx.authacl ?? {}), ctx.path, _);
     http.prepare_content('text/html; charset=UTF-8');
 %}
 <!doctype html>
 <html class="ag-admin" lang="{{ dispatcher.lang }}" data-design="{{ style.design }}" data-theme="{{ style.id == 'glassmorphism' ? 'dark' : 'light' }}"><head>
 {% include('themes/apioai-wrt-ui/head', { hostname, title, style }) %}
+<link rel="expect" href="#ag-page-content" blocking="render">
 {% if (page?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ page.css }}">{% endif %}
 {% if (css): %}<style>{{ css }}</style>{% endif %}
 {% if (index(['openclash', 'easytier', 'dockerman', 'filebrowser', 'cloudflared'], ctx.request_path[2]) >= 0): %}
@@ -44,12 +47,14 @@ function apioaiLoad(revision, load) {
 <div class="ag-shell">
   <aside class="ag-sidebar ag-glass">
     <a class="ag-brand" href="{{ dispatcher.build_url('admin') }}"><img class="ag-mark" src="{{ shared }}/APIOAI-square.png" width="43" height="43" alt=""><span><b>{{ entityencode(hostname, true) }}</b><small>LuCI 控制台</small></span></a>
-    <nav id="ag-nav" aria-label="主导航"></nav>
+    <nav id="ag-nav" aria-label="主导航">{% include('apioai/navigation', { groups: nav.groups }) %}</nav>
   </aside>
   <main id="maincontent" tabindex="-1" class="ag-main">
     <header class="ag-heading ag-glass">
       <h1 class="ag-heading-title">{{ entityencode(title, true) }}</h1>
-      <div class="ag-heading-context"><nav id="ag-tabs" aria-label="当前功能的子页面" hidden></nav></div>
+      <div class="ag-heading-context"><nav id="ag-tabs" aria-label="当前功能的子页面"{% if (!length(nav.tabs)): %} hidden{% endif %}>
+        {% for (let item in nav.tabs): %}<a href="{{ entityencode(dispatcher.build_url(item.path), true) }}"{% if (item.current == 'page'): %} aria-current="page"{% endif %}>{{ entityencode(item.title, true) }}</a>{% endfor %}
+      </nav></div>
       <div class="ag-tools"><span id="indicators"></span><button type="button" class="ag-round" id="ag-toggle-look" aria-label="切换深浅外观"><i class="ag-icon i-circle-half" aria-hidden="true"></i></button></div>
     </header>
     <div id="ag-page-content" class="ag-content-scroll" tabindex="-1" role="region" aria-label="页面内容">

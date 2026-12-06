@@ -317,6 +317,10 @@ apioai-liquid-settings:empty { display: none; }
 }
 :root[data-solid=true] :is(.ag-window-rim,.ag-frame-glass,[data-water-native]) { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-solid=true] [data-water-layer] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Park offscreen backdrops while keeping their shared lens ready for the return scroll. */
+:root[data-design] [data-water-offscreen], :root[data-design] [data-water-offscreen]::before {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root[data-design] :is(.ag-window-rim,.ag-frame-glass,[data-water-native]) { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
     :root[data-design] [data-water-layer] { -webkit-backdrop-filter: none; backdrop-filter: none; }

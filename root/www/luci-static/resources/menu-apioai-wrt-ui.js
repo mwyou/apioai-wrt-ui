@@ -1,69 +1,20 @@
 'use strict';
 'require baseclass';
-'require ui';
-
-const labels = {
-    'admin/status/overview': '状态总览',
-    'admin/network/network': '网络接口',
-    'admin/network/oecmode': '工作模式',
-    'admin/system/apioai': '主题设置'
-};
-const icons = { status: 'grid-1x2', network: 'diagram-3', system: 'cpu', services: 'grid',
-    nas: 'device-ssd', control: 'ethernet', vpn: 'hdd-network' };
-const current = L.env.dispatchpath.join('/');
 const positionKey = 'apioai-wrt-ui.navigation';
 
-// LuCI filters and sorts authorized nodes, but replaces alias children with the
-// target's children. Walk the original nodes to keep each menu path finite.
-function children(node) {
-    return node ? ui.menu.getChildren(node).map(item => node.children[item.name]) : [];
-}
-function label(node, path) {
-    return labels[path.join('/')] || _(node.title);
-}
-function link(node, path, includeDescendants = false) {
-    const target = path.join('/');
-    const inside = current.startsWith(target + '/');
-    const position = target === current ? 'page' : includeDescendants && inside ? 'location' : null;
-    return E('a', { href: L.url(...path), 'aria-current': position }, [label(node, path)]);
-}
-function renderMenu(tree, nav) {
-    const index = E('div', { class: 'ag-nav-index', role: 'group', 'aria-label': '跳到菜单分组' });
-    const scroll = E('div', { class: 'ag-nav-scroll' });
-    function group(node, path) {
-        const items = children(node);
-        if (!items.length) {
-            scroll.append(E('div', { class: 'ag-nav-single' }, [link(node, path)]));
-            return;
-        }
-        const id = 'ag-group-' + path.join('-');
-        const title = label(node, path);
-        const head = E('h2', { id, tabindex: '-1' }, [
-            E('i', { class: 'ag-icon i-' + (icons[node.name] || 'grid'), 'aria-hidden': 'true' }),
-            node.action && !['firstchild', 'alias'].includes(node.action.type) ? link(node, path) : title
-        ]);
-        const groupPath = path.join('/');
-        const inGroup = current === groupPath || current.startsWith(groupPath + '/');
-        const jump = E('a', { href: '#' + id, 'aria-current': inGroup ? 'location' : null }, [title]);
-        jump.addEventListener('click', event => {
-            event.preventDefault();
-            index.querySelector('[aria-current]')?.removeAttribute('aria-current');
-            jump.setAttribute('aria-current', 'location');
-            scroll.scrollTop += head.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
-            head.focus({ preventScroll: true });
-        });
-        index.append(jump);
-        scroll.append(E('section', { class: 'ag-nav-group', 'aria-labelledby': id }, [
-            head, E('ul', {}, items.map(item =>
-                E('li', {}, [link(item, [...path, item.name], true)])))
-        ]));
-    }
-    for (const top of children(tree)) {
-        if (top.name === 'admin') {
-            for (const node of children(top)) group(node, ['admin', node.name]);
-        } else group(top, [top.name]);
-    }
-    nav.replaceChildren(index, scroll);
+function bindNavigation(nav) {
+    const index = nav.querySelector('.ag-nav-index');
+    const scroll = nav.querySelector('.ag-nav-scroll');
+    index.addEventListener('click', event => {
+        const jump = event.target.closest('a');
+        const head = jump && document.getElementById(jump.hash.slice(1));
+        if (!head) return;
+        event.preventDefault();
+        index.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        jump.setAttribute('aria-current', 'location');
+        scroll.scrollTop += head.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+        head.focus({ preventScroll: true });
+    });
     // Keep the same part of a long menu in view when following a link.
     try {
         const saved = JSON.parse(sessionStorage.getItem(positionKey));
@@ -98,7 +49,8 @@ function syncPageContent() {
         const table = el.closest('table.table');
         const header = table?.tHead?.rows[0] || table?.rows[0];
         if (!header || header === el.parentElement) return;
-        el.colSpan = Array.from(header.cells).reduce((total, cell) => total + cell.colSpan, 0) || 1;
+        const span = Array.from(header.cells).reduce((total, cell) => total + cell.colSpan, 0) || 1;
+        if (el.colSpan !== span) el.colSpan = span;
     }
     function added(node) {
         if (node.nodeType !== 1) return;
@@ -110,9 +62,9 @@ function syncPageContent() {
     // LuCI JS views mount after the shell, while legacy CBI headings are server-rendered.
     new MutationObserver(records => {
         for (const record of records) {
-            const changed = record.target.parentElement?.closest('h1,h2');
-            if (changed) checkHeading(changed);
-            if (record.target.nodeType === 1 && record.target.matches('h1,h2')) checkHeading(record.target);
+            const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+            const heading = target?.closest('h1,h2');
+            if (heading) checkHeading(heading);
             record.addedNodes.forEach(added);
         }
     }).observe(view, { childList: true, subtree: true, characterData: true });
@@ -166,11 +118,15 @@ function showPageTabs(bar) {
                 buttons.set(link, button);
             }
             if (bar.children[index] !== button) bar.insertBefore(button, bar.children[index] || null);
-            button.textContent = link.textContent.trim();
-            button.hidden = item.hidden || item.dataset.tabDisabled === 'true';
-            button.setAttribute('aria-pressed', String(item.classList.contains('cbi-tab')));
-            if (item.dataset.errors) button.dataset.errors = item.dataset.errors;
-            else delete button.dataset.errors;
+            const text = link.textContent.trim(), hidden = item.hidden || item.dataset.tabDisabled === 'true';
+            const pressed = String(item.classList.contains('cbi-tab'));
+            if (button.textContent !== text) button.textContent = text;
+            if (button.hidden !== hidden) button.hidden = hidden;
+            if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+            if (button.dataset.errors !== item.dataset.errors) {
+                if (item.dataset.errors == null) delete button.dataset.errors;
+                else button.dataset.errors = item.dataset.errors;
+            }
         }
         bar.hidden = !links.length;
         menu.classList.toggle('ag-heading-source', !bar.hidden);
@@ -202,23 +158,15 @@ function showPageTabs(bar) {
 
 return baseclass.extend({
     __init__() {
-        syncPageContent();
+        // The overview owns its headings, tables and cards; it has no native form tabs to promote.
+        const overview = !!document.querySelector('body.ag-overview');
+        if (!overview) syncPageContent();
         document.getElementById('ag-toggle-look').addEventListener('click', () => {
             const theme = document.documentElement.dataset.theme;
             window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);
         });
-        ui.menu.load().then(tree => {
-            renderMenu(tree, document.getElementById('ag-nav'));
-            const tabs = document.getElementById('ag-tabs');
-            let node = tree;
-            for (const [index, part] of L.env.dispatchpath.entries()) {
-                node = children(node).find(item => item.name === part);
-                if (!node) break;
-                if (index < 2) continue;
-                const path = L.env.dispatchpath.slice(0, index + 1);
-                for (const item of children(node)) tabs.append(link(item, [...path, item.name]));
-            }
-            showPageTabs(tabs);
-        });
+        bindNavigation(document.getElementById('ag-nav'));
+        const tabs = document.getElementById('ag-tabs');
+        if (!overview || tabs.childElementCount) showPageTabs(tabs);
     }
 });

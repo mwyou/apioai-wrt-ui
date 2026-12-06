@@ -1,9 +1,8 @@
 'use strict';
 'require view';
 'require rpc';
-'require ui';
 'require uci';
-'require poll';
+'require apioai.updates as updates';
 'require apioai.status as details';
 'require apioai.emmc as emmc';
 'require apioai.accelerators as accelerators';
@@ -61,8 +60,8 @@ function fraction(used, total) {
 }
 return view.extend({
     async load() {
-        const [tree, methods] = await Promise.all([optional(ui.menu.load(), {}), optional(rpc.list('luci'), {})]);
-        const hasMode = !!tree.children?.admin?.children?.network?.children?.oecmode?.satisfied;
+        const hasMode = !!document.querySelector('#ag-nav a[href$="/admin/network/oecmode"]');
+        const methods = await optional(rpc.list('luci'), {});
         const hasCPU = !!methods.luci?.getCPUUsage;
         return Promise.all([
             optional(boardCall(), {}),
@@ -115,24 +114,24 @@ return view.extend({
         accelerators.mount(resources, acceleration);
         function meter(key, text, percent) {
             const m = meters[key];
-            m.value.textContent = text;
-            m.bar.hidden = !Number.isFinite(percent);
-            if (!m.bar.hidden) m.bar.value = percent;
+            updates.set(m.value, 'textContent', text);
+            updates.set(m.bar, 'hidden', !Number.isFinite(percent));
+            if (!m.bar.hidden) updates.set(m.bar, 'value', percent);
         }
         function update([info, cpu, net, mode, netdevs, hardware]) {
             const known = ['router', 'static', 'dhcp'].includes(mode.mode),
                 bypass = known && mode.mode !== 'router';
             const { upstream, management } = networkCard.update(net, hardware, netdevs,
                 uci.sections('firewall', 'zone'), uci.sections('dhcp', 'dhcp'), hasMode, mode.mode);
-            ip.textContent = mode.current || address(management) || blank;
-            modeName.textContent = known
+            updates.set(ip, 'textContent', mode.current || address(management) || blank);
+            updates.set(modeName, 'textContent', known
                 ? !bypass
                     ? '主路由'
                     : mode.mode === 'dhcp'
                       ? '旁路由 · DHCP'
                       : '旁路由 · 固定 IP'
-                : blank;
-            age.textContent = duration(info.uptime);
+                : blank);
+            updates.set(age, 'textContent', duration(info.uptime));
             const mem = info.memory || {},
                 used = mem.total - (mem.available ?? mem.free + (mem.buffered || 0) + (mem.cached || 0));
             const cpuPct = parseFloat(cpu.cpuusage),
@@ -154,9 +153,9 @@ return view.extend({
             chart.select(upstream, info, net || [], netdevs);
         }
         update(initial);
-        poll.add(chart.refresh, traffic.pollSeconds);
-        poll.add(() => snapshot(hasMode, hasCPU).then(update), 10);
-        poll.add(chart.refreshHistory, 60);
+        updates.poll(chart.refresh, traffic.pollSeconds);
+        updates.poll(() => snapshot(hasMode, hasCPU).then(update), 10);
+        updates.poll(chart.refreshHistory, 60);
         return E('div', { id: 'ag-dashboard', class: 'ag-dashboard' }, [
             hero,
             E('div', { class: 'ag-overview-grid' }, [chart.node, ports]),

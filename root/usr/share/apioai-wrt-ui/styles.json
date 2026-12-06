@@ -1,12 +1,12 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.1",
   "packs": {
     "dream": {
       "sha256": "8f8963bdef21dfa88c3199949f0972348861f3953d9a858b7864e5cf0fcbd93d",
       "bytes": 10240
     },
     "liquid-glass": {
-      "sha256": "bed5c384a8e74b48ba2b60363eb61235de050f24ffa74f88d81faacbd98a0cbf",
+      "sha256": "9d9f4e248e0a7da1b45a17d6f9926a0a0321c3f6148c6d662891c912b0f2ea16",
       "bytes": 552960
     },
     "glassmorphism": {

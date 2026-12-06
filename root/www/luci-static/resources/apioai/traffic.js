@@ -1,6 +1,7 @@
 'use strict';
 'require baseclass';
 'require rpc';
+'require apioai.updates as updates';
 
 const getCounters = rpc.declare({
     object: 'luci', method: 'getRealtimeStats', params: ['mode', 'device'], expect: { result: [] }
@@ -176,21 +177,19 @@ return baseclass.extend({
                 : windowRates(history, uptime, hours * 3600, 60);
             const rate = realtime ? data?.current : series.mean;
             const period = realtime ? '当前' : '平均';
-            downLabel.textContent = period + (choice ? '接收 RX' : '下载');
-            upLabel.textContent = period + (choice ? '发送 TX' : '上传');
-            down.textContent = rate ? (rate.rx / 1e6).toFixed(2) : '—';
-            up.textContent = rate ? (rate.tx / 1e6).toFixed(2) : '—';
+            updates.set(downLabel, 'textContent', period + (choice ? '接收 RX' : '下载'));
+            updates.set(upLabel, 'textContent', period + (choice ? '发送 TX' : '上传'));
+            updates.set(down, 'textContent', rate ? (rate.rx / 1e6).toFixed(2) : '—');
+            updates.set(up, 'textContent', rate ? (rate.tx / 1e6).toFixed(2) : '—');
             if (realtime) {
-                note.textContent = device ? device + (rate ? ' · 每 3 秒更新' : ' · 等待实时采样') :
-                    choice ? choice + ' · 未连接' : '上游接口未连接';
+                updates.set(note, 'textContent', device ? device + (rate ? ' · 每 3 秒更新' : ' · 等待实时采样') :
+                    choice ? choice + ' · 未连接' : '上游接口未连接');
             } else {
                 const t = series.covered;
                 const label = choice ? choice + (device ? ' · ' : ' · 未连接 · ') : '';
-                note.textContent = label + (t ? '已采样 ' + (t < 60 ? Math.round(t) + ' 秒' : Math.round(t / 60) + ' 分钟') +
-                    ' · 重启后重新累计' : '暂无历史样本');
+                updates.set(note, 'textContent', label + (t ? '已采样 ' + (t < 60 ? Math.round(t) + ' 秒' : Math.round(t / 60) + ' 分钟') +
+                    ' · 重启后重新累计' : '暂无历史样本'));
             }
-            for (const button of ranges.children)
-                button.setAttribute('aria-pressed', String(Number(button.dataset.hours) === hours));
             plot(canvas, series.bins, realtime ? '−3 分钟' : '−' + hours + ' 小时');
         }
         function refresh() {
@@ -244,7 +243,8 @@ return baseclass.extend({
                 live = dev ? liveSeries(hasBeenOnline ? at : start ?? -Infinity) : null;
                 hasBeenOnline ||= !!dev;
             }
-            draw();
+            // The live RPC draws every three seconds. An unchanged topology snapshot has no new samples.
+            if (changed || hours || !live) draw();
             if (changed) refresh();
             if (newHistory) refreshHistory();
         }
@@ -264,7 +264,7 @@ return baseclass.extend({
                 picker.replaceChildren(...options.map(([value, label]) => E('option', { value }, [label])));
                 optionKey = signature;
             }
-            picker.value = choice;
+            updates.set(picker, 'value', choice);
         }
         picker.addEventListener('change', () => {
             choice = picker.value;
@@ -273,8 +273,14 @@ return baseclass.extend({
             applySelection();
         });
         for (const h of [0, 1, 6, 24]) {
-            const button = E('button', { type: 'button', 'data-hours': String(h) }, [h ? h + ' 小时' : '实时']);
-            button.addEventListener('click', () => { hours = h; draw(); if (h) refreshHistory(); else refresh(); });
+            const button = E('button', { type: 'button', 'data-hours': String(h), 'aria-pressed': String(h === hours) }, [h ? h + ' 小时' : '实时']);
+            button.addEventListener('click', () => {
+                if (hours === h) return;
+                for (const item of ranges.children) item.setAttribute('aria-pressed', String(item === button));
+                hours = h;
+                draw();
+                if (h) refreshHistory(); else refresh();
+            });
             ranges.append(button);
         }
         const node = E('section', { class: 'ag-panel ag-glass ag-traffic' }, [

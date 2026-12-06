@@ -3,11 +3,22 @@
 'require fs';
 'require dom';
 'require network';
-'require poll';
+'require apioai.updates as updates';
 'require ui';
 'require rpc';
 
-const devices = rpc.declare({ object: 'apioai.network', method: 'devices', expect: { devices: {} } });
+const readDevices = rpc.declare({ object: 'apioai.network', method: 'devices', expect: { devices: {} } });
+let inventoryRequest, inventoryUntil = 0;
+function devices() {
+    if (!inventoryRequest || performance.now() >= inventoryUntil) {
+        inventoryUntil = Infinity;
+        inventoryRequest = readDevices().then(result => {
+            inventoryUntil = performance.now() + 1000;
+            return result;
+        }, err => { inventoryRequest = null; throw err; });
+    }
+    return inventoryRequest;
+}
 
 const titles = {
     '10_system': '设备与固件', '20_memory': '内存明细', '25_storage': '存储空间',
@@ -187,7 +198,7 @@ async function mount(grid) {
             .finally(() => { pending = null; });
         return pending;
     }
-    poll.add(refresh, 30);
+    updates.poll(refresh, 30);
     await refresh();
 }
 return baseclass.extend({

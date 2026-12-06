@@ -6,6 +6,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '../root');
 const dashboard = fs.readFileSync(path.join(root, 'www/luci-static/resources/view/apioai/overview.js'), 'utf8');
+const visibility = { hidden: false };
+let tick;
+const updates = new Function('baseclass', 'poll', 'document',
+    fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/updates.js'), 'utf8'))(
+    { extend: obj => obj }, { add: run => { tick = run; } }, visibility);
 
 async function verifyTraffic() {
     const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/traffic.js'), 'utf8');
@@ -62,7 +67,7 @@ async function verifyTraffic() {
             setAttribute(key, value) { this[key] = value; } };
         return e;
     }
-    const theme = new Function('baseclass', 'rpc', 'L', 'E', 'performance', 'ResizeObserver', 'window', source)(
+    const theme = new Function('updates', 'baseclass', 'rpc', 'L', 'E', 'performance', 'ResizeObserver', 'window', source)(updates,
         { extend: x => x }, { declare: ({method}) => method === 'history'
             ? source => new Promise(resolve => histories.push({source, resolve}))
             : (mode, dev) => new Promise(resolve => pending.push({mode, dev, resolve})) },
@@ -281,9 +286,8 @@ async function loadDashboard(hasMode, hasCPU) {
         list: async () => ({ luci: hasCPU ? { getCPUUsage: {} } : {} }),
         declare: ({ object, method }) => async () => { calls.push(object + '.' + method); return {}; }
     };
-    const menu = { children: { admin: { children: { network: { children: hasMode ? { oecmode: { satisfied: true } } : {} } } } } };
-    const view = new Function('view', 'rpc', 'details', 'ui', 'uci', 'L', 'emmc', 'accelerators', 'interfaces', dashboard)(
-        { extend: value => value }, rpc, { devices: async () => ({}) }, { menu: { load: async () => menu } },
+    const view = new Function('view', 'rpc', 'details', 'document', 'uci', 'L', 'emmc', 'accelerators', 'interfaces', dashboard)(
+        { extend: value => value }, rpc, { devices: async () => ({}) }, { querySelector: () => hasMode },
         { load: async () => {} }, { resolveDefault: (promise, otherwise) => Promise.resolve(promise).catch(() => otherwise) },
         { load: async () => [] }, { load: async () => ({ units: {} }) }, { devices: async () => ({}) }
     );
@@ -338,6 +342,11 @@ function verifyAppearances() {
 }
 
 (async () => {
+    let writes = 0, value = '';
+    const field = { get textContent() { return value; }, set textContent(text) { value = text; writes++; } };
+    updates.poll(() => updates.set(field, 'textContent', 'online'), 3);
+    visibility.hidden = true; tick(); assert.equal(writes, 0);
+    visibility.hidden = false; tick(); tick(); assert.equal(writes, 1);
     verifyAppearances();
     verifyPorts();
     verifyInterfaceGroups();

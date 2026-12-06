@@ -7,7 +7,35 @@
     import { selection } from 'apioai.wallpapers';
     const shared = resource + '/../apioai-wrt-ui';
     const wallpaper = selection(style.id);
+    const image = wallpaper.image ? dispatcher.build_url('apioai-wallpaper') + '?id=' + wallpaper.choice : null;
+    let preload = image;
+    if (!preload && style.path && (style.id == 'glassmorphism' || style.id == 'liquid-glass')) {
+        const backdrop = wallpaper.choice || (style.landscape ? 'alpine' : 'optical');
+        if (backdrop == 'optical' || (backdrop == 'alpine' && style.landscape))
+            preload = shared + '/' + style.path + '/' + (backdrop == 'alpine' ? 'alpine-lake.webp' : 'optical-glass.webp');
+    }
+    const colors = {
+        dream: ['#f4eef1', '#211c25'], 'liquid-glass': ['#e3eeeb', '#162626'],
+        glassmorphism: ['#eaf0f4', '#0b1322'], neumorphism: ['#e0e5ec', '#303943']
+    }[style.id];
 %}
+<style>
+:root { color-scheme: light; background-color: var(--page, var(--ag-boot-base, {{ colors[0] }})); }
+:root[data-theme=dark] { color-scheme: dark; background-color: var(--page, var(--ag-boot-base, {{ colors[1] }})); }
+</style>
+<script>
+(() => {
+    const root = document.documentElement, design = root.dataset.design;
+    const defaultMode = design === 'apioai-glassmorphism' ? 'dark' : design === 'apioai-neumorphism' ? 'light' : 'auto';
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(design + '.appearance')); } catch (_) {}
+    const mode = saved?.mode || defaultMode;
+    root.dataset.theme = mode === 'dark' || mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const base = saved?.bases?.[root.dataset.theme];
+    if (design === 'apioai-neumorphism' && /^#[0-9a-f]{6}$/i.test(base)) root.style.setProperty('--ag-boot-base', base);
+})();
+</script>
+{% if (preload): %}<link rel="preload" as="image" href="{{ entityencode(preload, true) }}">{% endif %}
 <link rel="icon" href="{{ shared }}/APIOAI-square.png" type="image/png">
 <link rel="stylesheet" href="{{ shared }}/icons.css?v=9474da0d045d">
 <link rel="stylesheet" href="{{ shared }}/glass.css?v=1.7.0">
@@ -21,4 +49,4 @@
 {% else %}<link rel="stylesheet" href="{{ shared }}/neumorphism.css?v=1.7.0">
 {% endif %}
 <script src="{{ shared }}/appearance.js?v=1.7.0" data-design="{{ entityencode(style.design, true) }}" data-landscape="{{ style.landscape ? '1' : '0' }}"
-    data-choice="{{ entityencode(wallpaper.choice || '', true) }}"{% if (wallpaper.image): %} data-wallpaper="{{ dispatcher.build_url('apioai-wallpaper') }}?id={{ entityencode(wallpaper.choice, true) }}"{% endif %}></script>
+    data-choice="{{ entityencode(wallpaper.choice || '', true) }}"{% if (image): %} data-wallpaper="{{ entityencode(image, true) }}"{% endif %}></script>

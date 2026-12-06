@@ -2,6 +2,7 @@
 'require baseclass';
 'require rpc';
 'require ui';
+'require apioai.updates as updates';
 
 const devices = rpc.declare({ object: 'luci-rpc', method: 'getNetworkDevices' });
 const lookupCarrier = rpc.declare({ object: 'apioai.network', method: 'carrier', nobatch: true });
@@ -232,24 +233,24 @@ function card() {
                 row.item = item;
                 const device = deviceOf(item.iface);
                 const glyph = interfaceGlyph(item.iface, group, hasMode, hardware?.[device], inventory?.[device]);
-                row.glyph.className = 'ag-icon i-' + glyph;
-                row.tile.className = 'ag-tile ' + groupTints[group];
-                row.tile.title = glyphLabels[glyph];
-                row.title.textContent = item.title;
-                row.sub.textContent = unique([item.iface.interface, device,
-                    addresses(item.iface, 'ipv4')[0] || addresses(item.iface, 'ipv6')[0]]).filter(value => value !== item.title).join(' · ');
-                row.badge.textContent = item.state;
+                updates.set(row.glyph, 'className', 'ag-icon i-' + glyph);
+                updates.set(row.tile, 'className', 'ag-tile ' + groupTints[group]);
+                updates.set(row.tile, 'title', glyphLabels[glyph]);
+                updates.set(row.title, 'textContent', item.title);
+                updates.set(row.sub, 'textContent', unique([item.iface.interface, device,
+                    addresses(item.iface, 'ipv4')[0] || addresses(item.iface, 'ipv6')[0]]).filter(value => value !== item.title).join(' · '));
+                updates.set(row.badge, 'textContent', item.state);
                 row.badge.classList.toggle('ag-idle', item.state !== '在线');
                 if (list.children[index] !== row.button) list.insertBefore(row.button, list.children[index] || null);
             });
-            empty.textContent = group === 'other' ? '暂无其他服务接口' : '暂无接口';
-            if (!net || (group === 'other' && !hardware && !inventory)) empty.textContent = '接口状态暂不可用';
-            empty.hidden = items.length > 0;
+            const unavailable = !net || (group === 'other' && !hardware && !inventory);
+            updates.set(empty, 'textContent', unavailable ? '接口状态暂不可用' : group === 'other' ? '暂无其他服务接口' : '暂无接口');
+            updates.set(empty, 'hidden', items.length > 0);
         }
         for (const [key, row] of rows) if (!keep.has(key)) { row.button.remove(); rows.delete(key); }
-        gateways.textContent = data.gateways.join(' · ') || blank;
-        dns.textContent = data.dns.join(' · ') || blank;
-        dhcp.textContent = dhcpStatus(data.groups.lan, pools, mode);
+        updates.set(gateways, 'textContent', data.gateways.join(' · ') || blank);
+        updates.set(dns, 'textContent', data.dns.join(' · ') || blank);
+        updates.set(dhcp, 'textContent', dhcpStatus(data.groups.lan, pools, mode));
         if (net) updateCarrier(data.uplinkKey, data.upstream?.uptime);
         return data;
     } };

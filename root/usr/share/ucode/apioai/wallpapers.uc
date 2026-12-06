@@ -57,11 +57,17 @@ function reply(http, value, code) {
 };
 export function list(env) { reply(env.http, listing(state())); };
 
-function sendImage(http, image, cache) {
+function sendImage(http, image, cache, etag) {
     const file = image && fs.open(image.path, 'r');
     if (!file) { http.status(404, 'Not Found'); http.close(); return; }
-    http.prepare_content(image.mime || 'image/webp');
     http.header('Cache-Control', cache);
+    if (etag) {
+        http.header('ETag', etag);
+        if (index(split(http.getenv('HTTP_IF_NONE_MATCH') || '', /\s*,\s*/), etag) >= 0) {
+            file.close(); http.status(304, 'Not Modified'); http.close(); return;
+        }
+    }
+    http.prepare_content(image.mime || 'image/webp');
     let chunk;
     while (length(chunk = file.read(65536))) http.write(chunk);
     file.close();
@@ -69,8 +75,12 @@ function sendImage(http, image, cache) {
 export function thumbnail(env) { sendImage(env.http, asset(state(), env.http.formvalue('id')), 'private, max-age=3600'); };
 // Login is public. Serve only the wallpaper actually displayed by the active style.
 export function current(env) {
-    const style = active().id, chosen = selection(style), id = env.http.formvalue('id');
-    sendImage(env.http, chosen.image && chosen.choice == id ? asset(state(), id) : null, 'no-cache');
+    const style = active().id, data = state(), id = env.http.formvalue('id');
+    const image = id && index(styles, style) >= 0 && data.selected[style] == id ? asset(data, id) : null;
+    // Check the current selection even when the browser already has the image.
+    const stat = image && !match(id, imageId) ? fs.stat(image.path) : null;
+    const tag = image ? '"' + id + (stat ? '-' + stat.ino + '-' + stat.mtime + '-' + stat.size : '') + '"' : null;
+    sendImage(env.http, image, 'private, no-cache', tag);
 };
 
 function receive(http, data) {

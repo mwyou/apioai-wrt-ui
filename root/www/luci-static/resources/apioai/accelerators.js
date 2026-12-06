@@ -1,7 +1,7 @@
 'use strict';
 'require baseclass';
 'require rpc';
-'require poll';
+'require apioai.updates as updates';
 
 const usage = rpc.declare({ object: 'apioai.accelerators', method: 'usage', expect: { '': {} } });
 const units = [
@@ -33,7 +33,10 @@ return baseclass.extend({
         const controls = new Map();
         function update(report) {
             if (report == null) {
-                for (const { text, bar } of controls.values()) { text.textContent = '—'; bar.style.visibility = 'hidden'; }
+                for (const { text, bar } of controls.values()) {
+                    updates.set(text, 'textContent', '—');
+                    updates.set(bar.style, 'visibility', 'hidden');
+                }
                 return;
             }
             const gap = report?.uptime - previous?.uptime;
@@ -54,19 +57,19 @@ return baseclass.extend({
                     controls.set(key, { row, text, bar });
                 }
                 const { row, text, bar } = controls.get(key);
-                row.title = percentage ? description : '根据两次采样间的硬件中断判断活动';
-                if (text.textContent !== value.text) text.textContent = value.text;
-                bar.hidden = !percentage;
-                bar.style.visibility = '';
-                if (percentage) bar.value = value.percent;
+                updates.set(row, 'title', percentage ? description : '根据两次采样间的硬件中断判断活动');
+                updates.set(text, 'textContent', value.text);
+                updates.set(bar, 'hidden', !percentage);
+                updates.set(bar.style, 'visibility', '');
+                if (percentage) updates.set(bar, 'value', value.percent);
                 rows.push(row);
             }
             if (rows.length !== strip.childElementCount || rows.some((row, i) => row !== strip.children[i]))
                 strip.replaceChildren(...rows);
-            strip.hidden = !rows.length;
+            updates.set(strip, 'hidden', !rows.length);
             previous = report;
         }
         update(initial);
-        if (initial == null || !strip.hidden) poll.add(() => load().then(update), 3);
+        if (initial == null || !strip.hidden) updates.poll(() => load().then(update), 3);
     }
 });
