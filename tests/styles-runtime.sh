@@ -41,6 +41,18 @@ chroot "$guest" ucode -e '
     assert(nav.tabs[0].partial && length(filter(services.items, i => i.partial)) == 2);
     delete admin.children.services;
     assert(length(filter(navigation({ children: { admin } }, [], x => x).groups, g => g.name == "services")) == 1);
+
+    // The sidebar links to logs, while the dispatcher renders logs/syslog.
+    const logs = page("System Log", { type: "alias", path: "admin/status/logs/syslog" });
+    logs.children = {
+        syslog: page("System Log", { type: "view", path: "status/syslog" }),
+        dmesg: page("Kernel Log", { type: "view", path: "status/dmesg" })
+    };
+    admin.children.status = group("Status", { logs });
+    const lognav = navigation({ children: { admin } }, ["admin", "status", "logs", "syslog"], x => x);
+    const link = filter(lognav.groups, g => g.name == "status")[0].items[0];
+    assert(link.path == "admin/status/logs" && link.partial);
+    assert(length(lognav.tabs) == 2 && length(filter(lognav.tabs, t => t.partial)) == 2);
 '
 rpc() { printf '{"id":"%s"}' "${2:-neumorphism}" | chroot "$guest" ucode /usr/libexec/rpcd/apioai.styles call "$1"; }
 chroot "$guest" ucode /usr/libexec/rpcd/apioai.network list | jq -e 'has("carrier")'

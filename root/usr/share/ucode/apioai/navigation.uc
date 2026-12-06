@@ -7,7 +7,7 @@ const icons = { status: 'grid-1x2', network: 'diagram-3', system: 'cpu', service
 // These views keep their UI in #view and use LuCI's page polling, or none.
 // A template with its own scripts must run with a fresh document.
 const views = [
-    'status/routes', 'status/routesj', 'status/nftables', 'status/processes', 'status/dmesg',
+    'status/routes', 'status/routesj', 'status/nftables', 'status/processes', 'status/syslog', 'status/dmesg',
     'system/startup', 'system/crontab', 'system/system', 'system/password', 'system/dropbear',
     'system/repokeys', 'system/uhttpd', 'system/mounts', 'system/leds',
     'network/interfaces', 'network/routes', 'network/oecmode', 'network/dns', 'network/dhcp',

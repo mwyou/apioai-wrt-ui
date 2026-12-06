@@ -15,6 +15,49 @@ const updates = new Function('baseclass', 'poll', 'document',
         remove: run => { assert.equal(run, tick); tick = null; }
     }, visibility);
 
+async function verifyNavigationPaint() {
+    const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/navigation.js'), 'utf8');
+    const createPaint = new Function('document', 'dom', 'poll', 'ui',
+        source.slice(0, source.indexOf('return baseclass.extend')) + '\nreturn paintView;');
+    for (const cancel of [false, true]) {
+        const viewport = { children: ['firewall'] };
+        const document = { createElement: () => ({ children: [] }), dispatchEvent() {} };
+        const dom = {
+            content(node, value) { node.children = []; this.append(node, value); },
+            append(node, value) { if (value != null) node.children.push(value); }
+        };
+        let polls = 0, commits = 0;
+        const poll = {
+            queue: [],
+            add(fn) { this.queue.push({ fn }); fn(); return true; },
+            remove() { return false; }
+        };
+        const original = [dom.content, dom.append, poll.add, poll.remove];
+        const ui = {
+            instantiateView() {
+                dom.content(viewport, { nodeType: 1, classList: { contains: name => name === 'spinning' } });
+                poll.add(() => {
+                    polls++;
+                    assert.deepEqual(viewport.children, ['logs', 'footer'], 'Log polls must target the new view');
+                });
+            }
+        };
+        const controller = new AbortController();
+        const painting = createPaint(document, dom, poll, ui)('status/syslog', new Set(), viewport,
+            controller.signal, () => { commits++; });
+        assert.deepEqual(viewport.children, ['firewall']);
+        assert.equal(polls, 0);
+        if (cancel) controller.abort();
+        dom.content(viewport, 'logs');
+        dom.append(viewport, 'footer');
+        await painting;
+        assert.deepEqual(viewport.children, cancel ? ['firewall'] : ['logs', 'footer']);
+        assert.equal(commits, cancel ? 0 : 1);
+        assert.equal(polls, cancel ? 0 : 1);
+        assert.deepEqual([dom.content, dom.append, poll.add, poll.remove], original);
+    }
+}
+
 async function verifyTraffic() {
     const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/traffic.js'), 'utf8');
     const { liveSeries, windowRates, strokeSamples } = new Function('rpc', source.slice(0, source.indexOf('return baseclass.extend')) +
@@ -362,6 +405,7 @@ function verifyAppearances() {
     verifyAppearances();
     verifyPorts();
     verifyInterfaceGroups();
+    await verifyNavigationPaint();
     await verifyCarrier();
     await verifyTraffic();
     const accel = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/accelerators.js'), 'utf8');

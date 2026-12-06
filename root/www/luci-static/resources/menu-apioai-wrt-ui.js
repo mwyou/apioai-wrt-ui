@@ -178,7 +178,7 @@ return baseclass.extend({
         }
         const unbind = bindPage();
         if (document.body.dataset.agView && window.fetch && window.AbortController)
-            apioaiLoad('1.8.0', () => L.require('apioai.navigation')).then(
+            apioaiLoad('1.8.1', () => L.require('apioai.navigation')).then(
                 navigation => navigation.start(bindPage, unbind),
                 () => {} // The server-rendered links work if the optional module cannot load.
             );

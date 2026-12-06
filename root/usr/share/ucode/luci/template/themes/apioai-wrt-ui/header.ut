@@ -16,7 +16,7 @@
     const nav = navigation(dispatcher.menu_json(ctx.authacl ?? {}), ctx.path, _);
     const wallpaper = selection(style.id);
     const password_note = getuid() == 0 && getspnam('root')?.pwdp === '';
-    const signature = hash(sprintf('%J', ['1.8.0', dispatcher.lang, pkgs_update_time, hostname, style, wallpaper,
+    const signature = hash(sprintf('%J', ['1.8.1', dispatcher.lang, pkgs_update_time, hostname, style, wallpaper,
         password_note, map(nav.groups, g => [g.id, g.title, g.linked, g.partial,
             map(g.items, i => [i.path, i.title, i.partial])])]));
     let viewname = page_view(page?.action);

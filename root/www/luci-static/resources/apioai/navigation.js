@@ -51,7 +51,7 @@ function rendered(viewport) {
 }
 
 const overviewModules = ['updates', 'emmc', 'accelerators', 'status', 'traffic', 'interfaces'];
-async function mount(view, visited, viewport) {
+async function mount(view, visited) {
     const name = 'view.' + view.replaceAll('/', '.');
     if (visited.has(view)) {
         const original = await L.require(name);
@@ -75,21 +75,71 @@ async function mount(view, visited, viewport) {
     } else {
         await ui.instantiateView(view);
     }
-    await rendered(viewport);
     visited.add(view);
 }
 
-function pageStyle(id, file, needed) {
+// LuCI writes a spinner into #view on construction, then replaces it with the
+// rendered nodes before building the permission-aware footer. Keep the live
+// viewport and its glass surfaces until that second write. No duplicate form IDs.
+async function paintView(view, visited, viewport, signal, commit) {
+    const content = dom.content, append = dom.append;
+    const addPoll = poll.add, removePoll = poll.remove, pendingPolls = new Map();
+    const discarded = document.createElement('div');
+    let resolvePaint, rejectPaint, wrote = false;
+    const painted = new Promise((resolve, reject) => { resolvePaint = resolve; rejectPaint = reject; });
+    const timeout = setTimeout(() => rejectPaint(new Error('View did not render')), 12000);
+    function write(node, children) {
+        if (node !== viewport) return content.call(this, node, children);
+        const target = signal.aborted ? discarded : node;
+        if (wrote) return content.call(this, target, children);
+        if (children?.nodeType === 1 && children.classList.contains('spinning')) return node;
+        if (children == null) { rejectPaint(new Error('View failed to render')); return node; }
+        wrote = true;
+        if (!signal.aborted) commit();
+        const result = content.call(this, target, children);
+        resolvePaint();
+        return result;
+    }
+    function appendToPage(node, children) {
+        return append.call(this, node === viewport && signal.aborted ? discarded : node, children);
+    }
+    dom.content = write;
+    dom.append = appendToPage;
+    // LuCI can run a poll immediately on registration. Both logs target
+    // #syslog, so start the new page's polls only after its nodes are in place.
+    poll.add = (fn, interval) => {
+        if (pendingPolls.has(fn) || poll.queue.some(item => item.fn === fn)) return false;
+        pendingPolls.set(fn, interval);
+        return true;
+    };
+    poll.remove = fn => pendingPolls.delete(fn) || removePoll.call(poll, fn);
+    try {
+        await Promise.all([painted, mount(view, visited)]);
+    } finally {
+        clearTimeout(timeout);
+        dom.content = content;
+        dom.append = append;
+        poll.add = addPoll;
+        poll.remove = removePoll;
+        dom.content(discarded, null);
+    }
+    if (signal.aborted) document.dispatchEvent(new Event('apioai-view-leave'));
+    else for (const [fn, interval] of pendingPolls) poll.add(fn, interval);
+}
+
+async function prepareStyle(id, file, needed) {
     let link = document.getElementById(id);
-    if (!needed) { if (link) link.disabled = true; return; }
-    if (link) { link.disabled = false; return; }
-    link = document.createElement('link');
-    link.id = id;
-    link.rel = 'stylesheet';
-    link.href = L.resource('..', 'apioai-wrt-ui') + '/' + file;
-    const loaded = new Promise((resolve, reject) => { link.onload = resolve; link.onerror = reject; });
-    document.head.append(link);
-    return loaded;
+    if (!link && needed) {
+        link = document.createElement('link');
+        link.id = id;
+        link.rel = 'stylesheet';
+        link.media = 'not all';
+        link.href = L.resource('..', 'apioai-wrt-ui') + '/' + file;
+        const loaded = new Promise((resolve, reject) => { link.onload = resolve; link.onerror = reject; });
+        document.head.append(link);
+        await loaded;
+    }
+    return () => { if (link) link.media = needed ? 'all' : 'not all'; };
 }
 
 return baseclass.extend({
@@ -103,7 +153,9 @@ return baseclass.extend({
         const historyKey = 'apioaiPage';
         history.replaceState({ ...history.state, [historyKey]: entry }, '', route);
         function markEdited(event) {
-            if (!body.dataset.agView.startsWith('apioai/') && event.isTrusted) edited = true;
+            const view = body.dataset.agView;
+            if (event.isTrusted && !view.startsWith('apioai/') && view !== 'status/syslog' && view !== 'status/dmesg')
+                edited = true;
         }
         content.addEventListener('input', markEdited);
         content.addEventListener('change', markEdited);
@@ -117,6 +169,12 @@ return baseclass.extend({
         }
         async function switchTo(url, previousEntry) {
             request?.abort();
+            if (url === route && url === location.href) {
+                // Reselecting the visible page cancels a fetch. If its polls have
+                // already been detached, remount it at the same history entry.
+                previousEntry ??= entry;
+                if (!content.inert) { entry = previousEntry; return; }
+            }
             const controller = new AbortController();
             request = controller;
             try {
@@ -150,43 +208,48 @@ return baseclass.extend({
                 }
                 if (controller.signal.aborted) return;
                 positions.set(entry, region.scrollTop);
-                if (previousEntry == null) {
-                    entry = ++serial;
-                    history.pushState({ [historyKey]: entry }, '', url);
-                } else entry = previousEntry;
-                route = url;
                 document.dispatchEvent(new Event('apioai-view-leave'));
                 for (const item of oldPolls) poll.remove(item.fn);
-                unbind();
                 uci.unload(Object.keys(uci.loaded || {}));
                 Object.assign(L.env, page.env);
                 permissions.set(page.view, !!page.env.nodespec?.readonly);
-                body.dataset.page = page.env.requestpath.join('-');
-                body.dataset.agView = page.view;
-                body.classList.toggle('ag-overview', page.view === 'apioai/overview');
-                document.title = page.documentTitle;
-                const heading = document.querySelector('.ag-heading-title');
-                if (heading.textContent !== page.title) heading.textContent = page.title;
-                selectNavigation(L.url(...page.env.dispatchpath));
-                syncTabs(page.tabs);
-                const viewport = E('div', { id: 'view' }, E('div', { class: 'spinning' }, _('Loading view…')));
-                dom.content(content, viewport);
-                region.scrollTop = 0;
+                const viewport = content.querySelector('#view');
+                content.inert = true;
                 region.setAttribute('aria-busy', 'true');
-                unbind = bindPage();
-                edited = false;
                 mounting = (async () => {
-                    await Promise.all([
-                        pageStyle('ag-applications-css', 'applications.css?v=1.4.10', page.custom_css),
-                        pageStyle('ag-manager-css', 'manager.css?v=1.6.7', page.view === 'apioai/appearance')
+                    const styles = await Promise.all([
+                        prepareStyle('ag-applications-css', 'applications.css?v=1.4.10', page.custom_css),
+                        prepareStyle('ag-manager-css', 'manager.css?v=1.6.7', page.view === 'apioai/appearance')
                     ]);
                     // network keeps an interface snapshot across calls in the same document.
                     if (/^(network\/|firewall\/|status\/routes|cloudflared\/config|dockerman\/networks)/.test(page.view))
                         await (await L.require('network')).flushCache();
-                    await mount(page.view, visited, viewport);
-                    region.removeAttribute('aria-busy');
-                    region.scrollTop = positions.get(entry) || 0;
-                    if (!controller.signal.aborted) region.focus({ preventScroll: true });
+                    if (controller.signal.aborted) return;
+                    await paintView(page.view, visited, viewport, controller.signal, () => {
+                        if (previousEntry == null) {
+                            entry = ++serial;
+                            history.pushState({ [historyKey]: entry }, '', url);
+                        } else entry = previousEntry;
+                        route = url;
+                        unbind();
+                        styles.forEach(apply => apply());
+                        body.dataset.page = page.env.requestpath.join('-');
+                        body.dataset.agView = page.view;
+                        body.classList.toggle('ag-overview', page.view === 'apioai/overview');
+                        document.title = page.documentTitle;
+                        const heading = document.querySelector('.ag-heading-title');
+                        if (heading.textContent !== page.title) heading.textContent = page.title;
+                        selectNavigation(L.url(...page.env.dispatchpath));
+                        syncTabs(page.tabs);
+                    });
+                    if (!controller.signal.aborted) {
+                        unbind = bindPage();
+                        edited = false;
+                        content.inert = false;
+                        region.removeAttribute('aria-busy');
+                        region.scrollTop = positions.get(entry) || 0;
+                        region.focus({ preventScroll: true });
+                    }
                 })();
                 await mounting;
             } catch (_) {
@@ -199,19 +262,18 @@ return baseclass.extend({
             if (!link || link.target && link.target !== '_self' || link.hasAttribute('download') ||
                 link.origin !== location.origin || link.hash || link.search || busy() || !window.apioaiCorePolls) return;
             event.preventDefault();
-            if (link.href === route && location.href === route) { request?.abort(); return; }
             switchTo(link.href, null);
         });
         window.addEventListener('popstate', event => {
-            if (location.href === route) return;
+            const previousEntry = event.state?.[historyKey];
             const previous = new URL(route);
             if (previous.pathname === location.pathname && previous.search === location.search) {
-                request?.abort();
                 route = location.href;
+                switchTo(route, Number.isInteger(previousEntry) ? previousEntry : entry);
                 return;
             }
-            if (!Number.isInteger(event.state?.[historyKey]) || busy()) { location.reload(); return; }
-            switchTo(location.href, event.state[historyKey]);
+            if (!Number.isInteger(previousEntry) || busy()) { location.reload(); return; }
+            switchTo(location.href, previousEntry);
         });
     }
 });
