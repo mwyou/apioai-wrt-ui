@@ -4,6 +4,24 @@ const labels = {
 };
 const icons = { status: 'grid-1x2', network: 'diagram-3', system: 'cpu', services: 'grid' };
 
+// These views keep their UI in #view and use LuCI's page polling, or none.
+// A template with its own scripts must run with a fresh document.
+const views = [
+    'status/routes', 'status/routesj', 'status/nftables', 'status/processes', 'status/dmesg',
+    'system/startup', 'system/crontab', 'system/system', 'system/password', 'system/dropbear',
+    'system/repokeys', 'system/uhttpd', 'system/mounts', 'system/leds',
+    'network/interfaces', 'network/routes', 'network/oecmode', 'network/dns', 'network/dhcp',
+    'firewall/zones', 'firewall/forwards', 'firewall/rules', 'firewall/snats', 'firewall/ipsets',
+    'dockerman/overview', 'dockerman/events', 'dockerman/networks', 'dockerman/volumes', 'dockerman/compose',
+    'cloudflared/config', 'ttyd/config', 'upnp/upnp', 'filebrowser', 'samba4', 'wolultra'
+];
+
+export function page_view(action) {
+    if (action?.type == 'template' && index(['apioai/overview', 'apioai/appearance'], action.path) >= 0) return action.path;
+    if (action?.type == 'view' && index(views, action.path) >= 0) return action.path;
+    return null;
+};
+
 // Match LuCI's firstchild eligibility without modifying the dispatcher's tree.
 function visible(node) {
     if (!node?.satisfied || !node.title) return false;
@@ -27,6 +45,21 @@ function entries(parent, prefix, current, translate) {
 
 export function navigation(tree, segments, translate) {
     let current = join('/', segments), groups = [], tabs = [];
+    function can_switch(node, depth) {
+        if (!node?.satisfied || depth > 6) return false;
+        let action = node.action;
+        if (page_view(action)) return true;
+        if (action?.type == 'alias') {
+            let target = tree;
+            for (let part in split(action.path, '/')) target = target?.children?.[part];
+            return can_switch(target, depth + 1);
+        }
+        if (action?.type == 'firstchild') {
+            for (let child in entries(node, '', '', translate))
+                if (!child.node.firstchild_ineligible) return can_switch(child.node, depth + 1);
+        }
+        return false;
+    }
     function children(item) { return entries(item.node, item.path, current, translate); }
     function add(group, items) {
         group.items = items;
@@ -77,5 +110,11 @@ export function navigation(tree, segments, translate) {
         prefix = prefix ? prefix + '/' + name : name;
         if (i >= 2) push(tabs, ...entries(node, prefix, current, translate));
     }
+    for (let group in groups) {
+        group.partial = group.linked && can_switch(group.node, 0);
+        for (let item in group.items) item.partial = can_switch(item.node, 0);
+        if (!length(group.items)) group.partial = can_switch(group.node, 0);
+    }
+    for (let tab in tabs) tab.partial = can_switch(tab.node, 0);
     return { groups, tabs };
 };

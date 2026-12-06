@@ -7,7 +7,7 @@ const commands = {};
 for (const method of ['install', 'activate', 'remove'])
     commands[method] = rpc.declare({ object: 'apioai.styles', method, params: ['id'], timeout: 23000 });
 
-function styleManager(initial, writable) {
+function styleManager(initial, writable, signal) {
     const list = E('div', { class: 'ag-style-list' });
     const message = E('p', { class: 'ag-style-message', role: 'status' });
     async function act(method, id) {
@@ -15,6 +15,7 @@ function styleManager(initial, writable) {
         message.textContent = { install: '正在下载并校验…', activate: '正在切换…', remove: '正在卸载…' }[method];
         try {
             const state = await commands[method](id);
+            if (signal.aborted) return;
             if (state.error || !Array.isArray(state.items)) throw new Error(state.error || '未能读取风格状态。');
             if (method === 'activate' || (method === 'install' && state.current === id)) { location.reload(); return; }
             draw(state);
@@ -53,7 +54,7 @@ function styleManager(initial, writable) {
         E('div', { class: 'ag-card-head' }, [E('h2', {}, ['apioai-wrt-ui'])]), list, message
     ]);
 }
-function colorSetting(id, label, read, save, resetValue = () => save(read().fallback)) {
+function colorSetting(signal, id, label, read, save, resetValue = () => save(read().fallback)) {
     const picker = E('input', { id, type: 'color' });
     const hex = E('input', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off',
         'aria-label': '十六进制' + (label === '主题配色' ? '主题色' : label), 'aria-describedby': id + '-error', placeholder: '#RRGGBB' });
@@ -83,13 +84,13 @@ function colorSetting(id, label, read, save, resetValue = () => save(read().fall
     });
     hex.addEventListener('blur', () => { if (error.hidden) hex.value = read().value; });
     update();
-    window.addEventListener('apioai-appearance', update);
-    if (id === 'ag-font-color') window.addEventListener('apioai-material', update);
+    window.addEventListener('apioai-appearance', update, { signal });
+    if (id === 'ag-font-color') window.addEventListener('apioai-material', update, { signal });
     return E('div', { class: 'ag-setting-row' }, [E('label', { for: id }, [label]),
         E('div', { class: 'ag-color-controls' }, [picker, hex, reset, error])]);
 }
 
-function wallpaperGallery(prefs, writable) {
+function wallpaperGallery(prefs, writable, signal) {
     const style = prefs.wallpaperStyle;
     const endpoint = name => L.url('admin', 'apioai-wallpapers', name);
     const image = id => endpoint('image') + '?id=' + encodeURIComponent(id);
@@ -164,7 +165,7 @@ function wallpaperGallery(prefs, writable) {
     });
     select.addEventListener('change', () => { const id = select.value; act(() => change('select', {id})); });
     async function readLibrary() {
-        const response = await fetch(endpoint('list'), {cache: 'no-store'});
+        const response = await fetch(endpoint('list'), {cache: 'no-store', signal});
         if (!response.ok) throw new Error('无法读取路由器壁纸库。');
         return response.json();
     }
@@ -196,11 +197,11 @@ function wallpaperGallery(prefs, writable) {
             const latest = await readLibrary();
             if (!busy && seen === revision) { adopt(latest); draw(); }
         } catch (_) { /* Keep the loaded gallery while offline. */ }
-    });
+    }, { signal });
     return section;
 }
 
-function fontSetting(prefs) {
+function fontSetting(prefs, signal) {
     const imported = E('option', { value: 'file' });
     const select = E('select', { id: 'ag-font' }, [
         ...[['default', '思源黑体（主题默认）'], ['pingfang', '苹方（本机优先）'], ['system', '系统无衬线'], ['serif', '衬线'], ['local', '本机字体']].map(
@@ -248,7 +249,7 @@ function fontSetting(prefs) {
         file.value = '';
     });
     update();
-    window.addEventListener('apioai-appearance', update);
+    window.addEventListener('apioai-appearance', update, { signal });
     return E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-font' }, ['界面字体']),
         E('div', { class: 'ag-font-controls' }, [select, choose, file, local, status])]);
 }
@@ -260,6 +261,9 @@ return view.extend({
     render([catalog, writable, wallpaperWrite]) {
         const prefs = window.apioaiAppearance;
         if (!prefs) return E('p', {}, ['请在 LuCI 的系统设置中选用 apioai-wrt-ui。']);
+        const lifetime = new AbortController();
+        document.addEventListener('apioai-view-leave', () => lifetime.abort(), { once: true });
+        const signal = lifetime.signal;
         const select = E('select', { id: 'ag-look' }, [
             E('option', { value: 'auto' }, ['跟随系统']),
             E('option', { value: 'light' }, ['浅色']),
@@ -288,24 +292,24 @@ return view.extend({
         opacity.addEventListener('input', () => prefs.set(select.value, check.checked, undefined, undefined, opacity.valueAsNumber));
         select.addEventListener('change', change);
         check.addEventListener('change', change);
-        window.addEventListener('apioai-appearance', update);
+        window.addEventListener('apioai-appearance', update, { signal });
         update();
         const preferences = E('section', { class: 'ag-panel ag-glass' }, [
             E('div', { class: 'ag-card-head' }, [E('h2', {}, [prefs.name])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-look' }, ['外观模式']), select]),
-            fontSetting(prefs),
-            colorSetting('ag-font-color', '字体颜色', prefs.textPalette, prefs.setTextColor, () => prefs.setTextColor(null)),
+            fontSetting(prefs, signal),
+            colorSetting(signal, 'ag-font-color', '字体颜色', prefs.textPalette, prefs.setTextColor, () => prefs.setTextColor(null)),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-font-weight' }, ['字体粗细']), weight]),
-            ...(prefs.hasGallery ? [wallpaperGallery(prefs, wallpaperWrite)] : []),
+            ...(prefs.hasGallery ? [wallpaperGallery(prefs, wallpaperWrite, signal)] : []),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-transparency' }, ['面板透明度']),
                 E('div', { class: 'ag-opacity-controls' }, [opacity, percent])]),
             E('div', { class: 'ag-setting-row' }, [E('label', { for: 'ag-reduce' }, ['使用实色面板']), check]),
-            ...(prefs.hasBase ? [colorSetting('ag-base', '基底色', () => ({ value: prefs.get().base, fallback: prefs.get().defaultBase }), prefs.setBase)] : []),
-            colorSetting('ag-color', prefs.hasBase ? '强调色' : '主题配色',
+            ...(prefs.hasBase ? [colorSetting(signal, 'ag-base', '基底色', () => ({ value: prefs.get().base, fallback: prefs.get().defaultBase }), prefs.setBase)] : []),
+            colorSetting(signal, 'ag-color', prefs.hasBase ? '强调色' : '主题配色',
                 () => ({ value: prefs.get().color, fallback: prefs.defaultColor }), value => prefs.set(select.value, check.checked, value)),
             E('p', { class: 'ag-note' }, ['字体、配色和透明度保存在当前浏览器。'])
         ]);
-        const panels = [styleManager(catalog, writable), preferences];
+        const panels = [styleManager(catalog, writable, signal), preferences];
         if (document.documentElement.dataset.design === 'apioai-liquid-glass') panels.push(E('apioai-liquid-settings'));
         return E('div', { class: 'ag-manager' }, panels);
     }

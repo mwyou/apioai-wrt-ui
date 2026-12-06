@@ -25,11 +25,11 @@ for file in root/usr/share/ucode/luci/template/themes/apioai-wrt-ui/*.ut root/us
 done
 chroot "$guest" ucode -e '
     import { navigation } from "apioai.navigation";
-    function page(title) { return { title, satisfied: true }; }
+    function page(title, action) { return { title, action, satisfied: true }; }
     function group(title, children) { return { title, children, action: { type: "firstchild" }, satisfied: true }; }
     const admin = group("Admin", {
-        system: group("System", { ttyd: group("Terminal", { config: page("Config") }), reboot: page("Reboot") }),
-        nas: group("NAS", { samba4: page("Samba") }),
+        system: group("System", { ttyd: group("Terminal", { config: page("Config", { type: "view", path: "ttyd/config" }) }), reboot: page("Reboot") }),
+        nas: group("NAS", { samba4: page("Samba", { type: "view", path: "samba4" }) }),
         vpn: group("VPN", { secret: { title: "Hidden", satisfied: false } }),
         services: group("Services", { dockerman: page("Docker") })
     });
@@ -38,6 +38,7 @@ chroot "$guest" ucode -e '
     assert(services.selected && length(nav.groups) == 2);
     assert(join(",", sort(map(services.items, i => i.path))) == "admin/nas/samba4,admin/services/dockerman,admin/system/ttyd");
     assert(nav.tabs[0].path == "admin/system/ttyd/config" && nav.tabs[0].current == "page");
+    assert(nav.tabs[0].partial && length(filter(services.items, i => i.partial)) == 2);
     delete admin.children.services;
     assert(length(filter(navigation({ children: { admin } }, [], x => x).groups, g => g.name == "services")) == 1);
 '

@@ -26,7 +26,7 @@ function load() { return L.resolveDefault(usage(), null); }
 
 return baseclass.extend({
     load,
-    mount(resources, initial) {
+    mount(resources, initial, signal) {
         const strip = E('section', { class: 'ag-accelerators', 'aria-label': '硬件加速', hidden: true });
         resources.append(strip);
         let previous = null;
@@ -70,6 +70,6 @@ return baseclass.extend({
             previous = report;
         }
         update(initial);
-        if (initial == null || !strip.hidden) updates.poll(() => load().then(update), 3);
+        if (initial == null || !strip.hidden) updates.poll(() => load().then(update), 3, signal);
     }
 });

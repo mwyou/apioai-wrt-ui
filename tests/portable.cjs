@@ -10,7 +10,10 @@ const visibility = { hidden: false };
 let tick;
 const updates = new Function('baseclass', 'poll', 'document',
     fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/updates.js'), 'utf8'))(
-    { extend: obj => obj }, { add: run => { tick = run; } }, visibility);
+    { extend: obj => obj }, {
+        add: run => { tick = run; },
+        remove: run => { assert.equal(run, tick); tick = null; }
+    }, visibility);
 
 async function verifyTraffic() {
     const source = fs.readFileSync(path.join(root, 'www/luci-static/resources/apioai/traffic.js'), 'utf8');
@@ -347,6 +350,15 @@ function verifyAppearances() {
     updates.poll(() => updates.set(field, 'textContent', 'online'), 3);
     visibility.hidden = true; tick(); assert.equal(writes, 0);
     visibility.hidden = false; tick(); tick(); assert.equal(writes, 1);
+    const page = new AbortController();
+    updates.poll(() => updates.set(field, 'textContent', 'late'), 3, page.signal);
+    const queued = tick;
+    page.abort();
+    assert.equal(tick, null);
+    queued();
+    updates.poll(() => {}, 3, page.signal);
+    assert.equal(tick, null, 'A slow status include cannot start a poll after leaving the page');
+    assert.equal(writes, 1);
     verifyAppearances();
     verifyPorts();
     verifyInterfaceGroups();

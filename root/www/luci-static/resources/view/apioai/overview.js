@@ -72,7 +72,10 @@ return view.extend({
         ]);
     },
     render([board, initial, , devices, acceleration, hasMode, hasCPU]) {
-        const chart = traffic.chart(),
+        const lifetime = new AbortController();
+        document.addEventListener('apioai-view-leave', () => lifetime.abort(), { once: true });
+        const signal = lifetime.signal;
+        const chart = traffic.chart(signal),
             ip = E('strong'),
             modeName = E('strong'),
             age = E('strong');
@@ -111,7 +114,7 @@ return view.extend({
         const hero = E('article', { class: 'ag-hero ag-glass' }, [identity, resources]);
         const health = emmc.render(devices);
         if (health) resources.before(health);
-        accelerators.mount(resources, acceleration);
+        accelerators.mount(resources, acceleration, signal);
         function meter(key, text, percent) {
             const m = meters[key];
             updates.set(m.value, 'textContent', text);
@@ -119,6 +122,7 @@ return view.extend({
             if (!m.bar.hidden) updates.set(m.bar, 'value', percent);
         }
         function update([info, cpu, net, mode, netdevs, hardware]) {
+            if (signal.aborted) return;
             const known = ['router', 'static', 'dhcp'].includes(mode.mode),
                 bypass = known && mode.mode !== 'router';
             const { upstream, management } = networkCard.update(net, hardware, netdevs,
@@ -153,13 +157,13 @@ return view.extend({
             chart.select(upstream, info, net || [], netdevs);
         }
         update(initial);
-        updates.poll(chart.refresh, traffic.pollSeconds);
-        updates.poll(() => snapshot(hasMode, hasCPU).then(update), 10);
-        updates.poll(chart.refreshHistory, 60);
+        updates.poll(chart.refresh, traffic.pollSeconds, signal);
+        updates.poll(() => snapshot(hasMode, hasCPU).then(update), 10, signal);
+        updates.poll(chart.refreshHistory, 60, signal);
         return E('div', { id: 'ag-dashboard', class: 'ag-dashboard' }, [
             hero,
             E('div', { class: 'ag-overview-grid' }, [chart.node, ports]),
-            details.render()
+            details.render(signal)
         ]);
     },
     handleSaveApply: null,

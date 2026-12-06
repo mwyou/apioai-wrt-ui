@@ -1,11 +1,11 @@
 {% if (theme == 'apioai-wrt-ui'): %}
     {% include('header') %}
     <div id="view"><div class="spinning">{{ _('Loading view…') }}</div></div>
-    <script src="{{ resource }}/../apioai-wrt-ui/status-helpers.js?v=1"></script>
+    <script id="ag-status-helpers" src="{{ resource }}/../apioai-wrt-ui/status-helpers.js?v=1"></script>
     {% let has_lua = true; try { require('lua'); } catch (err) { has_lua = false; } %}
     {% if (has_lua): %}<div class="includes ag-legacy-status">{% include('admin_status/luaindex') %}</div>{% endif %}
     <script>
-    L.require('ui').then(ui => apioaiLoad('1.7.2', () => Promise.all([
+    L.require('ui').then(ui => apioaiLoad('1.8.0', () => Promise.all([
         L.require('apioai.updates'), L.require('apioai.emmc'), L.require('apioai.accelerators'), L.require('apioai.status'),
         L.require('apioai.traffic'), L.require('apioai.interfaces'), ui.instantiateView('apioai/overview')
     ])));

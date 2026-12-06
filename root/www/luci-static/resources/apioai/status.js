@@ -153,10 +153,11 @@ function renderStatusBody(name, body, content) {
     if (hadFocus) strip.focus({ preventScroll: true });
 }
 
-async function mount(grid) {
+async function mount(grid, signal) {
     // Some status includes call the legacy global even when only the UI module exports it.
     if (typeof L.itemlist !== 'function') L.itemlist = ui.itemlist.bind(ui);
     const entries = await fs.list('/www' + L.resource('view/status/include'));
+    if (signal.aborted) return;
     const names = entries.filter(e => e.type === 'file' && /^[\w-]+\.js$/.test(e.name))
         .map(e => e.name.slice(0, -3)).sort();
     const paired = ['10_system', '25_storage', '20_memory', '29_ports', '30_network', '80_upnp'];
@@ -179,9 +180,12 @@ async function mount(grid) {
     }));
     async function update({ name, widget, body, section }) {
         try {
+            if (signal.aborted) return;
             const isPorts = name === '29_ports';
             const data = !isPorts && widget.load ? await widget.load() : null;
+            if (signal.aborted) return;
             const content = isPorts ? await renderPorts(widget) : widget.render ? await widget.render(data) : widget.content;
+            if (signal.aborted) return;
             if (content == null) { section.hidden = true; return; }
             if (name === '10_system') trimSystemSummary(content);
             section.hidden = false;
@@ -192,6 +196,7 @@ async function mount(grid) {
             if (!section.hidden) body.replaceChildren(E('p', { class: 'ag-note' }, ['暂时无法读取数据']));
         }
     }
+    if (signal.aborted) return;
     const available = widgets.filter(Boolean);
     const near = new Set();
     const visibility = window.IntersectionObserver && new IntersectionObserver(entries => {
@@ -200,6 +205,7 @@ async function mount(grid) {
         }
     }, { root: document.querySelector('.ag-content-scroll'), rootMargin: '150px 0px' });
     for (const item of available) visibility?.observe(item.section);
+    signal.addEventListener('abort', () => visibility?.disconnect(), { once: true });
     let pending;
     function refresh() {
         if (pending) return pending;
@@ -214,14 +220,14 @@ async function mount(grid) {
         return pending;
     }
     // A visible stale card catches up within one tick without firing RPCs during the scroll itself.
-    updates.poll(refresh, 3);
+    updates.poll(refresh, 3, signal);
     await refresh();
 }
 return baseclass.extend({
     devices,
-    render() {
+    render(signal) {
         const grid = E('div', { class: 'ag-detail-grid', 'aria-busy': 'true' });
-        mount(grid).catch(() => grid.append(E('p', { class: 'ag-note' }, ['暂时无法读取详细状态'])))
+        mount(grid, signal).catch(() => grid.append(E('p', { class: 'ag-note' }, ['暂时无法读取详细状态'])))
             .finally(() => grid.removeAttribute('aria-busy'));
         return grid;
     }

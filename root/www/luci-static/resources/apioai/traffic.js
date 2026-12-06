@@ -156,7 +156,7 @@ function plot(canvas, bins, axisLabel) {
 
 return baseclass.extend({
     pollSeconds,
-    chart() {
+    chart(signal) {
         let hours = 0, choice = '', source = '', device = '', uptime = 0, history = [];
         let live = null, pending, historyRequest, routerOffset, linkStart, ifindex, hasBeenOnline = false;
         let upstream, system = {}, networks = [], inventory, optionKey;
@@ -288,8 +288,10 @@ return baseclass.extend({
             E('div', { class: 'ag-rates' }, [metric(downLabel, 'down', down), metric(upLabel, 'up', up)]),
             E('div', { class: 'ag-plot' }, [canvas]), note
         ]);
-        new ResizeObserver(draw).observe(canvas.parentElement);
-        window.addEventListener('apioai-appearance', draw);
+        const resize = new ResizeObserver(draw);
+        resize.observe(canvas.parentElement);
+        signal?.addEventListener('abort', () => resize.disconnect(), { once: true });
+        window.addEventListener('apioai-appearance', draw, { signal });
         return {
             node, refresh, refreshHistory,
             select(iface, info, interfaces, devices) {

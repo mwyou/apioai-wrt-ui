@@ -60,14 +60,16 @@ function syncPageContent() {
     }
     added(view);
     // LuCI JS views mount after the shell, while legacy CBI headings are server-rendered.
-    new MutationObserver(records => {
+    const observer = new MutationObserver(records => {
         for (const record of records) {
             const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
             const heading = target?.closest('h1,h2');
             if (heading) checkHeading(heading);
             record.addedNodes.forEach(added);
         }
-    }).observe(view, { childList: true, subtree: true, characterData: true });
+    });
+    observer.observe(view, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
 }
 
 function showPageTabs(bar) {
@@ -78,10 +80,12 @@ function showPageTabs(bar) {
         if (button.left < rail.left) bar.scrollLeft += button.left - rail.left;
         else if (button.right > rail.right) bar.scrollLeft += button.right - rail.right;
     }
-    new ResizeObserver(revealSelected).observe(bar);
+    const size = new ResizeObserver(revealSelected);
+    size.observe(bar);
     if (bar.childElementCount) {
         bar.hidden = false;
-        return;
+        revealSelected();
+        return () => size.disconnect();
     }
     const view = document.querySelector('.ag-view');
     const hasLinks = ':has(> li[data-tab] > a)';
@@ -150,23 +154,33 @@ function showPageTabs(bar) {
     // Polling updates form values and status tables. Only structural changes can replace the page tabs.
     const structure = '.cbi-map, .cbi-section, .cbi-tabmenu, li[data-tab] > a';
     const containsStructure = node => node.nodeType === 1 && (node.matches(structure) || node.querySelector(structure));
-    new MutationObserver(records => {
+    const tree = new MutationObserver(records => {
         if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(containsStructure))) locate();
-    }).observe(view, { subtree: true, childList: true });
+    });
+    tree.observe(view, { subtree: true, childList: true });
     locate();
+    return () => { tree.disconnect(); state.disconnect(); size.disconnect(); };
 }
 
 return baseclass.extend({
     __init__() {
-        // The overview owns its headings, tables and cards; it has no native form tabs to promote.
-        const overview = !!document.querySelector('body.ag-overview');
-        if (!overview) syncPageContent();
         document.getElementById('ag-toggle-look').addEventListener('click', () => {
             const theme = document.documentElement.dataset.theme;
             window.apioaiAppearance.set(theme === 'dark' ? 'light' : 'dark', window.apioaiAppearance.get().solid);
         });
         bindNavigation(document.getElementById('ag-nav'));
         const tabs = document.getElementById('ag-tabs');
-        if (!overview || tabs.childElementCount) showPageTabs(tabs);
+        function bindPage() {
+            const overview = document.body.classList.contains('ag-overview');
+            const stopContent = !overview && syncPageContent();
+            const stopTabs = (!overview || tabs.childElementCount) && showPageTabs(tabs);
+            return () => { if (stopContent) stopContent(); if (stopTabs) stopTabs(); };
+        }
+        const unbind = bindPage();
+        if (document.body.dataset.agView && window.fetch && window.AbortController)
+            apioaiLoad('1.8.0', () => L.require('apioai.navigation')).then(
+                navigation => navigation.start(bindPage, unbind),
+                () => {} // The server-rendered links work if the optional module cannot load.
+            );
     }
 });
