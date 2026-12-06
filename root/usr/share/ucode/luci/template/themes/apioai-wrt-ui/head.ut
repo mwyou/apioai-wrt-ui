@@ -7,7 +7,8 @@
     import { selection } from 'apioai.wallpapers';
     const shared = resource + '/../apioai-wrt-ui';
     const wallpaper = selection(style.id);
-    const image = wallpaper.image ? dispatcher.build_url('apioai-wallpaper') + '?id=' + wallpaper.choice : null;
+    const image = wallpaper.media ? shared + '/' + wallpaper.media :
+        wallpaper.image ? dispatcher.build_url('apioai-wallpaper') + '?id=' + wallpaper.choice : null;
     let preload = image;
     if (!preload && style.path && (style.id == 'glassmorphism' || style.id == 'liquid-glass')) {
         const backdrop = wallpaper.choice || (style.landscape ? 'alpine' : 'optical');

@@ -39,7 +39,9 @@ export function selection(style) {
     try {
         const data = state(), id = data.selected[style];
         if (validMode(style, id)) return { choice: id };
-        if (id && asset(data, id)) return { choice: id, image: true };
+        const image = id && asset(data, id);
+        if (image) return { choice: id, image: true,
+            media: match(id, imageId) ? null : substr(image.path, length('/www/luci-static/apioai-wrt-ui/')) };
     } catch (e) {}
     return {};
 };
@@ -78,9 +80,8 @@ export function current(env) {
     const style = active().id, data = state(), id = env.http.formvalue('id');
     const image = id && index(styles, style) >= 0 && data.selected[style] == id ? asset(data, id) : null;
     // Check the current selection even when the browser already has the image.
-    const stat = image && !match(id, imageId) ? fs.stat(image.path) : null;
-    const tag = image ? '"' + id + (stat ? '-' + stat.ino + '-' + stat.mtime + '-' + stat.size : '') + '"' : null;
-    sendImage(env.http, image, 'private, no-cache', tag);
+    const uploaded = image && match(id, imageId);
+    sendImage(env.http, image, uploaded ? 'private, max-age=300' : 'private, no-cache', uploaded ? '"' + id + '"' : null);
 };
 
 function receive(http, data) {

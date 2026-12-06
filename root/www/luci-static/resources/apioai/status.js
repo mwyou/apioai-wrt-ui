@@ -192,13 +192,29 @@ async function mount(grid) {
             if (!section.hidden) body.replaceChildren(E('p', { class: 'ag-note' }, ['暂时无法读取数据']));
         }
     }
+    const available = widgets.filter(Boolean);
+    const near = new Set();
+    const visibility = window.IntersectionObserver && new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+            if (isIntersecting) near.add(target); else near.delete(target);
+        }
+    }, { root: document.querySelector('.ag-content-scroll'), rootMargin: '150px 0px' });
+    for (const item of available) visibility?.observe(item.section);
     let pending;
     function refresh() {
-        if (!pending) pending = L.resolveDefault(network.flushCache(), null).then(() => Promise.all(widgets.filter(Boolean).map(update)))
+        if (pending) return pending;
+        const now = performance.now();
+        // Probe every include on first load. Hidden optional plugins may become available later.
+        const due = available.filter(item => item.lastRead == null || (now - item.lastRead >= 30000 &&
+            (item.section.hidden || !visibility || near.has(item.section))));
+        if (!due.length) return;
+        for (const item of due) item.lastRead = now;
+        pending = L.resolveDefault(network.flushCache(), null).then(() => Promise.all(due.map(update)))
             .finally(() => { pending = null; });
         return pending;
     }
-    updates.poll(refresh, 30);
+    // A visible stale card catches up within one tick without firing RPCs during the scroll itself.
+    updates.poll(refresh, 3);
     await refresh();
 }
 return baseclass.extend({
